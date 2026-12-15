@@ -7,20 +7,66 @@ The frontend gets its data from the backend's JSON API. The backend keeps the da
 
 Prefer popular, well-supported libraries to custom code, such as for the data tables, the charts and the drag-and-drop pipeline. Don't hand-roll what a mature library does well.
 
-For now it runs locally. Later, Supabase will provide sign-in and the database, and the app will be deployed to Render.
+## Libraries
+
+Frontend:
+
+- React Router for the pages and their addresses
+- TanStack Query for loading and saving data, including the board's instant updates
+- TanStack Table for the data tables
+- Recharts for the charts
+- dnd-kit (core and sortable) for the drag-and-drop pipeline, with its keyboard support
+- Tailwind CSS 4 for styling, with the brand's colours and fonts as theme tokens
+- shadcn/ui (built on Radix) for dialogs, menus, popovers, selects and tooltips, with cmdk for searchable pickers
+- React Hook Form and Zod for forms and validation
+- react-day-picker for calendars and date-fns for formatting dates and working with them
+- Sonner for messages and Lucide for icons
+- Fontsource for the brand fonts. They're bundled with the app and never loaded from Google, so the app works with no internet connection.
+
+Backend:
+
+- Uvicorn to serve the FastAPI app
+- Pydantic for the shapes of requests and responses
+- Alembic for changes to the database tables, so a later version keeps the user's data
+
+## Data
+
+The database is `data/accountable.db`, which isn't in git. SQLite runs with foreign keys turned on, because they're off by default. Dates are stored as plain dates, and times are stored in UTC.
+
+The main tables load their whole list once, then search, sort and page it in the browser. That's fast at the MVP's sizes of up to 2,000 contacts.
+
+## Running it
+
+For now it runs locally. Later, Supabase will provide sign-in and the database, and the app will be deployed to Render. When that happens, two things change:
+
+- The lists may need to be searched and paged on the server.
+- "Today" has to come from the user's time zone, because it currently comes from the computer's date and Render's servers run on UTC.
 
 Commands are npm scripts in a `package.json` at the repo root, with `frontend/` as an npm workspace, so they work the same on Mac, Linux and Windows:
 
-- `npm run dev` starts the backend and the frontend together
+- `npm run dev` starts the backend and the frontend together. It runs a launcher in `scripts/` that uses only Node's built-in modules, so it works before anything is installed. The launcher installs anything missing (`npm install`, `uv sync`), starts both servers and opens the dashboard in the browser. After the first run, it needs no internet connection.
 - `npm test` runs all the tests and fails if any test fails
-- `npm run seed` resets the database to the sample data
+- `npm run seed` resets the database to the sample data. It says what will be lost and goes ahead only if the user types `yes`.
+
+Settings, all optional:
+
+| Setting | Default | Purpose |
+|---|---|---|
+| `ACCOUNTABLE_DB_PATH` | `data/accountable.db` | Where the database is |
+| `ACCOUNTABLE_API_PORT` | `8000` | The backend's port |
+| `ACCOUNTABLE_WEB_PORT` | `5173` | The frontend's port. The frontend sends `/api` requests on to the backend. |
+| `ACCOUNTABLE_TEST_MODE` | unset | Tests only: turns on the endpoint that reloads the test data |
+| `ACCOUNTABLE_TODAY` | unset | Tests only: fixes "today" so results don't depend on the day the tests run |
 
 `docs/STATUS.md` says how to run the app. `README.md` is the course's own guide, so leave it as it is.
 
+## Testing
+
 Testing will cover:
 
-1. Unit tests for the frontend, using Vitest
-2. Unit tests for the backend, using pytest
-3. End-to-end tests of the whole app in a browser, in `e2e/`, using Playwright Test (`@playwright/test`) with the installed Google Chrome. They start the app themselves, so `npm test` needs nothing else running.
+1. Unit tests for the frontend, using Vitest and React Testing Library
+2. Unit tests for the backend, using pytest and FastAPI's TestClient
+3. End-to-end tests of the whole app in a browser, in `e2e/`, using Playwright Test (`@playwright/test`) with the installed Google Chrome. They start the app themselves, so `npm test` needs nothing else running. Every test fails if the browser's console shows an error.
+4. Speed tests, which check the time limits in `docs/spec.md` on a large data set: 500 organizations, 2,000 contacts, 1,000 deals and 5,000 activities
 
 The tests use a database of their own, so running them never changes your data.
