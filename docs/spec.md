@@ -164,7 +164,7 @@ Dates are never relative, so the app never says "2 days ago". Labels such as "La
 
 ### 5.1 Layout and navigation
 
-- A top bar holds the wordmark on the left and the five sections: Dashboard, Organizations, Contacts, Deals and Pipeline. The current section is highlighted. There's no line under the bar. Using a top bar leaves the pipeline the full width of the window for its six columns.
+- A Midnight top bar, 64px tall, holds the wordmark in white on the left and the five sections in Sea Mist: Dashboard, Organizations, Contacts, Deals and Pipeline. The current section is a Sea Green pill with Midnight text. There's no line under the bar. Using a top bar leaves the pipeline the full width of the window for its six columns.
 - Each page starts with a header: the page title, the number of records where it helps, and the main button, such as "New deal".
 - The screens are designed for 1440 x 900 and work well from 1280 pixels wide. In narrower windows, the board scrolls sideways.
 - Addresses: `/` (dashboard), `/organizations`, `/organizations/:id`, `/contacts`, `/contacts/:id`, `/deals`, `/deals/:id` and `/pipeline`. Opening an address for a record that doesn't exist shows "This deal doesn't exist. It may have been deleted.", with a link back to the list.
@@ -196,12 +196,14 @@ The page header reads "Dashboard", followed by today's date. The figures cover a
 
 **Figure tiles**, in one row:
 
-| Tile | Figure | Line below |
-|---|---|---|
-| Revenue won | Value of deals won in the last 12 months | "From 30 deals won" |
-| Open pipeline | Value of all open deals | "30 open deals" |
-| Expected revenue | Expected revenue of all open deals | "Weighted by probability of close" |
-| Win rate | Deals won as a share of deals won or lost, by close date, in the last 12 months | "30 won, 15 lost" |
+| Tile | Figure | Small visual | Line below |
+|---|---|---|---|
+| Revenue won | Value of deals won in the last 12 months | A sparkline of revenue won each month | "From 30 deals won" |
+| Open pipeline | Value of all open deals | One bar split by stage, in the stage colours, with a tooltip on each part | "30 open deals" |
+| Expected revenue | Expected revenue of all open deals | A meter showing its share of the open value, which is also written beside the title ("42% of open value") | "Weighted by probability of close" |
+| Win rate | Deals won as a share of deals won or lost, by close date, in the last 12 months | One bar split into won (Sea Green) and lost (Sea Mist) | "30 won, 15 lost" |
+
+The Revenue won and Win rate tiles say "Last 12 months" beside their titles.
 
 **Panels:**
 
@@ -212,7 +214,12 @@ The page header reads "Dashboard", followed by today's date. The figures cover a
 - **Follow-ups**: two groups, "Overdue" (with a count in the alert colour), oldest first, and "Next 7 days", soonest first. Each item shows a checkbox to mark it done, the activity's type and description on one line, the contact or deal it relates to (as a link) and its date. Marking a follow-up done removes it from the panel and shows "Follow-up marked done" with an Undo button. When the panel is empty, it says "No follow-ups due in the next 7 days".
 - **Recent activity**: the 10 newest timeline entries across the app, including stage changes and new customers. Each entry shows its icon, its text, the record it belongs to (as a link) and its date and time.
 
-The suggested arrangement is the tiles on top, then Revenue won (wide) beside Follow-ups, then Open pipeline beside Sales funnel, then Deals closed beside Recent activity. The mockups will try other arrangements.
+The arrangement follows the chosen mockup (see [Chosen mockup](#chosen-mockup)):
+
+1. The four tiles.
+2. Open pipeline, three fifths of the width, beside Sales funnel.
+3. Revenue won beside Deals closed, at equal widths. The Revenue won panel shows the 12-month total at its top right.
+4. Follow-ups, three fifths of the width, with Overdue and Next 7 days side by side, beside Recent activity.
 
 The dashboard reloads its figures after any change made in the app, and whenever the browser tab is brought back into view.
 
@@ -246,9 +253,9 @@ The dashboard reloads its figures after any change made in the app, and whenever
 
 ### 5.7 Pipeline
 
-- **Header:** "Pipeline", then the open value, expected revenue and number of open deals, then a "New deal" button.
-- **Columns:** one for each of the six stages, in order, filling the width of the window. Each column's header shows a dot in the stage's colour, the stage name, the number of deals and their total value. Open columns also show their expected revenue. A "+" button in each header opens the deal form with that stage filled in. Each column scrolls on its own.
-- **Cards:** each card shows the deal name (up to two lines), the organization, the main contact, the value, the probability and the close date. A late card shows its close date in the alert colour, with a "Late" label. Clicking a card opens the deal.
+- **Header:** "Pipeline", then the open value, expected revenue and number of open deals, each in a white pill, then a "New deal" button at the right.
+- **Columns:** one for each of the six stages, in order, filling the width of the window. Each column is headed by a white panel showing a dot in the stage's colour, the stage name, the number of deals, and their total value in 18px figures. Open columns also show "Expected" with their expected revenue, and a meter: a pale bar in the stage's colour, filled solid for the expected revenue's share of the value. The Won and Lost columns say "All deals won" and "All deals lost" in its place. A "+" button in each header opens the deal form with that stage filled in. The cards sit on the page background under the header, and each column scrolls on its own.
+- **Cards:** each card leads with the value, in 16px figures, and the probability, in a pill tinted with the stage's colour. Below them are the deal name (up to two lines), the organization and the main contact, then, under a faint line, the close date. A late card shows its close date in the alert colour, with a "Late" label at the right. Clicking a card opens the deal.
 - **Dragging:** a card can be dropped anywhere in any column, including higher or lower in its own column, and it stays where it was dropped. The board's and the columns' figures change the moment the card lands. The move is then saved in the background. If saving fails, the card goes back and a message says so. The columns scroll by themselves when a card is dragged near their top or bottom edge. Keyboard users can move cards too: Space picks up a card, the arrow keys move it, and Space drops it.
 - **After a move:**
   - To Won: "Marked as won. Close date set to 15 Dec 2026. Sarah Chen is now a customer." The last sentence appears only if the contact wasn't a customer already.
@@ -286,7 +293,17 @@ The dashboard reloads its figures after any change made in the app, and whenever
 
 ## 6. Visual design
 
-The brand skill comes first. This section applies it to these screens. The three mockups will explore different layouts and treatments within these rules.
+The brand skill comes first. This section applies it to these screens.
+
+### Chosen mockup
+
+Mockup 2, Midnight, was chosen on 15 Dec 2026 from the three in `docs/mockups/`. Its files are `2-midnight.html`, `2-midnight-dashboard.png` and `2-midnight-pipeline.png`. The app is built to look like it, and sections 5.1, 5.3 and 5.7 describe its layout.
+
+**Reason:** the board's layout. Each column is headed by a white panel with its total value, its expected revenue and a meter, and each card leads with the deal's value and probability.
+
+The rest of the mockup comes with it: the Midnight top bar, a small visual in each figure tile, and the open pipeline first on the dashboard. It has no Instrument Serif accent, which the rule below allows.
+
+The mockup shows the look, not every behaviour. Where it and this spec differ, the spec wins. For example, the app bundles its fonts, saves each move and lets keyboard users move cards.
 
 ### Fonts
 
