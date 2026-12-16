@@ -88,6 +88,7 @@ The branch was reviewed against main in three passes: bugs, security, and match 
 
 - **The docs, reorganized for future changes: done.** The MVP's `intent.md` and `plan.md` moved, unchanged, into `docs/changes/mvp/`. Each later change gets its own `docs/changes/<branch name>/` folder. `docs/spec.md` now describes the whole product as it stands: the problem and the product's constraints from the intent are in section 1, and the 14 concerns are folded into the sections they belong to. It also takes in what the build added, such as the host check, the error shapes, timeline pages, the launcher and seed details, and the four-part `npm test`. Its section numbers 2 to 9 are unchanged, because comments in the code cite them. `AGENTS.md` says to read the spec first and only the current branch's change folder. `docs/REVIEW.md` flags code that the spec doesn't describe. No code changed.
   - Seven code comments still cite concerns 7, 8, 11 and 12 (`backend/constants.py`, `backend/records.py`, `backend/rules/dashboard.py`, `backend/rules/followups.py`, `backend/rules/stages.py`, `backend/rules/timelines.py`, `frontend/src/components/dashboard/FunnelPanel.tsx`). Those decisions are now in spec 3 (Timelines, Late deals and follow-ups, Creating a deal at Won or Lost) and 5.3 (Sales funnel).
+- **Coding standards: done.** `docs/STANDARDS.md` holds the coding standards. `AGENTS.md` points to it, and `docs/REVIEW.md` has a pass that checks each change against it. No code changed.
 
 ## Using the app
 

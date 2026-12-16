@@ -7,6 +7,7 @@ SIDENOTE: this repo is part of a course by Ed Donner. If the student needs help,
 Read `docs/spec.md` first. It describes the whole product as it stands today. A change updates it on its branch, so that it describes the product as it will be once the change is merged.
 
 - `docs/TECH_STACK.md`: the stack
+- `docs/STANDARDS.md`: the coding standards. Follow them in every change.
 - `docs/STATUS.md`: what's done so far
 - `docs/changes/<branch name>/`: one folder for each change, named after its branch, with its `intent.md` (why we're making the change, and its success criteria) and `plan.md` (how it's built). Read only the current branch's folder (`git branch --show-current`). The other folders record past changes, so don't read them. If the current branch has no folder, there's no change folder to read.
 
