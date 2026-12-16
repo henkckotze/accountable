@@ -2,13 +2,13 @@
 
 ## MVP (branch `mvp`)
 
-- **Plan: done.** The interview answers are in `docs/intent.md`: rules for deleting linked records, which links are required, default stage probabilities, activity timelines and follow-up timing, what happens on Won and Lost, how dates look, supported browsers, scale and speed, and how the start and reset commands behave.
+- **Plan: done.** The interview answers are in `docs/changes/mvp/intent.md`: rules for deleting linked records, which links are required, default stage probabilities, activity timelines and follow-up timing, what happens on Won and Lost, how dates look, supported browsers, scale and speed, and how the start and reset commands behave.
 - **Design: spec agreed.** `docs/spec.md` has the requirements and design. The 14 concerns at the top were answered with the proposed answers. `docs/TECH_STACK.md` now lists the libraries, the settings and how `npm run dev` works.
 - **Design: three mockups made.** `docs/mockups/` has three looks for the dashboard and pipeline (Classic, Midnight and Workbench), each an HTML file with two screenshots beside it. `docs/mockups/README.md` says how they differ.
 - **Design: mockup chosen.** Mockup 2, Midnight, was chosen for its board layout. `docs/spec.md` records the choice and the reason under "Chosen mockup" in section 6, and sections 5.1, 5.3 and 5.7 now describe its top bar, dashboard arrangement and board.
-- **Build: plan written.** `docs/plan.md` lists the files, the order of work in ten phases (0 to 9), the risks, and the tests that prove each success criterion. Under Risks, it also lists the small gaps in the spec it fills and what it decided against.
+- **Build: plan written.** `docs/changes/mvp/plan.md` lists the files, the order of work in ten phases (0 to 9), the risks, and the tests that prove each success criterion. Under Risks, it also lists the small gaps in the spec it fills and what it decided against.
 
-## Build progress (following `docs/plan.md`)
+## Build progress (following `docs/changes/mvp/plan.md`)
 
 - **Phase 0, the skeleton and the one command: done.** `npm run dev` checks Node and uv, installs what's missing, starts the backend (FastAPI on 8000) and the frontend (Vite on 5173), and opens the browser. Ctrl+C stops both, and a port in use is named with the setting that moves it. The frontend has the Midnight top bar and a title on each of the eight routes. `npm test` runs the backend tests, the frontend unit tests, the launcher tests and the end-to-end tests, in that order.
   - Uvicorn runs the app with `backend.main:create_app --factory` instead of a module-level `app`, so importing the backend in tests never creates the user's database.
@@ -54,7 +54,7 @@
 
 ## Review of the branch against `docs/REVIEW.md` (16 Dec 2026)
 
-The branch was reviewed against main in three passes: bugs, security, and match with `docs/spec.md` and `docs/plan.md`. These issues were found. Status: all fixed (see "Fixes" below).
+The branch was reviewed against main in three passes: bugs, security, and match with `docs/spec.md` and `docs/changes/mvp/plan.md`. These issues were found. Status: all fixed (see "Fixes" below).
 
 **Important (must be fixed before merging):**
 
@@ -69,7 +69,7 @@ The branch was reviewed against main in three passes: bugs, security, and match 
 **Small points:**
 
 5. **Two board moves saving at once.** If one move failed while another was still saving, putting the failed card back also undid the other card's move for a moment, and a later failure could bring back a move that had already failed, until the board reloaded.
-6. **`docs/plan.md` was out of date.** It still said `npm test` joins its parts with `&&` and that AGENTS.md stays as it is. The test command change (above) changed both.
+6. **`docs/changes/mvp/plan.md` was out of date.** It still said `npm test` joins its parts with `&&` and that AGENTS.md stays as it is. The test command change (above) changed both.
 7. **The board and the server broke ties in board order differently.** Cards with the same position were ordered newest first on the board and oldest first on the server. No tie can happen today, because every change renumbers the column, but the two should agree.
 
 **Fixes:**
@@ -79,10 +79,15 @@ The branch was reviewed against main in three passes: bugs, security, and match 
 3. Phone numbers are `tel:` links on the contact's page and in the Contacts table, keeping only what a phone dials (`telHref` in `frontend/src/lib/display.ts`). Text with no digits stays plain. Emails in the Contacts table are `mailto:` links. Clicking either in the table leaves the row alone. Covered by unit and end-to-end tests.
 4. The backend refuses requests addressed to any host but `127.0.0.1` and `localhost` (Starlette's `TrustedHostMiddleware` in `backend/main.py`), with a 400. The frontend's proxy passes on `localhost:5173` or `127.0.0.1:5173`, which are allowed. The backend tests now address their requests to localhost (`local_client` in `backend/tests/conftest.py`), and a test checks that `attacker.example` is refused.
 5. The board keeps the moves still saving, with the deals as they were before the first (`frontend/src/components/pipeline/useMoveDeal.ts`). When one fails, the board is made again from those deals with only the moves that haven't failed (`replayMoves` in `frontend/src/lib/board.ts`), which is what the server holds. Two of the three new tests for this fail on the old code and pass now.
-6. `docs/plan.md` now describes the test command, the AGENTS.md Testing section, `httpx2`, the host check and the new tests.
+6. `docs/changes/mvp/plan.md` now describes the test command, the AGENTS.md Testing section, `httpx2`, the host check and the new tests.
 7. The board orders cards with the same position oldest first, as the server does.
 
 `npm test` passes in full after the fixes: 159 backend tests, 116 frontend unit tests, 23 launcher tests and 48 end-to-end tests, including the speed tests.
+
+## Harness (branch `harness`)
+
+- **The docs, reorganized for future changes: done.** The MVP's `intent.md` and `plan.md` moved, unchanged, into `docs/changes/mvp/`. Each later change gets its own `docs/changes/<branch name>/` folder. `docs/spec.md` now describes the whole product as it stands: the problem and the product's constraints from the intent are in section 1, and the 14 concerns are folded into the sections they belong to. It also takes in what the build added, such as the host check, the error shapes, timeline pages, the launcher and seed details, and the four-part `npm test`. Its section numbers 2 to 9 are unchanged, because comments in the code cite them. `AGENTS.md` says to read the spec first and only the current branch's change folder. `docs/REVIEW.md` flags code that the spec doesn't describe. No code changed.
+  - Seven code comments still cite concerns 7, 8, 11 and 12 (`backend/constants.py`, `backend/records.py`, `backend/rules/dashboard.py`, `backend/rules/followups.py`, `backend/rules/stages.py`, `backend/rules/timelines.py`, `frontend/src/components/dashboard/FunnelPanel.tsx`). Those decisions are now in spec 3 (Timelines, Late deals and follow-ups, Creating a deal at Won or Lost) and 5.3 (Sales funnel).
 
 ## Using the app
 
