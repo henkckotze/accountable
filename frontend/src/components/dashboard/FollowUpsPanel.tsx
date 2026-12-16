@@ -54,7 +54,7 @@ function Group({ title, items, overdue, empty, onDone }: { title: string; items:
         {title}
         <span
           className={cn(
-            'num inline-grid h-[18px] min-w-[18px] place-items-center rounded-full px-1.5 text-[11px] font-semibold',
+            'num inline-grid h-[18px] min-w-5 place-items-center rounded-full px-1.5 text-[11px] font-semibold',
             overdue ? 'bg-raspberry-ink text-white' : 'bg-page text-midnight',
           )}
           data-figure="count"

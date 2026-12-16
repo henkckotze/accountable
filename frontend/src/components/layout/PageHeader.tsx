@@ -18,7 +18,7 @@ export function PageHeader({ title, subtitle, count, children, action, className
   return (
     <div className={cn('mb-6 flex items-end gap-4', className)}>
       <div className="min-w-0">
-        <h1 className="flex items-baseline gap-3 text-[28px] leading-tight font-semibold tracking-[-0.015em]">
+        <h1 className="flex items-baseline gap-3 text-[28px] leading-[1.2] font-semibold tracking-[-0.015em]">
           <span className="truncate">{title}</span>
           {count != null && <span className="num text-base font-medium text-muted-ink">{count}</span>}
         </h1>

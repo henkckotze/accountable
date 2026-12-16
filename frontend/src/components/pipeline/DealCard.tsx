@@ -24,9 +24,9 @@ export const DealCardView = memo(
     return (
       <div className={cn('rounded-card bg-white px-3.5 py-3', lifted && 'shadow-drag')}>
         <div className="flex items-center justify-between gap-2">
-          <span className="num text-base font-semibold tracking-[-0.02em]">{formatMoney(deal.value)}</span>
+          <span className="num text-base leading-[normal] font-semibold tracking-[-0.02em]">{formatMoney(deal.value)}</span>
           <span
-            className="num rounded-full px-2 text-[11px] leading-[18px] font-semibold"
+            className="num rounded-full px-2 py-px text-[11px] leading-[18px] font-semibold"
             style={{ background: color.tint, color: color.ink }}
           >
             {formatPercent(deal.probability)}

@@ -2,7 +2,7 @@ import { useId } from 'react'
 import { Area, AreaChart, CartesianGrid, Tooltip, XAxis, YAxis, type TooltipContentProps } from 'recharts'
 import { formatCount, formatMoney, formatMoneyShort, formatMonth } from '@/lib/format'
 import type { Dashboard } from '@/lib/types'
-import { CHART, CHART_HEIGHT, ChartTable, DashPanel, MonthTick, niceScale, TipBox } from './parts'
+import { CHART, ChartBox, ChartTable, DashPanel, MonthTick, niceScale, TipBox } from './parts'
 
 type Row = { month: string; revenue: number; won: number }
 
@@ -56,60 +56,63 @@ export function RevenueWonChart({ data }: { data: Dashboard }) {
       sub="Each month, last 12 months"
       aside={
         <div className="text-right">
-          <p className="num text-lg leading-snug font-semibold" data-figure="total">
+          <p className="num text-lg leading-[1.45] font-semibold" data-figure="total">
             {formatMoney(data.revenue_won)}
           </p>
-          <p className="text-xs text-muted-ink">in total</p>
+          <p className="mt-0.5 text-xs text-muted-ink">in total</p>
         </div>
       }
     >
-      <AreaChart
-        responsive
-        data={rows}
-        style={{ width: '100%', height: CHART_HEIGHT }}
-        margin={{ top: 12, right: 12, bottom: 0, left: 0 }}
-        title="Revenue won each month"
-      >
-        <defs>
-          {/* The one gradient the spec allows: a faint fill under the revenue line. */}
-          <linearGradient id={fill} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor={CHART.revenue} stopOpacity={0.22} />
-            <stop offset="1" stopColor={CHART.revenue} stopOpacity={0} />
-          </linearGradient>
-        </defs>
-        <CartesianGrid vertical={false} stroke={CHART.grid} />
-        <XAxis
-          dataKey="month"
-          interval={0}
-          height={44}
-          padding={{ left: 24, right: 24 }}
-          tickLine={false}
-          axisLine={{ stroke: CHART.baseline }}
-          tick={(props) => <MonthTick {...props} current={current} />}
-        />
-        <YAxis
-          width={60}
-          domain={[0, scale.top]}
-          ticks={scale.ticks}
-          interval={0}
-          tickLine={false}
-          axisLine={false}
-          tickFormatter={(value: number) => formatMoneyShort(value)}
-          tick={{ fill: CHART.muted, fontSize: 12, fontFamily: CHART.mono }}
-        />
-        <Tooltip content={Tip} cursor={{ stroke: CHART.crosshair, strokeWidth: 1 }} isAnimationActive={false} />
-        <Area
-          type="linear"
-          dataKey="revenue"
-          name="Revenue won"
-          stroke={CHART.revenue}
-          strokeWidth={2}
-          fill={`url(#${fill})`}
-          isAnimationActive={false}
-          dot={(props) => <Point {...props} current={props.payload?.month === current} month={props.payload?.month ?? ''} />}
-          activeDot={{ r: 5, fill: CHART.revenue, stroke: '#fff', strokeWidth: 2 }}
-        />
-      </AreaChart>
+      <ChartBox>
+        <AreaChart
+          responsive
+          data={rows}
+          style={{ width: '100%', height: '100%' }}
+          margin={{ top: 24, right: 12, bottom: 0, left: 0 }}
+          title="Revenue won each month"
+        >
+          <defs>
+            {/* The one gradient the spec allows: a faint fill under the revenue line. */}
+            <linearGradient id={fill} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stopColor={CHART.revenue} stopOpacity={0.22} />
+              <stop offset="1" stopColor={CHART.revenue} stopOpacity={0} />
+            </linearGradient>
+          </defs>
+          <CartesianGrid vertical={false} stroke={CHART.grid} />
+          <XAxis
+            dataKey="month"
+            interval={0}
+            height={44}
+            padding={{ left: 24, right: 24 }}
+            tickLine={false}
+            axisLine={{ stroke: CHART.baseline }}
+            tick={(props) => <MonthTick {...props} current={current} />}
+          />
+          <YAxis
+            width={56}
+            tickMargin={6}
+            domain={[0, scale.top]}
+            ticks={scale.ticks}
+            interval={0}
+            tickLine={false}
+            axisLine={false}
+            tickFormatter={(value: number) => formatMoneyShort(value)}
+            tick={{ fill: CHART.muted, fontSize: 12, fontFamily: CHART.mono }}
+          />
+          <Tooltip content={Tip} cursor={{ stroke: CHART.crosshair, strokeWidth: 1 }} isAnimationActive={false} />
+          <Area
+            type="linear"
+            dataKey="revenue"
+            name="Revenue won"
+            stroke={CHART.revenue}
+            strokeWidth={2}
+            fill={`url(#${fill})`}
+            isAnimationActive={false}
+            dot={(props) => <Point {...props} current={props.payload?.month === current} month={props.payload?.month ?? ''} />}
+            activeDot={{ r: 5, fill: CHART.revenue, stroke: '#fff', strokeWidth: 2 }}
+          />
+        </AreaChart>
+      </ChartBox>
       <ChartTable
         caption="Revenue won each month"
         head={['Month', 'Revenue won', 'Deals won']}

@@ -19,7 +19,7 @@ export const CHART = {
   sans: "'Instrument Sans', system-ui, sans-serif",
 }
 
-/** Chart heights are fixed, so Recharts never measures an empty box (plan, Risk 6). */
+/** A chart's least height. It never shrinks below this, so Recharts never measures an empty box (plan, Risk 6). */
 export const CHART_HEIGHT = 280
 
 type PanelProps = {
@@ -37,7 +37,7 @@ export function DashPanel({ title, sub, aside, children, className }: PanelProps
     <section aria-labelledby={heading} className={cn('flex min-w-0 flex-col rounded-panel bg-white p-6', className)}>
       <div className="mb-4 flex items-start justify-between gap-4">
         <div>
-          <h2 id={heading} className="text-base leading-snug font-semibold">
+          <h2 id={heading} className="text-base leading-[1.3] font-semibold">
             {title}
           </h2>
           {sub && <p className="mt-0.5 text-xs text-muted-ink">{sub}</p>}
@@ -49,8 +49,20 @@ export function DashPanel({ title, sub, aside, children, className }: PanelProps
   )
 }
 
+/**
+ * The box a chart draws in. It fills the rest of its panel, as in the mockup, so two charts side by
+ * side end on the same line even when one panel's heading is taller.
+ */
+export function ChartBox({ children }: { children: ReactNode }) {
+  return (
+    <div className="relative flex-1" style={{ minHeight: CHART_HEIGHT }}>
+      <div className="absolute inset-0">{children}</div>
+    </div>
+  )
+}
+
 export function Legend({ children }: { children: ReactNode }) {
-  return <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 pt-0.5 text-xs text-muted-ink">{children}</div>
+  return <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-muted-ink">{children}</div>
 }
 
 export function LegendKey({ color, children }: { color: string; children: ReactNode }) {
@@ -91,11 +103,11 @@ export function MonthTick({ x = 0, y = 0, index = 0, payload, current }: TickPro
   const { tick, sub } = axisMonth(payload.value, index, payload.value === current)
   return (
     <g transform={`translate(${x},${y})`}>
-      <text dy={14} textAnchor="middle" fill={CHART.muted} fontSize={12} fontFamily={CHART.sans}>
+      <text dy={12} textAnchor="middle" fill={CHART.muted} fontSize={12} fontFamily={CHART.sans}>
         {tick}
       </text>
       {sub && (
-        <text dy={29} textAnchor="middle" fill={CHART.muted} fontSize={11} fontFamily={CHART.sans}>
+        <text dy={27} textAnchor="middle" fill={CHART.muted} fontSize={11} fontFamily={CHART.sans}>
           {sub}
         </text>
       )}

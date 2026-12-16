@@ -20,7 +20,7 @@ const buttonVariants = cva(
         link: "h-auto px-0 font-medium text-cerulean-ink underline-offset-4 hover:underline",
       },
       size: {
-        default: "h-[38px] px-4 has-[>svg]:px-3.5",
+        default: "h-[38px] px-4",
         sm: "h-8 gap-1.5 px-3 has-[>svg]:px-2.5",
         xs: "h-6 gap-1 px-2 text-xs has-[>svg]:px-1.5 [&_svg:not([class*='size-'])]:size-3",
         icon: "size-7",

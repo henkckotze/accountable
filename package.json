@@ -11,9 +11,11 @@
   "scripts": {
     "dev": "node scripts/dev.mjs",
     "seed": "uv run python -m backend.seed",
-    "test": "npm run test:backend && npm run test:unit && npm run test:e2e",
+    "test": "node scripts/test.mjs",
     "test:backend": "uv run pytest",
-    "test:unit": "npm run test -w frontend && node --test \"scripts/*.test.mjs\"",
+    "test:frontend": "npm run test -w frontend --",
+    "test:launcher": "node --test \"scripts/*.test.mjs\"",
+    "test:unit": "npm run test:frontend && npm run test:launcher",
     "test:e2e": "playwright test -c e2e"
   },
   "devDependencies": {

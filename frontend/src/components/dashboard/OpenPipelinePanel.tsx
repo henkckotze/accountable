@@ -30,26 +30,26 @@ export function OpenPipelinePanel({ data }: { data: Dashboard }) {
       <table className="w-full table-fixed text-sm">
         <colgroup>
           <col className="w-[146px]" />
-          <col className="w-[60px]" />
+          <col className="w-[52px]" />
           <col />
           <col className="w-[116px]" />
           <col className="w-[108px]" />
         </colgroup>
         <thead>
           <tr className="text-left text-xs text-muted-ink">
-            <th scope="col" className="pr-2 pb-2.5 font-normal">
+            <th scope="col" className="pr-2 py-[11px] font-normal">
               Stage
             </th>
-            <th scope="col" className="px-2 pb-2.5 text-right font-normal">
+            <th scope="col" className="px-2 py-[11px] text-right font-normal">
               Deals
             </th>
-            <th scope="col" className="px-2 pb-2.5">
+            <th scope="col" className="px-2 py-[11px]">
               <span className="sr-only">Bar</span>
             </th>
-            <th scope="col" className="px-2 pb-2.5 text-right font-normal">
+            <th scope="col" className="px-2 py-[11px] text-right font-normal">
               Value
             </th>
-            <th scope="col" className="pb-2.5 pl-2 text-right font-normal">
+            <th scope="col" className="py-[11px] pl-2 text-right font-normal">
               Expected
             </th>
           </tr>
@@ -72,7 +72,7 @@ export function OpenPipelinePanel({ data }: { data: Dashboard }) {
               </span>
             )
             return (
-              <tr key={row.stage} data-stage={row.stage} className="border-t border-grid">
+              <tr key={row.stage} data-stage={row.stage} className="border-grid not-first:border-t">
                 <th scope="row" className="py-[11px] pr-2 text-left font-medium">
                   <span className="flex items-center gap-2">
                     <StageDot stage={row.stage} />
@@ -109,17 +109,17 @@ export function OpenPipelinePanel({ data }: { data: Dashboard }) {
         </tbody>
         <tfoot>
           <tr data-stage="total" className="border-t border-grid font-semibold">
-            <th scope="row" className="pt-[11px] pr-2 text-left font-semibold">
+            <th scope="row" className="py-[11px] pr-2 text-left font-semibold">
               All open stages
             </th>
-            <td className={`${NUM} pt-[11px]`} data-figure="count">
+            <td className={`${NUM} py-[11px]`} data-figure="count">
               {formatCount(totals.count)}
             </td>
             <td />
-            <td className={`${NUM} pt-[11px]`} data-figure="value">
+            <td className={`${NUM} py-[11px]`} data-figure="value">
               {formatMoney(totals.value)}
             </td>
-            <td className="num pt-[11px] pl-2 text-right" data-figure="expected">
+            <td className="num py-[11px] pl-2 text-right" data-figure="expected">
               {formatMoney(totals.expected)}
             </td>
           </tr>

@@ -110,7 +110,7 @@ export const BoardColumn = memo(function BoardColumn({
         <div className="flex items-center gap-2 font-semibold">
           <StageDot stage={stage} />
           <h2>{name}</h2>
-          <span className="num text-xs font-medium text-muted-ink" data-figure="count">
+          <span className="num text-xs leading-[normal] font-medium text-muted-ink" data-figure="count">
             {formatCount(count)}
           </span>
           <Tooltip>
@@ -127,7 +127,7 @@ export const BoardColumn = memo(function BoardColumn({
             <TooltipContent>New deal in {name}</TooltipContent>
           </Tooltip>
         </div>
-        <div className="num mt-1.5 text-lg font-semibold tracking-[-0.02em]" data-figure="value">
+        <div className="num mt-1.5 text-lg leading-[normal] font-semibold tracking-[-0.02em]" data-figure="value">
           {formatMoney(value)}
         </div>
         {isOpen(stage) ? (

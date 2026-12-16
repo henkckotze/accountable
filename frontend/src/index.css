@@ -29,6 +29,10 @@
   --font-serif: 'Instrument Serif', Georgia, serif;
   --font-mono: 'JetBrains Mono', ui-monospace, monospace;
 
+  /* The mockup sets every line at 1.45 (the body's), so the small sizes keep it instead of Tailwind's. */
+  --text-xs--line-height: 1.45;
+  --text-sm--line-height: 1.45;
+
   --radius-panel: 16px;
   --radius-card: 12px;
   --radius-control: 8px;
