@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMemo, useState } from 'react'
-import { Controller, useForm } from 'react-hook-form'
+import { Controller, useForm, type UseFormReturn } from 'react-hook-form'
 import { toast } from 'sonner'
 import { Segmented } from '@/components/common/Segmented'
 import { Input } from '@/components/ui/input'
@@ -58,57 +58,30 @@ export function DealForm(props: Props) {
   return props.open ? <DealFormDialog {...props} /> : null
 }
 
+/** A deal as the form holds it: the amounts as the text in their fields. */
+function dealValues(deal: Deal): DealValues {
+  return {
+    name: deal.name,
+    main_contact_id: deal.main_contact_id,
+    organization_id: deal.organization_id,
+    stage: deal.stage,
+    value: String(deal.value),
+    probability: String(deal.probability),
+    close_date: deal.close_date,
+  }
+}
+
 function DealFormDialog({ onOpenChange, deal, defaults, onSaved }: Props) {
   const editing = Boolean(deal)
   const [formError, setFormError] = useState<string | null>(null)
   const create = useCreateDeal()
   const update = useUpdateDeal()
-  const contacts = useContacts()
-  const organizations = useOrganizations()
-
-  const contactOptions = useMemo<PickerOption[]>(
-    () => (contacts.data ?? []).map((c) => ({ id: c.id, name: c.name, hint: c.organization?.name })),
-    [contacts.data],
-  )
-  const organizationOf = useMemo(() => new Map((contacts.data ?? []).map((c) => [c.id, c.organization_id])), [contacts.data])
-  const organizationOptions = useMemo<PickerOption[]>(
-    () => (organizations.data ?? []).map((o) => ({ id: o.id, name: o.name, hint: o.industry })),
-    [organizations.data],
-  )
-
-  const { register, handleSubmit, setError, control, formState, getValues, setValue } = useForm<DealValues>({
+  const form = useForm<DealValues>({
     resolver: zodResolver(dealSchema),
-    defaultValues: deal
-      ? {
-          name: deal.name,
-          main_contact_id: deal.main_contact_id,
-          organization_id: deal.organization_id,
-          stage: deal.stage,
-          value: String(deal.value),
-          probability: String(deal.probability),
-          close_date: deal.close_date,
-        }
-      : newDealValues(defaults),
+    defaultValues: deal ? dealValues(deal) : newDealValues(defaults),
   })
-  const errors = formState.errors
 
-  /** A new stage fills in its usual probability, and Won or Lost fills in today's close date. */
-  function changeStage(stage: Stage) {
-    setValue('stage', stage, { shouldDirty: true })
-    setValue('probability', String(USUAL_PROBABILITY[stage]), { shouldDirty: true, shouldValidate: formState.isSubmitted })
-    if (isClosed(stage)) setValue('close_date', todayString(), { shouldDirty: true })
-  }
-
-  /** Picking a main contact fills an empty organization with theirs, and leaves a chosen one alone. */
-  function changeMainContact(id: number | null) {
-    setValue('main_contact_id', id, { shouldDirty: true, shouldValidate: formState.isSubmitted })
-    if (id !== null && getValues('organization_id') === null) {
-      const organizationId = organizationOf.get(id) ?? null
-      if (organizationId !== null) setValue('organization_id', organizationId, { shouldDirty: true })
-    }
-  }
-
-  const submit = handleSubmit((values) => {
+  const submit = form.handleSubmit((values) => {
     setFormError(null)
     const input = dealToInput(values)
     const done = {
@@ -117,7 +90,8 @@ function DealFormDialog({ onOpenChange, deal, defaults, onSaved }: Props) {
         onOpenChange(false)
         onSaved?.(saved)
       },
-      onError: (error: unknown) => handleSaveError(error, { setError, setFormError, fields: FIELDS, noun: 'deal' }),
+      onError: (error: unknown) =>
+        handleSaveError(error, { setError: form.setError, setFormError, fields: FIELDS, noun: 'deal' }),
     }
     if (deal) update.mutate({ id: deal.id, input }, done)
     else create.mutate(input, done)
@@ -133,10 +107,65 @@ function DealFormDialog({ onOpenChange, deal, defaults, onSaved }: Props) {
       pending={create.isPending || update.isPending}
       formError={formError}
       onSubmit={submit}
+      initialFocus="deal-name"
       className="sm:max-w-[600px]"
     >
+      <DealFields form={form} />
+    </FormDialog>
+  )
+}
+
+/**
+ * Name, Main contact, Organization, Stage, Value, Probability and Close date (spec 5.8), each with
+ * its message. A new stage fills in its usual probability and a main contact fills in their organization.
+ */
+function DealFields({ form }: { form: UseFormReturn<DealValues> }) {
+  const { register, control, formState, getValues, setValue } = form
+  const errors = formState.errors
+  const contacts = useContacts()
+  const organizations = useOrganizations()
+
+  const contactOptions = useMemo<PickerOption[]>(
+    () => (contacts.data ?? []).map((c) => ({ id: c.id, name: c.name, hint: c.organization?.name })),
+    [contacts.data],
+  )
+  const organizationOf = useMemo(
+    () => new Map((contacts.data ?? []).map((c) => [c.id, c.organization_id])),
+    [contacts.data],
+  )
+  const organizationOptions = useMemo<PickerOption[]>(
+    () => (organizations.data ?? []).map((o) => ({ id: o.id, name: o.name, hint: o.industry })),
+    [organizations.data],
+  )
+
+  /** A new stage fills in its usual probability, and Won or Lost fills in today's close date. */
+  function changeStage(stage: Stage) {
+    setValue('stage', stage, { shouldDirty: true })
+    setValue('probability', String(USUAL_PROBABILITY[stage]), {
+      shouldDirty: true,
+      shouldValidate: formState.isSubmitted,
+    })
+    if (isClosed(stage)) setValue('close_date', todayString(), { shouldDirty: true })
+  }
+
+  /** Picking a main contact fills an empty organization with theirs, and leaves a chosen one alone. */
+  function changeMainContact(id: number | null) {
+    setValue('main_contact_id', id, { shouldDirty: true, shouldValidate: formState.isSubmitted })
+    if (id !== null && getValues('organization_id') === null) {
+      const organizationId = organizationOf.get(id) ?? null
+      if (organizationId !== null) setValue('organization_id', organizationId, { shouldDirty: true })
+    }
+  }
+
+  return (
+    <>
       <Field label="Name" htmlFor="deal-name" error={errors.name?.message}>
-        <Input id="deal-name" autoFocus autoComplete="off" {...register('name')} {...errorProps('deal-name', errors.name?.message)} />
+        <Input
+          id="deal-name"
+          autoComplete="off"
+          {...register('name')}
+          {...errorProps('deal-name', errors.name?.message)}
+        />
       </Field>
       <div className="grid grid-cols-2 gap-4">
         <Field label="Main contact" htmlFor="deal-contact" error={errors.main_contact_id?.message}>
@@ -180,7 +209,14 @@ function DealFormDialog({ onOpenChange, deal, defaults, onSaved }: Props) {
           control={control}
           name="stage"
           render={({ field }) => (
-            <Segmented id="deal-stage" label="Stage" value={field.value} onChange={changeStage} options={STAGE_OPTIONS} itemClassName="px-2.5" />
+            <Segmented
+              id="deal-stage"
+              label="Stage"
+              value={field.value}
+              onChange={changeStage}
+              options={STAGE_OPTIONS}
+              itemClassName="px-2.5"
+            />
           )}
         />
       </Field>
@@ -189,7 +225,11 @@ function DealFormDialog({ onOpenChange, deal, defaults, onSaved }: Props) {
           <MoneyInput id="deal-value" {...register('value')} {...errorProps('deal-value', errors.value?.message)} />
         </Field>
         <Field label="Probability" htmlFor="deal-probability" error={errors.probability?.message}>
-          <PercentInput id="deal-probability" {...register('probability')} {...errorProps('deal-probability', errors.probability?.message)} />
+          <PercentInput
+            id="deal-probability"
+            {...register('probability')}
+            {...errorProps('deal-probability', errors.probability?.message)}
+          />
         </Field>
         <Field label="Close date" htmlFor="deal-close" error={errors.close_date?.message}>
           <Controller
@@ -207,6 +247,6 @@ function DealFormDialog({ onOpenChange, deal, defaults, onSaved }: Props) {
           />
         </Field>
       </div>
-    </FormDialog>
+    </>
   )
 }

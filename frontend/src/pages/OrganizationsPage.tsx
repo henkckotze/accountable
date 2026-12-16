@@ -31,12 +31,31 @@ const COLUMNS: Column<OrganizationListItem>[] = [
         </a>
       ) : null,
   },
-  { id: 'contacts', header: 'Contacts', value: (o) => o.contact_count, cell: (o) => formatCount(o.contact_count), align: 'right' },
-  { id: 'open_deals', header: 'Open deals', value: (o) => o.open_deal_count, cell: (o) => formatCount(o.open_deal_count), align: 'right' },
-  { id: 'open_value', header: 'Open value', value: (o) => o.open_value, cell: (o) => formatMoney(o.open_value), align: 'right' },
+  {
+    id: 'contacts',
+    header: 'Contacts',
+    value: (o) => o.contact_count,
+    cell: (o) => formatCount(o.contact_count),
+    align: 'right',
+  },
+  {
+    id: 'open_deals',
+    header: 'Open deals',
+    value: (o) => o.open_deal_count,
+    cell: (o) => formatCount(o.open_deal_count),
+    align: 'right',
+  },
+  {
+    id: 'open_value',
+    header: 'Open value',
+    value: (o) => o.open_value,
+    cell: (o) => formatMoney(o.open_value),
+    align: 'right',
+  },
 ]
 
-const searchText = (o: OrganizationListItem) => [o.name, o.industry, o.website && websiteLabel(o.website)].filter(Boolean).join(' ')
+const searchText = (o: OrganizationListItem) =>
+  [o.name, o.industry, o.website && websiteLabel(o.website)].filter(Boolean).join(' ')
 const rowId = (o: OrganizationListItem) => o.id
 const rowHref = (o: OrganizationListItem) => `/organizations/${o.id}`
 const rowLabel = (o: OrganizationListItem) => o.name
@@ -81,7 +100,11 @@ export function OrganizationsPage() {
         empty={<EmptyState message="No organizations yet." action={newButton} />}
       />
       <OrganizationForm open={adding} onOpenChange={setAdding} />
-      <OrganizationForm open={editing !== null} onOpenChange={(open) => !open && setEditing(null)} organization={editing ?? undefined} />
+      <OrganizationForm
+        open={editing !== null}
+        onOpenChange={(open) => !open && setEditing(null)}
+        organization={editing ?? undefined}
+      />
       {deleting && (
         <DeleteRecordDialog
           kind="organization"

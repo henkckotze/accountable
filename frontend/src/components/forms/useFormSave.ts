@@ -9,7 +9,13 @@ import { FieldErrors } from '@/lib/api'
  */
 export function handleSaveError<T extends FieldValues>(
   error: unknown,
-  { setError, setFormError, fields, noun, rename = {} }: {
+  {
+    setError,
+    setFormError,
+    fields,
+    noun,
+    rename = {},
+  }: {
     setError: UseFormSetError<T>
     setFormError: (message: string | null) => void
     fields: readonly string[]

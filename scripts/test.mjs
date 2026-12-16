@@ -1,33 +1,33 @@
 // `npm test`: runs every part of the tests, even after one fails, and fails if any part failed.
 // Node's built-in modules only. Focused tests (test.only) fail the run, so nothing is silently skipped.
+// The unit tests measure their coverage, and a part fails if its tests cover less than 80% of its code.
+// --no-e2e leaves out the end-to-end tests, for `npm run check:quick`.
 
-import { spawnSync } from 'node:child_process'
-import path from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { runAll } from './run-all.mjs'
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
+// These flags must come before the test files, so this part can't reuse `npm run test:launcher`.
+// The backend's and the frontend's thresholds are in pyproject.toml and frontend/vite.config.ts.
+const LAUNCHER_COVERAGE = [
+  '--experimental-test-coverage',
+  '--test-coverage-include="scripts/**"',
+  '--test-coverage-exclude="scripts/*.test.mjs"',
+  '--test-coverage-lines=80',
+  '--test-coverage-branches=80',
+  '--test-coverage-functions=80',
+].join(' ')
 
-// Each part is an npm script in package.json, plus the flags that refuse focused tests.
+// Each part is an npm script in package.json, plus the flags that refuse focused tests and measure coverage.
 // Node's own runner ignores test.only unless it is given --test-only, so the launcher tests need none.
 const PARTS = [
-  { name: 'backend', command: 'npm run test:backend' },
-  { name: 'frontend unit', command: 'npm run test:frontend -- --allowOnly=false' },
-  { name: 'launcher', command: 'npm run test:launcher' },
-  { name: 'end-to-end', command: 'npm run test:e2e -- --forbid-only' },
+  { name: 'backend', command: 'npm run test:backend -- --cov' },
+  { name: 'frontend unit', command: 'npm run test:frontend -- --allowOnly=false --coverage' },
+  { name: 'launcher', command: `node --test ${LAUNCHER_COVERAGE} "scripts/*.test.mjs"` },
+  { name: 'end-to-end', command: 'npm run test:e2e -- --forbid-only', endToEnd: true },
 ]
 
-const results = []
-for (const part of PARTS) {
-  console.log(`\n[accountable] Running the ${part.name} tests: ${part.command}`)
-  // A shell finds npm on every platform (npm.cmd on Windows). The command is fixed text, never input.
-  const run = spawnSync(part.command, { cwd: ROOT, stdio: 'inherit', shell: true })
-  // Ctrl+C reaches the tests too: stop here instead of starting the next part.
-  if (run.signal === 'SIGINT' || run.status === 130) process.exit(130)
-  results.push({ ...part, passed: run.status === 0 })
-}
-
-console.log('\n[accountable] Test summary:')
-for (const { name, passed } of results) console.log(`  ${passed ? 'passed' : 'FAILED'}  ${name}`)
-const failed = results.filter((result) => !result.passed)
-console.log(failed.length ? `\n[accountable] ${failed.length} of ${results.length} parts failed.` : '\n[accountable] All tests passed.')
-process.exit(failed.length ? 1 : 0)
+const includeEndToEnd = !process.argv.includes('--no-e2e')
+const steps = PARTS.filter((part) => includeEndToEnd || !part.endToEnd).map((part) => ({
+  ...part,
+  title: `Running the ${part.name} tests`,
+}))
+process.exit(runAll(steps, { summary: 'Test summary', steps: 'parts', allPassed: 'All tests passed.' }))

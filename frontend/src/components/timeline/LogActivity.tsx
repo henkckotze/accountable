@@ -1,6 +1,13 @@
 import { useEffect, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { toast } from 'sonner'
-import { ACTIVITY_FIELDS, ACTIVITY_RENAME, ActivityFields, newActivityValues, nowTime, useActivityForm } from '@/components/forms/ActivityForm'
+import {
+  ACTIVITY_FIELDS,
+  ACTIVITY_RENAME,
+  ActivityFields,
+  newActivityValues,
+  nowTime,
+  useActivityForm,
+} from '@/components/forms/ActivityForm'
 import { handleSaveError } from '@/components/forms/useFormSave'
 import { Button } from '@/components/ui/button'
 import { todayString } from '@/lib/dates'
@@ -37,7 +44,13 @@ export function LogActivity({ target }: { target: { contact_id: number } | { dea
           setHappenedChanged(false)
         },
         onError: (error) =>
-          handleSaveError(error, { setError: form.setError, setFormError, fields: ACTIVITY_FIELDS, noun: 'activity', rename: ACTIVITY_RENAME }),
+          handleSaveError(error, {
+            setError: form.setError,
+            setFormError,
+            fields: ACTIVITY_FIELDS,
+            noun: 'activity',
+            rename: ACTIVITY_RENAME,
+          }),
       },
     )
   })
@@ -51,7 +64,7 @@ export function LogActivity({ target }: { target: { contact_id: number } | { dea
   }
 
   // In the description box, Enter starts a new line; Ctrl+Enter (or Cmd+Enter) saves.
-  function keyDown(event: KeyboardEvent<HTMLFormElement>) {
+  function keyDown(event: KeyboardEvent<HTMLDivElement>) {
     if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
       event.preventDefault()
       void submit()
@@ -59,22 +72,25 @@ export function LogActivity({ target }: { target: { contact_id: number } | { dea
   }
 
   return (
-    <form noValidate onSubmit={submit} onKeyDown={keyDown} aria-label="Log activity" className="mb-4 grid gap-3 rounded-card bg-page p-4">
-      <ActivityFields
-        form={form}
-        id="log"
-        onHappenedChange={() => setHappenedChanged(true)}
-        inline={
-          <Button type="submit" disabled={create.isPending}>
-            Log activity
-          </Button>
-        }
-      />
-      {formError && (
-        <p role="alert" className="text-sm font-medium text-raspberry-ink">
-          {formError}
-        </p>
-      )}
+    <form noValidate onSubmit={submit} aria-label="Log activity" className="mb-4 rounded-card bg-page p-4">
+      {/* Catches the Ctrl+Enter that bubbles up from the fields; the form keeps its own role and name. */}
+      <div role="presentation" onKeyDown={keyDown} className="grid gap-3">
+        <ActivityFields
+          form={form}
+          id="log"
+          onHappenedChange={() => setHappenedChanged(true)}
+          inline={
+            <Button type="submit" disabled={create.isPending}>
+              Log activity
+            </Button>
+          }
+        />
+        {formError && (
+          <p role="alert" className="text-sm font-medium text-raspberry-ink">
+            {formError}
+          </p>
+        )}
+      </div>
     </form>
   )
 }

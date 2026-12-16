@@ -33,10 +33,16 @@ const COLUMNS: Column<Contact>[] = [
     id: 'organization',
     header: 'Organization',
     value: (c) => c.organization?.name ?? null,
-    cell: (c) => (c.organization ? <Link to={`/organizations/${c.organization.id}`}>{c.organization.name}</Link> : null),
+    cell: (c) =>
+      c.organization ? <Link to={`/organizations/${c.organization.id}`}>{c.organization.name}</Link> : null,
   },
   { id: 'job_title', header: 'Job title', value: (c) => c.job_title },
-  { id: 'email', header: 'Email', value: (c) => c.email, cell: (c) => c.email && <a href={`mailto:${c.email}`}>{c.email}</a> },
+  {
+    id: 'email',
+    header: 'Email',
+    value: (c) => c.email,
+    cell: (c) => c.email && <a href={`mailto:${c.email}`}>{c.email}</a>,
+  },
   {
     id: 'phone',
     header: 'Phone',
@@ -48,10 +54,16 @@ const COLUMNS: Column<Contact>[] = [
     },
     className: 'whitespace-nowrap',
   },
-  { id: 'status', header: 'Status', value: (c) => STATUS_ORDER[c.status], cell: (c) => <StatusBadge status={c.status} /> },
+  {
+    id: 'status',
+    header: 'Status',
+    value: (c) => STATUS_ORDER[c.status],
+    cell: (c) => <StatusBadge status={c.status} />,
+  },
 ]
 
-const searchText = (c: Contact) => [c.name, c.email, c.phone, c.job_title, c.organization?.name].filter(Boolean).join(' ')
+const searchText = (c: Contact) =>
+  [c.name, c.email, c.phone, c.job_title, c.organization?.name].filter(Boolean).join(' ')
 const rowId = (c: Contact) => c.id
 const rowHref = (c: Contact) => `/contacts/${c.id}`
 const rowLabel = (c: Contact) => c.name
@@ -137,9 +149,19 @@ export function ContactsPage() {
         noFilterMatches={`No contacts with this status yet.`}
       />
       <ContactForm open={adding} onOpenChange={setAdding} defaults={{ status: status ?? 'lead' }} />
-      <ContactForm open={editing !== null} onOpenChange={(open) => !open && setEditing(null)} contact={editing ?? undefined} />
+      <ContactForm
+        open={editing !== null}
+        onOpenChange={(open) => !open && setEditing(null)}
+        contact={editing ?? undefined}
+      />
       {deleting && (
-        <DeleteRecordDialog kind="contact" id={deleting.id} name={deleting.name} open onOpenChange={(open) => !open && setDeleting(null)} />
+        <DeleteRecordDialog
+          kind="contact"
+          id={deleting.id}
+          name={deleting.name}
+          open
+          onOpenChange={(open) => !open && setDeleting(null)}
+        />
       )}
     </>
   )

@@ -1,0 +1,7 @@
+# gitleaks: its usual rules, across the git history and every file in the repo folder.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "The local .env, which git ignores, is where secrets belong"
+paths = ['''^\.env$''']

@@ -6,9 +6,9 @@ by backend.schemas; this module checks that linked records exist and applies the
 
 from datetime import timedelta
 
-from sqlalchemy import Connection, func, insert, select, update
+from sqlalchemy import Connection, func, select, update
 
-from backend import clock
+from backend import clock, db
 from backend.constants import CLOSED_STAGES, OPEN_STAGES, USUAL_PROBABILITY
 from backend.errors import FieldErrors, NotFound
 from backend.rules import positions
@@ -84,9 +84,7 @@ def get_organization(conn: Connection, organization_id: int) -> dict:
 
 def create_organization(conn: Connection, fields: dict) -> int:
     now = clock.now()
-    return conn.execute(
-        insert(organizations).values(**fields, created_at=now, updated_at=now)
-    ).inserted_primary_key[0]
+    return db.insert_row(conn, organizations, **fields, created_at=now, updated_at=now)
 
 
 def update_organization(conn: Connection, organization_id: int, fields: dict) -> None:
@@ -94,9 +92,7 @@ def update_organization(conn: Connection, organization_id: int, fields: dict) ->
         raise NotFound("Organization")
     if fields:
         conn.execute(
-            update(organizations)
-            .where(organizations.c.id == organization_id)
-            .values(**fields, updated_at=clock.now())
+            update(organizations).where(organizations.c.id == organization_id).values(**fields, updated_at=clock.now())
         )
 
 
@@ -133,7 +129,7 @@ def get_contact(conn: Connection, contact_id: int) -> dict:
 def create_contact(conn: Connection, fields: dict) -> int:
     _check_organization(conn, fields.get("organization_id"))
     now = clock.now()
-    return conn.execute(insert(contacts).values(**fields, created_at=now, updated_at=now)).inserted_primary_key[0]
+    return db.insert_row(conn, contacts, **fields, created_at=now, updated_at=now)
 
 
 def update_contact(conn: Connection, contact_id: int, fields: dict) -> None:
@@ -203,9 +199,7 @@ def create_deal(conn: Connection, fields: dict) -> int:
             clock.today() if stage in CLOSED_STAGES else clock.today() + timedelta(days=DEFAULT_CLOSE_DAYS)
         )
     now = clock.now()
-    deal_id = conn.execute(
-        insert(deals).values(**values, position=-1, created_at=now, updated_at=now)
-    ).inserted_primary_key[0]
+    deal_id = db.insert_row(conn, deals, **values, position=-1, created_at=now, updated_at=now)
     positions.put_on_top(conn, deal_id, stage, stage)
     apply_new_deal_rules(conn, deal_id)
     return deal_id
@@ -225,9 +219,7 @@ def update_deal(conn: Connection, deal_id: int, fields: dict) -> StageChange | N
     new_stage = fields.get("stage")
     stage_changing = new_stage is not None and new_stage != current.stage
     plain = {
-        k: v
-        for k, v in fields.items()
-        if k != "stage" and not (stage_changing and k in ("probability", "close_date"))
+        k: v for k, v in fields.items() if k != "stage" and not (stage_changing and k in ("probability", "close_date"))
     }
     if plain:
         conn.execute(update(deals).where(deals.c.id == deal_id).values(**plain, updated_at=clock.now()))
@@ -285,7 +277,7 @@ def create_activity(conn: Connection, fields: dict) -> int:
         "follow_up_date": fields.get("follow_up_date"),
         "follow_up_done": bool(fields.get("follow_up_done")) and fields.get("follow_up_date") is not None,
     }
-    return conn.execute(insert(activities).values(**values, created_at=now, updated_at=now)).inserted_primary_key[0]
+    return db.insert_row(conn, activities, **values, created_at=now, updated_at=now)
 
 
 def update_activity(conn: Connection, activity_id: int, fields: dict) -> None:
@@ -299,9 +291,7 @@ def update_activity(conn: Connection, activity_id: int, fields: dict) -> None:
     if follow_up_date is None:
         values["follow_up_done"] = False
     if values:
-        conn.execute(
-            update(activities).where(activities.c.id == activity_id).values(**values, updated_at=clock.now())
-        )
+        conn.execute(update(activities).where(activities.c.id == activity_id).values(**values, updated_at=clock.now()))
 
 
 def counts(conn: Connection) -> dict[str, int]:

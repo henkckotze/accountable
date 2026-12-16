@@ -67,7 +67,14 @@ export function Timeline({ kind, id }: { kind: RecordKind; id: number }) {
       ) : (
         <ol className="divide-y divide-grid" aria-label="Timeline entries">
           {entries.map((entry) => (
-            <TimelineEntry key={entry.key} entry={entry} place={place} today={today} onEdit={edit} onDelete={askDelete} />
+            <TimelineEntry
+              key={entry.key}
+              entry={entry}
+              place={place}
+              today={today}
+              onEdit={edit}
+              onDelete={askDelete}
+            />
           ))}
         </ol>
       )}
@@ -81,7 +88,11 @@ export function Timeline({ kind, id }: { kind: RecordKind; id: number }) {
           {timeline.isFetchingNextPage ? 'Loading' : 'Show more'}
         </Button>
       )}
-      <ActivityForm open={editing !== null} onOpenChange={(open) => !open && setEditing(null)} activity={editing ?? undefined} />
+      <ActivityForm
+        open={editing !== null}
+        onOpenChange={(open) => !open && setEditing(null)}
+        activity={editing ?? undefined}
+      />
       {deleting && (
         <DeleteDialogView
           open

@@ -28,6 +28,7 @@ def large(tmp_path_factory):
 
 def test_the_sizes(large):
     with db.read(large) as conn:
+
         def count(table):
             return conn.execute(select(func.count()).select_from(table)).scalar_one()
 

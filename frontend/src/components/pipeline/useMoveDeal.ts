@@ -19,7 +19,8 @@ export function moveMessage(result: MoveResult, today: string): { text: string; 
     const customer = result.contact_became_customer ? ` ${deal.main_contact.name} is now a customer.` : ''
     return { text: `Marked as won. Close date set to ${formatDate(deal.close_date)}.${customer}`, editAction: false }
   }
-  if (deal.stage === 'lost') return { text: `Marked as lost. Close date set to ${formatDate(deal.close_date)}.`, editAction: false }
+  if (deal.stage === 'lost')
+    return { text: `Marked as lost. Close date set to ${formatDate(deal.close_date)}.`, editAction: false }
   if (isClosed(from) && isOpen(deal.stage) && deal.close_date < today) {
     return { text: `${deal.name} is open again, and its close date has passed.`, editAction: true }
   }
@@ -57,7 +58,10 @@ export function useMoveDeal(onEditDeal: (deal: Deal) => void) {
       const message = moveMessage(result, todayString())
       if (!message) return
       if (message.editAction) {
-        toast(message.text, { duration: 10_000, action: { label: 'Edit deal', onClick: () => onEditDeal(result.deal) } })
+        toast(message.text, {
+          duration: 10_000,
+          action: { label: 'Edit deal', onClick: () => onEditDeal(result.deal) },
+        })
       } else {
         toast.success(message.text)
       }

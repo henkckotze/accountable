@@ -46,7 +46,9 @@ export function DealsClosedChart({ data }: { data: Dashboard }) {
           margin={{ top: 24, right: 12, bottom: 0, left: 0 }}
           barGap={2}
           title="Deals won and lost each month"
-          onMouseMove={(state) => setActive(state?.activeTooltipIndex == null ? null : Number(state.activeTooltipIndex))}
+          onMouseMove={(state) =>
+            setActive(state?.activeTooltipIndex == null ? null : Number(state.activeTooltipIndex))
+          }
           onMouseLeave={() => setActive(null)}
         >
           <CartesianGrid vertical={false} stroke={CHART.grid} />
@@ -69,12 +71,26 @@ export function DealsClosedChart({ data }: { data: Dashboard }) {
             tick={{ fill: CHART.muted, fontSize: 12, fontFamily: CHART.mono }}
           />
           <Tooltip content={Tip} cursor={false} isAnimationActive={false} />
-          <Bar dataKey="won" name="Won" fill={CHART.won} radius={[4, 4, 0, 0]} maxBarSize={14} isAnimationActive={false}>
+          <Bar
+            dataKey="won"
+            name="Won"
+            fill={CHART.won}
+            radius={[4, 4, 0, 0]}
+            maxBarSize={14}
+            isAnimationActive={false}
+          >
             {rows.map((row, i) => (
               <Cell key={row.month} fillOpacity={opacity(i)} />
             ))}
           </Bar>
-          <Bar dataKey="lost" name="Lost" fill={CHART.lost} radius={[4, 4, 0, 0]} maxBarSize={14} isAnimationActive={false}>
+          <Bar
+            dataKey="lost"
+            name="Lost"
+            fill={CHART.lost}
+            radius={[4, 4, 0, 0]}
+            maxBarSize={14}
+            isAnimationActive={false}
+          >
             {rows.map((row, i) => (
               <Cell key={row.month} fillOpacity={opacity(i)} />
             ))}

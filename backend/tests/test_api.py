@@ -32,10 +32,22 @@ def test_an_organizations_record_has_its_contacts_deals_and_figures(api):
     org = api.org()
     sarah = api.contact("Sarah Chen", organization_id=org["id"], job_title="Operations director")
     api.contact("Ann Avery", organization_id=org["id"])
-    later = api.deal(sarah["id"], name="Later", organization_id=org["id"], value=10_000, stage="proposal",
-                     close_date=(TODAY + timedelta(days=40)).isoformat())
-    sooner = api.deal(sarah["id"], name="Sooner", organization_id=org["id"], value=20_000, stage="new",
-                      close_date=(TODAY + timedelta(days=5)).isoformat())
+    later = api.deal(
+        sarah["id"],
+        name="Later",
+        organization_id=org["id"],
+        value=10_000,
+        stage="proposal",
+        close_date=(TODAY + timedelta(days=40)).isoformat(),
+    )
+    sooner = api.deal(
+        sarah["id"],
+        name="Sooner",
+        organization_id=org["id"],
+        value=20_000,
+        stage="new",
+        close_date=(TODAY + timedelta(days=5)).isoformat(),
+    )
     won = api.deal(sarah["id"], name="Won", organization_id=org["id"], value=30_000, stage="won")
 
     record = api.get(f"/organizations/{org['id']}")
@@ -108,8 +120,18 @@ def test_timelines_answer_in_pages(api):
     assert api.get(f"/deals/{deal['id']}/timeline")["entries"][0]["activity"]["type"] == "call"
     assert api.get(f"/organizations/{api.org()['id']}/timeline") == {"entries": [], "has_more": False}
     entry = first["entries"][0]
-    assert set(entry) == {"key", "kind", "id", "occurred_at", "deal", "contact", "activity", "from_stage",
-                          "to_stage", "deal_name"}
+    assert set(entry) == {
+        "key",
+        "kind",
+        "id",
+        "occurred_at",
+        "deal",
+        "contact",
+        "activity",
+        "from_stage",
+        "to_stage",
+        "deal_name",
+    }
 
 
 def test_delete_impacts(api):
@@ -160,15 +182,33 @@ def test_the_dashboard_shape(api):
     data = api.get("/dashboard")
     assert data["today"] == TODAY.isoformat()
     assert len(data["months"]) == 12
-    assert set(data) == {"today", "months", "revenue_won", "won_count", "lost_count", "open_by_stage",
-                         "open_totals", "funnel", "follow_ups", "recent_activity"}
+    assert set(data) == {
+        "today",
+        "months",
+        "revenue_won",
+        "won_count",
+        "lost_count",
+        "open_by_stage",
+        "open_totals",
+        "funnel",
+        "follow_ups",
+        "recent_activity",
+    }
     assert data["open_totals"] == {"count": 1, "value": 12_345, "expected": 4073.85}
 
 
 def test_missing_records_answer_404(api):
-    for path in ["/organizations/999", "/contacts/999", "/deals/999", "/deals/999/timeline",
-                 "/contacts/999/timeline", "/organizations/999/timeline", "/deals/999/delete-impact",
-                 "/contacts/999/delete-impact", "/organizations/999/delete-impact"]:
+    for path in [
+        "/organizations/999",
+        "/contacts/999",
+        "/deals/999",
+        "/deals/999/timeline",
+        "/contacts/999/timeline",
+        "/organizations/999/timeline",
+        "/deals/999/delete-impact",
+        "/contacts/999/delete-impact",
+        "/organizations/999/delete-impact",
+    ]:
         assert api.get(path, status=404)["detail"].endswith("not found")
     assert api.get("/deals/999", status=404) == {"detail": "Deal not found"}
     api.patch("/deals/999", {"name": "x"}, status=404)
@@ -186,7 +226,9 @@ def test_the_test_route_exists_only_in_test_mode(engine, make_app):
 def test_requests_addressed_to_another_host_are_refused(client):
     # A web page using DNS rebinding reaches the app under its own domain: it gets nothing.
     assert client.get("/api/contacts", headers={"Host": "attacker.example:8000"}).status_code == 400
-    assert client.post("/api/contacts", json={"name": "Mallory"}, headers={"Host": "attacker.example"}).status_code == 400
+    assert (
+        client.post("/api/contacts", json={"name": "Mallory"}, headers={"Host": "attacker.example"}).status_code == 400
+    )
     # The browser's own addresses, directly and through the frontend's proxy, are answered.
     for host in ("127.0.0.1:8000", "localhost:8000", "localhost:5173", "127.0.0.1:5180"):
         assert client.get("/api/health", headers={"Host": host}).status_code == 200, host

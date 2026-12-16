@@ -23,6 +23,7 @@ def seed(db_path: Path, answer: str | None) -> subprocess.CompletedProcess:
         capture_output=True,
         text=True,
         timeout=60,
+        check=False,  # the tests check returncode themselves, with stderr as the message
     )
 
 

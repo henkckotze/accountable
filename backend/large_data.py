@@ -20,17 +20,87 @@ from backend.sample_data import (
 )
 
 SEED = 1000
-INDUSTRIES = ["Logistics", "Manufacturing", "Healthcare", "Retail", "Construction", "Professional services",
-              "Education", "Software"]
-NAME_START = ["North", "South", "East", "West", "Bright", "Clear", "Stone", "River", "Oak", "Maple", "Harbour",
-              "Summit", "Silver", "Iron", "Green", "Red", "Blue", "Golden", "Cedar", "Willow", "Pine", "Elm",
-              "Kestrel", "Falcon", "Heron", "Lark", "Ash", "Birch", "Copper", "Granite"]
-NAME_END = ["Logistics", "Freight", "Foods", "Clinics", "Dental", "Builders", "Homes", "Legal", "Partners",
-            "Consulting", "Academy", "College", "Analytics", "Labs", "Software", "Outdoor", "Stores",
-            "Fabrication", "Precision", "Health"]
-DEAL_WORDS = ["Laptop refresh", "Network upgrade", "Server replacement", "Support contract", "Wi-Fi survey",
-              "Scanner rollout", "Printer fleet", "CCTV install", "Phone system", "Backup service",
-              "Tablet rollout", "Firewall upgrade", "Training days", "Kiosk install", "Monitoring sensors"]
+INDUSTRIES = [
+    "Logistics",
+    "Manufacturing",
+    "Healthcare",
+    "Retail",
+    "Construction",
+    "Professional services",
+    "Education",
+    "Software",
+]
+NAME_START = [
+    "North",
+    "South",
+    "East",
+    "West",
+    "Bright",
+    "Clear",
+    "Stone",
+    "River",
+    "Oak",
+    "Maple",
+    "Harbour",
+    "Summit",
+    "Silver",
+    "Iron",
+    "Green",
+    "Red",
+    "Blue",
+    "Golden",
+    "Cedar",
+    "Willow",
+    "Pine",
+    "Elm",
+    "Kestrel",
+    "Falcon",
+    "Heron",
+    "Lark",
+    "Ash",
+    "Birch",
+    "Copper",
+    "Granite",
+]
+NAME_END = [
+    "Logistics",
+    "Freight",
+    "Foods",
+    "Clinics",
+    "Dental",
+    "Builders",
+    "Homes",
+    "Legal",
+    "Partners",
+    "Consulting",
+    "Academy",
+    "College",
+    "Analytics",
+    "Labs",
+    "Software",
+    "Outdoor",
+    "Stores",
+    "Fabrication",
+    "Precision",
+    "Health",
+]
+DEAL_WORDS = [
+    "Laptop refresh",
+    "Network upgrade",
+    "Server replacement",
+    "Support contract",
+    "Wi-Fi survey",
+    "Scanner rollout",
+    "Printer fleet",
+    "CCTV install",
+    "Phone system",
+    "Backup service",
+    "Tablet rollout",
+    "Firewall upgrade",
+    "Training days",
+    "Kiosk install",
+    "Monitoring sensors",
+]
 STAGE_COUNTS = {"new": 110, "qualified": 100, "proposal": 100, "negotiation": 90, "won": 400, "lost": 200}
 DESCRIPTIONS = {"call": CALLS, "email": EMAILS, "note": NOTES}
 
@@ -45,11 +115,17 @@ def build_large(now: datetime) -> Dataset:
     for i, name in enumerate(names[:500], start=1):
         created = t.at(t.day(-rng.randint(400, 900)), rng.randint(540, 1020))
         site = f"{name.lower().replace(' ', '')}{i}.example"
-        data.organizations.append({
-            "id": i, "name": name, "website": f"https://{site}", "industry": rng.choice(INDUSTRIES),
-            "notes": "Generated for the speed tests." if i % 3 else None,
-            "created_at": created, "updated_at": created,
-        })
+        data.organizations.append(
+            {
+                "id": i,
+                "name": name,
+                "website": f"https://{site}",
+                "industry": rng.choice(INDUSTRIES),
+                "notes": "Generated for the speed tests." if i % 3 else None,
+                "created_at": created,
+                "updated_at": created,
+            }
+        )
 
     people = [f"{a} {b}" for a in FIRST_NAMES for b in LAST_NAMES]
     rng.shuffle(people)
@@ -59,11 +135,19 @@ def build_large(now: datetime) -> Dataset:
         created = t.at(t.day(-rng.randint(30, 700)), rng.randint(540, 1020))
         first, last = name.lower().split()
         status[i] = rng.choice(("lead", "lead", "qualified"))
-        data.contacts.append({
-            "id": i, "name": name, "email": f"{first}.{last}{i}@people{i % 97}.example",
-            "phone": f"(555) 010-{i:04d}", "job_title": rng.choice(JOB_TITLES), "organization_id": org_id,
-            "status": status[i], "created_at": created, "updated_at": created,
-        })
+        data.contacts.append(
+            {
+                "id": i,
+                "name": name,
+                "email": f"{first}.{last}{i}@people{i % 97}.example",
+                "phone": f"(555) 010-{i:04d}",
+                "job_title": rng.choice(JOB_TITLES),
+                "organization_id": org_id,
+                "status": status[i],
+                "created_at": created,
+                "updated_at": created,
+            }
+        )
 
     customer_since: dict[int, datetime] = {}
     deal_id = 0
@@ -80,11 +164,17 @@ def build_large(now: datetime) -> Dataset:
                 created = t.at(t.day(-rng.randint(10, 300)), rng.randint(540, 960))
                 end = max(t.at(t.day(-rng.randint(1, 9)), rng.randint(540, 1050)), created + timedelta(hours=2))
             deal = {
-                "id": deal_id, "name": f"{rng.choice(DEAL_WORDS)} {deal_id}",
-                "organization_id": contact["organization_id"], "main_contact_id": contact["id"],
-                "stage": stage, "value": rng.randint(20, 1500) * 100,
+                "id": deal_id,
+                "name": f"{rng.choice(DEAL_WORDS)} {deal_id}",
+                "organization_id": contact["organization_id"],
+                "main_contact_id": contact["id"],
+                "stage": stage,
+                "value": rng.randint(20, 1500) * 100,
                 "probability": USUAL_PROBABILITY[stage] if rng.random() > 0.05 else rng.randint(5, 95),
-                "close_date": close, "position": 0, "created_at": created, "updated_at": created,
+                "close_date": close,
+                "position": 0,
+                "created_at": created,
+                "updated_at": created,
             }
             if stage in CLOSED_STAGES:
                 deal["probability"] = USUAL_PROBABILITY[stage]
@@ -117,8 +207,16 @@ def build_large(now: datetime) -> Dataset:
         if i % 15 == 0:
             follow_up = t.day(rng.randint(-30, 30))
             done = rng.random() < 0.3
-        data.activities.append({
-            "type": type_, **target, "description": rng.choice(DESCRIPTIONS[type_]), "occurred_at": when,
-            "follow_up_date": follow_up, "follow_up_done": done, "created_at": when, "updated_at": when,
-        })
+        data.activities.append(
+            {
+                "type": type_,
+                **target,
+                "description": rng.choice(DESCRIPTIONS[type_]),
+                "occurred_at": when,
+                "follow_up_date": follow_up,
+                "follow_up_done": done,
+                "created_at": when,
+                "updated_at": when,
+            }
+        )
     return data

@@ -13,7 +13,10 @@ export function ActivityIcon({ type, className }: { type: ActivityType; classNam
 
 function Tile({ children, className }: { children: ReactNode; className?: string }) {
   return (
-    <span aria-hidden className={cn('grid size-7 shrink-0 place-items-center rounded-control bg-page text-muted-ink', className)}>
+    <span
+      aria-hidden
+      className={cn('grid size-7 shrink-0 place-items-center rounded-control bg-page text-muted-ink', className)}
+    >
       {children}
     </span>
   )
@@ -23,7 +26,15 @@ function Tile({ children, className }: { children: ReactNode; className?: string
  * The mark at the start of a timeline or recent-activity entry, as in the mockup: an activity's
  * icon in neutral ink, a stage change's dot in the new stage's colour, or the customer icon.
  */
-export function EntryMark({ type, stage, customer }: { type?: ActivityType; stage?: Stage | null; customer?: boolean }) {
+export function EntryMark({
+  type,
+  stage,
+  customer,
+}: {
+  type?: ActivityType
+  stage?: Stage | null
+  customer?: boolean
+}) {
   if (customer)
     return (
       <Tile className="bg-sea-green-pale text-sea-green-ink">

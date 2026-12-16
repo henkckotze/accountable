@@ -15,13 +15,34 @@ type Props = {
   placeholder?: string
   /** Shows a button that clears the date. */
   clearable?: boolean
+  /** Draws the field in the alert colour. Screen readers hear the message through `describedBy`. */
   invalid?: boolean
+  /** The id of the message under the field. */
   describedBy?: string
   className?: string
 }
 
+/**
+ * Opening the calendar focuses the day that is in its tab order: the chosen date, or today when
+ * there's none, so the arrow keys start from there. Radix would focus the previous-month button.
+ */
+function focusDayInTabOrder(event: Event) {
+  event.preventDefault()
+  const calendar = event.currentTarget as HTMLElement
+  calendar.querySelector<HTMLElement>('[role="grid"] button[tabindex="0"]')?.focus()
+}
+
 /** Shows "15 Dec 2026" and opens a calendar (spec 5.8). */
-export function DateField({ id, value, onChange, placeholder = 'Choose a date', clearable, invalid, describedBy, className }: Props) {
+export function DateField({
+  id,
+  value,
+  onChange,
+  placeholder = 'Choose a date',
+  clearable,
+  invalid,
+  describedBy,
+  className,
+}: Props) {
   const [open, setOpen] = useState(false)
   const container = useDialogElement()
   const selected = value ? parseDate(value) : undefined
@@ -33,11 +54,12 @@ export function DateField({ id, value, onChange, placeholder = 'Choose a date', 
           <button
             id={id}
             type="button"
-            aria-invalid={invalid || undefined}
+            // A button can't be aria-invalid, so the message it's described by says what's wrong.
+            data-invalid={invalid || undefined}
             aria-describedby={describedBy}
             className={cn(
               'flex h-[38px] w-full cursor-pointer items-center gap-2 rounded-control border border-field bg-white px-3 text-left text-sm outline-none',
-              'focus-visible:border-cerulean focus-visible:outline-2 focus-visible:outline-cerulean aria-invalid:border-raspberry-ink',
+              'focus-visible:border-cerulean focus-visible:outline-2 focus-visible:outline-cerulean data-invalid:border-raspberry-ink',
               !value && 'text-muted-ink/80',
             )}
           >
@@ -45,7 +67,7 @@ export function DateField({ id, value, onChange, placeholder = 'Choose a date', 
             <span className="flex-1 truncate">{value ? formatDate(value) : placeholder}</span>
           </button>
         </PopoverTrigger>
-        <PopoverContent container={container} align="start" className="w-auto p-0">
+        <PopoverContent container={container} align="start" className="w-auto p-0" onOpenAutoFocus={focusDayInTabOrder}>
           <Calendar
             mode="single"
             weekStartsOn={1}
@@ -55,7 +77,6 @@ export function DateField({ id, value, onChange, placeholder = 'Choose a date', 
               if (date) onChange(toDateString(date))
               setOpen(false)
             }}
-            autoFocus
           />
         </PopoverContent>
       </Popover>

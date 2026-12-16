@@ -69,7 +69,8 @@ export function applyMove(deals: Deal[], move: Move, today: string): Deal[] {
   const updated = new Map<number, Deal>()
   const renumber = (column: Deal[]) =>
     column.forEach((deal, position) => {
-      if (deal.position !== position || deal === moved) updated.set(deal.id, deal.position === position ? deal : { ...deal, position })
+      if (deal.position !== position || deal === moved)
+        updated.set(deal.id, deal.position === position ? deal : { ...deal, position })
     })
   if (changed) renumber(from)
   renumber(to)
@@ -96,7 +97,10 @@ export function findCard(columns: Record<Stage, number[]>, id: number): { stage:
 
 /** The columns' card ids, for dragging. */
 export function columnIds(columns: Columns): Record<Stage, number[]> {
-  return Object.fromEntries(STAGES.map((stage) => [stage, columns[stage].map((deal) => deal.id)])) as Record<Stage, number[]>
+  return Object.fromEntries(STAGES.map((stage) => [stage, columns[stage].map((deal) => deal.id)])) as Record<
+    Stage,
+    number[]
+  >
 }
 
 /** Whether two versions of a deal look the same on a card (a renumbered position doesn't show). */
@@ -119,7 +123,11 @@ export function sameCardFace(a: Deal, b: Deal): boolean {
  * are the same and look the same, so a drop or a reload re-renders only the columns it changed.
  * Returns `previous` itself when no column changed.
  */
-export function stableColumns(ids: Record<Stage, number[]>, byId: Map<number, Deal>, previous: Columns | null): Columns {
+export function stableColumns(
+  ids: Record<Stage, number[]>,
+  byId: Map<number, Deal>,
+  previous: Columns | null,
+): Columns {
   const next = emptyColumns<Deal[]>(() => [])
   let changed = previous === null
   for (const stage of STAGES) {
@@ -129,7 +137,8 @@ export function stableColumns(ids: Record<Stage, number[]>, byId: Map<number, De
       if (deal) list.push(deal)
     }
     const before = previous?.[stage]
-    const same = before !== undefined && before.length === list.length && list.every((deal, i) => sameCardFace(deal, before[i]))
+    const same =
+      before !== undefined && before.length === list.length && list.every((deal, i) => sameCardFace(deal, before[i]))
     next[stage] = same ? before : list
     if (!same) changed = true
   }

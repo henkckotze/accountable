@@ -70,8 +70,9 @@ def test_a_probability_outside_0_to_100(api, probability):
 
 def test_an_unknown_stage_or_status(api):
     sarah = api.contact()
-    assert _errors(api, "post", "/deals", {"name": "D", "main_contact_id": sarah["id"], "value": 1,
-                                           "stage": "pending"}) == {"stage": "Choose a stage"}
+    assert _errors(
+        api, "post", "/deals", {"name": "D", "main_contact_id": sarah["id"], "value": 1, "stage": "pending"}
+    ) == {"stage": "Choose a stage"}
     assert _errors(api, "post", "/contacts", {"name": "Ann", "status": "vip"}) == {"status": "Choose a status"}
     deal = api.deal(sarah["id"])
     assert _errors(api, "post", f"/deals/{deal['id']}/move", {"stage": "done", "index": 0}) == {
@@ -112,10 +113,9 @@ def test_a_description_over_5000_characters(api):
 def test_an_activity_in_the_future(api):
     sarah = api.contact()
     future = (clock.now() + timedelta(minutes=5)).isoformat()
-    assert _errors(api, "post", "/activities", {"contact_id": sarah["id"], "description": "Call",
-                                                "occurred_at": future}) == {
-        "occurred_at": "The time can't be in the future"
-    }
+    assert _errors(
+        api, "post", "/activities", {"contact_id": sarah["id"], "description": "Call", "occurred_at": future}
+    ) == {"occurred_at": "The time can't be in the future"}
     # A browser clock a few seconds ahead is allowed.
     nearly_now = (clock.now() + timedelta(seconds=20)).isoformat()
     assert api.activity(contact_id=sarah["id"], occurred_at=nearly_now)["id"]
@@ -125,8 +125,9 @@ def test_an_activity_needs_one_contact_or_deal(api):
     sarah = api.contact()
     deal = api.deal(sarah["id"])
     assert _errors(api, "post", "/activities", {"description": "x"}) == {"contact_id": "Choose a contact or a deal"}
-    assert _errors(api, "post", "/activities", {"description": "x", "contact_id": sarah["id"],
-                                                "deal_id": deal["id"]}) == {"contact_id": "Choose a contact or a deal"}
+    assert _errors(
+        api, "post", "/activities", {"description": "x", "contact_id": sarah["id"], "deal_id": deal["id"]}
+    ) == {"contact_id": "Choose a contact or a deal"}
 
 
 def test_an_activitys_record_cannot_be_changed(api):
@@ -141,9 +142,10 @@ def test_an_activitys_record_cannot_be_changed(api):
         "deal_id": "The record an activity relates to can't be changed"
     }
     # Sending the same record back is fine.
-    assert api.patch(f"/activities/{activity['id']}", {"contact_id": sarah["id"], "description": "Edited"})[
-        "description"
-    ] == "Edited"
+    assert (
+        api.patch(f"/activities/{activity['id']}", {"contact_id": sarah["id"], "description": "Edited"})["description"]
+        == "Edited"
+    )
 
 
 def test_https_is_added_to_a_website_without_it(api):

@@ -46,6 +46,7 @@ Commands are npm scripts in a `package.json` at the repo root, with `frontend/` 
 
 - `npm run dev` starts the backend and the frontend together. It runs a launcher in `scripts/` that uses only Node's built-in modules, so it works before anything is installed. The launcher installs anything missing (`npm install`, `uv sync`), starts both servers and opens the dashboard in the browser. After the first run, it needs no internet connection.
 - `npm test` runs all the tests and fails if any test fails
+- `npm run check` runs the checks below and the tests, and fails if any fails. `npm run check:quick` leaves out the end-to-end tests. `npm run format` fixes the formatting.
 - `npm run seed` resets the database to the sample data. It says what will be lost and goes ahead only if the user types `yes`.
 
 Settings, all optional:
@@ -70,3 +71,20 @@ Testing will cover:
 4. Speed tests, which check the time limits in `docs/spec.md` on a large data set: 500 organizations, 2,000 contacts, 1,000 deals and 5,000 activities
 
 The tests use a database of their own, so running them never changes your data.
+
+The unit tests (Vitest, pytest with pytest-cov, and `node --test`) must cover at least 80% of their code.
+
+## Checks
+
+`npm run check` runs:
+
+- Prettier and ESLint for the frontend. ESLint uses the recommended rules of ESLint itself, typescript-eslint, eslint-plugin-react-hooks and eslint-plugin-jsx-a11y. ESLint stays on version 9 until eslint-plugin-jsx-a11y supports 10.
+- ruff format and ruff check for the backend, with ruff's default rules
+- A cyclomatic complexity of at most 15 per function: ESLint's `complexity` rule and ruff's C901 rule
+- tsc for the frontend's types and ty for the backend's
+- gitleaks for secrets, across the git history and the repo folder. `.gitleaks.toml` allows the git-ignored `.env`.
+- `npm test`, with the coverage above
+
+The frontend is type-checked with TypeScript 7. TypeScript 7 has no JavaScript API, which typescript-eslint needs to read TypeScript, so the root `package.json` also installs TypeScript 6 for ESLint alone.
+
+gitleaks isn't an npm or Python package, so it's installed once by hand, like uv (`docs/STATUS.md`).

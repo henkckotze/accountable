@@ -55,7 +55,8 @@ export function makeQueryClient(): QueryClient {
     defaultOptions: {
       queries: {
         // No retries for answers like 404 or 422: asking again gives the same answer.
-        retry: (failures, error) => !(error instanceof ApiError && error.status >= 400 && error.status < 500) && failures < 1,
+        retry: (failures, error) =>
+          !(error instanceof ApiError && error.status >= 400 && error.status < 500) && failures < 1,
         refetchOnWindowFocus: true,
         staleTime: 0,
       },
@@ -79,7 +80,10 @@ export function useDashboard() {
 }
 
 export function useOrganizations() {
-  return useQuery({ queryKey: keys.list('organizations'), queryFn: () => api.get<OrganizationListItem[]>('/organizations') })
+  return useQuery({
+    queryKey: keys.list('organizations'),
+    queryFn: () => api.get<OrganizationListItem[]>('/organizations'),
+  })
 }
 
 export function useContacts() {
@@ -117,7 +121,8 @@ export function useDeal(id: number) {
 export function useTimeline(kind: RecordKind, id: number) {
   return useInfiniteQuery({
     queryKey: keys.timeline(kind, id),
-    queryFn: ({ pageParam }) => api.get<TimelinePage>(`/${kind}/${id}/timeline?limit=${TIMELINE_PAGE}&offset=${pageParam}`),
+    queryFn: ({ pageParam }) =>
+      api.get<TimelinePage>(`/${kind}/${id}/timeline?limit=${TIMELINE_PAGE}&offset=${pageParam}`),
     initialPageParam: 0,
     getNextPageParam: (last, pages) => (last.has_more ? pages.length * TIMELINE_PAGE : undefined),
   })
@@ -183,7 +188,10 @@ export function useDeleteRecord(kind: RecordKind) {
   return useMutation({
     mutationFn: (id: number) => api.delete(`/${kind}/${id}`),
     onSuccess: (_data, id) => {
-      setTimeout(() => client.removeQueries({ predicate: (q) => belongsTo(q.queryKey, kind, id), type: 'inactive' }), 1000)
+      setTimeout(
+        () => client.removeQueries({ predicate: (q) => belongsTo(q.queryKey, kind, id), type: 'inactive' }),
+        1000,
+      )
       return client.invalidateQueries({ predicate: (q) => !belongsTo(q.queryKey, kind, id) })
     },
   })

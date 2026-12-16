@@ -1,17 +1,12 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMemo, useState } from 'react'
-import { useForm } from 'react-hook-form'
+import { useForm, type UseFormReturn } from 'react-hook-form'
 import { toast } from 'sonner'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { useCreateOrganization, useOrganizations, useUpdateOrganization } from '@/lib/queries'
 import type { Organization, OrganizationDetail, OrganizationListItem } from '@/lib/types'
-import {
-  emptyOrganization,
-  organizationSchema,
-  organizationToInput,
-  type OrganizationValues,
-} from '@/lib/validation'
+import { emptyOrganization, organizationSchema, organizationToInput, type OrganizationValues } from '@/lib/validation'
 import { errorProps, Field } from './Field'
 import { FormDialog } from './FormDialog'
 import { handleSaveError } from './useFormSave'
@@ -49,27 +44,27 @@ export function OrganizationForm(props: Props) {
   return props.open ? <OrganizationFormDialog {...props} /> : null
 }
 
+/** An organization as the form holds it, with blanks where it has no website, industry or notes. */
+function organizationValues(organization: Organization): OrganizationValues {
+  return {
+    name: organization.name,
+    website: organization.website ?? '',
+    industry: organization.industry ?? '',
+    notes: organization.notes ?? '',
+  }
+}
+
 function OrganizationFormDialog({ onOpenChange, organization, onSaved }: Props) {
   const editing = Boolean(organization)
   const [formError, setFormError] = useState<string | null>(null)
   const create = useCreateOrganization()
   const update = useUpdateOrganization()
-  const organizations = useOrganizations()
-  const industries = useMemo(() => industriesInUse(organizations.data ?? []), [organizations.data])
-  const { register, handleSubmit, setError, formState } = useForm<OrganizationValues>({
+  const form = useForm<OrganizationValues>({
     resolver: zodResolver(organizationSchema),
-    defaultValues: organization
-      ? {
-          name: organization.name,
-          website: organization.website ?? '',
-          industry: organization.industry ?? '',
-          notes: organization.notes ?? '',
-        }
-      : emptyOrganization,
+    defaultValues: organization ? organizationValues(organization) : emptyOrganization,
   })
-  const errors = formState.errors
 
-  const submit = handleSubmit((values) => {
+  const submit = form.handleSubmit((values) => {
     setFormError(null)
     const input = organizationToInput(values)
     const done = {
@@ -78,7 +73,8 @@ function OrganizationFormDialog({ onOpenChange, organization, onSaved }: Props) 
         onOpenChange(false)
         onSaved?.(saved)
       },
-      onError: (error: unknown) => handleSaveError(error, { setError, setFormError, fields: FIELDS, noun: 'organization' }),
+      onError: (error: unknown) =>
+        handleSaveError(error, { setError: form.setError, setFormError, fields: FIELDS, noun: 'organization' }),
     }
     if (organization) update.mutate({ id: organization.id, input }, done)
     else create.mutate(input, done)
@@ -94,12 +90,38 @@ function OrganizationFormDialog({ onOpenChange, organization, onSaved }: Props) 
       pending={create.isPending || update.isPending}
       formError={formError}
       onSubmit={submit}
+      initialFocus="org-name"
     >
+      <OrganizationFields form={form} />
+    </FormDialog>
+  )
+}
+
+/** Name, Website, Industry and Notes (spec 5.8), each with its message. */
+function OrganizationFields({ form }: { form: UseFormReturn<OrganizationValues> }) {
+  const { register, formState } = form
+  const errors = formState.errors
+  const organizations = useOrganizations()
+  const industries = useMemo(() => industriesInUse(organizations.data ?? []), [organizations.data])
+
+  return (
+    <>
       <Field label="Name" htmlFor="org-name" error={errors.name?.message}>
-        <Input id="org-name" autoFocus autoComplete="off" {...register('name')} {...errorProps('org-name', errors.name?.message)} />
+        <Input
+          id="org-name"
+          autoComplete="off"
+          {...register('name')}
+          {...errorProps('org-name', errors.name?.message)}
+        />
       </Field>
       <Field label="Website" htmlFor="org-website" error={errors.website?.message}>
-        <Input id="org-website" placeholder="example.com" autoComplete="off" {...register('website')} {...errorProps('org-website', errors.website?.message)} />
+        <Input
+          id="org-website"
+          placeholder="example.com"
+          autoComplete="off"
+          {...register('website')}
+          {...errorProps('org-website', errors.website?.message)}
+        />
       </Field>
       <Field label="Industry" htmlFor="org-industry" error={errors.industry?.message}>
         {/* No autoComplete="off" here: some browsers turn off the list's suggestions with it. */}
@@ -118,6 +140,6 @@ function OrganizationFormDialog({ onOpenChange, organization, onSaved }: Props) 
       <Field label="Notes" htmlFor="org-notes" error={errors.notes?.message}>
         <Textarea id="org-notes" rows={4} {...register('notes')} {...errorProps('org-notes', errors.notes?.message)} />
       </Field>
-    </FormDialog>
+    </>
   )
 }

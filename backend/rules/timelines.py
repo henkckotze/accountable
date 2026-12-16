@@ -49,10 +49,7 @@ def _event_rows(where):
 def _page(conn: Connection, activity_where, event_where, limit: int, offset: int) -> tuple[list[dict], bool]:
     rows = union_all(_activity_rows(activity_where), _event_rows(event_where)).subquery()
     query = (
-        select(rows)
-        .order_by(rows.c.occurred_at.desc(), rows.c.id.desc(), rows.c.kind)
-        .limit(limit + 1)
-        .offset(offset)
+        select(rows).order_by(rows.c.occurred_at.desc(), rows.c.id.desc(), rows.c.kind).limit(limit + 1).offset(offset)
     )
     found = conn.execute(query).all()
     return _describe(conn, found[:limit]), len(found) > limit

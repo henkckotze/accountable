@@ -58,6 +58,19 @@ function containerOf(items: Ids, id: UniqueIdentifier): Stage | null {
   return STAGES.find((s) => items[s].includes(Number(id))) ?? null
 }
 
+/**
+ * Each column's cards for the given ids. A column keeps the same array while its cards look the same
+ * (stableColumns), so a drop re-renders only the columns it changed. The columns last shown are kept
+ * in state, and made again in the render that brings new ids or deals.
+ */
+function useStableColumns(ids: Ids, byId: Map<number, Deal>): Columns {
+  const [shown, setShown] = useState(() => ({ ids, byId, columns: stableColumns(ids, byId, null) }))
+  if (shown.ids === ids && shown.byId === byId) return shown.columns
+  const columns = stableColumns(ids, byId, shown.columns)
+  setShown({ ids, byId, columns })
+  return columns
+}
+
 // Fixed objects: a new one at each render would make dnd-kit rebuild its context, and every
 // sortable card in play would re-render with it.
 const MEASURING = { droppable: { strategy: MeasuringStrategy.WhileDragging } }
@@ -77,7 +90,11 @@ type Props = {
 export function Board({ deals, columns, today, onMove, onAdd, onOpen }: Props) {
   const ids = useMemo(() => columnIds(columns), [columns])
   const byId = useMemo(() => new Map(deals.map((deal) => [deal.id, deal])), [deals])
-  const totals = useMemo(() => Object.fromEntries(STAGES.map((s) => [s, totalsOf(columns[s])])) as Record<Stage, ReturnType<typeof totalsOf>>, [columns])
+  const totals = useMemo(
+    () =>
+      Object.fromEntries(STAGES.map((s) => [s, totalsOf(columns[s])])) as Record<Stage, ReturnType<typeof totalsOf>>,
+    [columns],
+  )
 
   // While a card is dragged, the columns' ids live here, so the card can move between columns
   // before it's dropped. Only the columns it leaves and enters get new arrays, so only they re-render.
@@ -87,16 +104,7 @@ export function Board({ deals, columns, today, onMove, onAdd, onOpen }: Props) {
   const firstOver = useRef(false)
   const lastOverId = useRef<UniqueIdentifier | null>(null)
   const items = dragIds ?? ids
-  const itemsRef = useRef(items)
-  itemsRef.current = items
-
-  // Each column's cards. A column keeps the same array while its cards look the same, so a drop
-  // re-renders only the columns it changed.
-  const shown = useRef<Columns | null>(null)
-  const columnDeals = useMemo(() => stableColumns(items, byId, shown.current), [items, byId])
-  useEffect(() => {
-    shown.current = columnDeals
-  }, [columnDeals])
+  const columnDeals = useStableColumns(items, byId)
 
   // Only the cards in columns in play are sortable (see DealCard), so a drag re-renders only them: the
   // column under the pointer, the one with the keyboard focus, and the one holding the dragged card
@@ -132,27 +140,30 @@ export function Board({ deals, columns, today, onMove, onAdd, onOpen }: Props) {
   )
 
   /** The pointer's column, then the card in it nearest the dragged card; an empty column itself. */
-  const collisionDetection: CollisionDetection = useCallback((args) => {
-    const pointerHits = pointerWithin(args)
-    const hits = pointerHits.length > 0 ? pointerHits : rectIntersection(args)
-    let overId = getFirstCollision(hits, 'id')
-    if (overId != null) {
-      const stage = stageOfColumn(overId)
-      if (stage) {
-        const inColumn = itemsRef.current[stage]
-        if (inColumn.length > 0) {
-          const nearest = closestCenter({
-            ...args,
-            droppableContainers: args.droppableContainers.filter((c) => inColumn.includes(Number(c.id))),
-          })
-          overId = nearest[0]?.id ?? overId
+  const collisionDetection: CollisionDetection = useCallback(
+    (args) => {
+      const pointerHits = pointerWithin(args)
+      const hits = pointerHits.length > 0 ? pointerHits : rectIntersection(args)
+      let overId = getFirstCollision(hits, 'id')
+      if (overId != null) {
+        const stage = stageOfColumn(overId)
+        if (stage) {
+          const inColumn = items[stage]
+          if (inColumn.length > 0) {
+            const nearest = closestCenter({
+              ...args,
+              droppableContainers: args.droppableContainers.filter((c) => inColumn.includes(Number(c.id))),
+            })
+            overId = nearest[0]?.id ?? overId
+          }
         }
+        lastOverId.current = overId
+        return [{ id: overId }]
       }
-      lastOverId.current = overId
-      return [{ id: overId }]
-    }
-    return lastOverId.current != null ? [{ id: lastOverId.current }] : []
-  }, [])
+      return lastOverId.current != null ? [{ id: lastOverId.current }] : []
+    },
+    [items],
+  )
 
   function dragStart({ active }: DragStartEvent) {
     const id = Number(active.id)
@@ -171,7 +182,7 @@ export function Board({ deals, columns, today, onMove, onAdd, onOpen }: Props) {
 
   function dragOver({ active, over }: DragOverEvent) {
     if (!over) return
-    const entered = containerOf(itemsRef.current, over.id)
+    const entered = containerOf(items, over.id)
     if (entered) setDragStage(entered)
     setDragIds((current) => {
       if (!current) return current
@@ -233,10 +244,10 @@ export function Board({ deals, columns, today, onMove, onAdd, onOpen }: Props) {
   const announcements: Announcements = useMemo(() => {
     const nameOf = (id: UniqueIdentifier) => byId.get(Number(id))?.name ?? 'The deal'
     const place = (id: UniqueIdentifier) => {
-      const stage = containerOf(itemsRef.current, id)
+      const stage = containerOf(items, id)
       if (!stage) return ''
-      const index = itemsRef.current[stage].indexOf(Number(id))
-      return ` in ${STAGE_NAMES[stage]}${index >= 0 ? `, place ${index + 1} of ${itemsRef.current[stage].length}` : ''}`
+      const index = items[stage].indexOf(Number(id))
+      return ` in ${STAGE_NAMES[stage]}${index >= 0 ? `, place ${index + 1} of ${items[stage].length}` : ''}`
     }
     return {
       onDragStart: ({ active }) => `Picked up ${nameOf(active.id)}${place(active.id)}.`,
@@ -254,7 +265,7 @@ export function Board({ deals, columns, today, onMove, onAdd, onOpen }: Props) {
           : `${nameOf(active.id)} was put back.`,
       onDragCancel: ({ active }) => `Moving ${nameOf(active.id)} was cancelled. It's back where it was.`,
     }
-  }, [byId])
+  }, [byId, items])
   const accessibility = useMemo(() => ({ announcements, screenReaderInstructions: SCREEN_READER }), [announcements])
 
   return (

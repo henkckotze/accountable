@@ -91,7 +91,10 @@ export function OpenPipelinePanel({ data }: { data: Dashboard }) {
                       >
                         <span
                           className="absolute inset-y-0 left-0 rounded-[4px]"
-                          style={{ width: `${row.value > 0 ? (row.expected / row.value) * 100 : 0}%`, background: color.solid }}
+                          style={{
+                            width: `${row.value > 0 ? (row.expected / row.value) * 100 : 0}%`,
+                            background: color.solid,
+                          }}
                         />
                       </span>
                     </span>

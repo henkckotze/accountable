@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, useLocation } from 'react-router'
 import { describe, expect, it, vi } from 'vitest'
@@ -27,10 +27,15 @@ const DEFAULT_SORT: Sort = { id: 'name', desc: false }
 
 function Where() {
   const location = useLocation()
-  return <output data-testid="address">{location.search}</output>
+  return (
+    <>
+      <output data-testid="path">{location.pathname}</output>
+      <output data-testid="address">{location.search}</output>
+    </>
+  )
 }
 
-function People({ data = PEOPLE }: { data?: Person[] }) {
+function People({ data = PEOPLE, emptyState = true }: { data?: Person[]; emptyState?: boolean }) {
   const state = useTableUrlState(DEFAULT_SORT)
   return (
     <>
@@ -50,19 +55,19 @@ function People({ data = PEOPLE }: { data?: Person[] }) {
             Leads
           </button>
         }
-        empty={<p>No contacts yet.</p>}
+        empty={emptyState ? <p>No contacts yet.</p> : undefined}
       />
       <Where />
     </>
   )
 }
 
-function setup(address = '/contacts', data?: Person[]) {
+function setup(address = '/contacts', data?: Person[], { emptyState = true } = {}) {
   const user = userEvent.setup()
   render(
     <MemoryRouter initialEntries={[address]} useTransitions={false}>
       <TooltipProvider>
-        <People data={data} />
+        <People data={data} emptyState={emptyState} />
       </TooltipProvider>
     </MemoryRouter>,
   )
@@ -75,6 +80,7 @@ function names(): string[] {
 }
 
 const address = () => screen.getByTestId('address').textContent
+const path = () => screen.getByTestId('path').textContent
 
 describe('DataTable', () => {
   it('shows 25 rows a page and says which', () => {
@@ -114,9 +120,19 @@ describe('DataTable', () => {
     const heading = screen.getByRole('button', { name: 'Organization' })
     await user.click(heading)
     await user.click(screen.getByRole('button', { name: 'Page 13' }))
-    expect(screen.getAllByRole('row').slice(1).every((row) => within(row).getAllByRole('cell')[1].textContent === '')).toBe(true)
+    expect(
+      screen
+        .getAllByRole('row')
+        .slice(1)
+        .every((row) => within(row).getAllByRole('cell')[1].textContent === ''),
+    ).toBe(true)
     await user.click(heading)
-    expect(screen.getAllByRole('row').slice(1).every((row) => within(row).getAllByRole('cell')[1].textContent === '')).toBe(true)
+    expect(
+      screen
+        .getAllByRole('row')
+        .slice(1)
+        .every((row) => within(row).getAllByRole('cell')[1].textContent === ''),
+    ).toBe(true)
   })
 
   it('goes back to page 1 when the search changes', async () => {
@@ -164,6 +180,49 @@ describe('DataTable', () => {
     expect(screen.getByRole('button', { name: 'Delete Person 001' })).toBeInTheDocument()
   })
 
+  it('opens the record when a row is clicked outside its links and buttons', async () => {
+    const user = setup()
+    await user.click(screen.getByRole('button', { name: 'Edit Person 002' }))
+    expect(path()).toBe('/contacts')
+    await user.click(screen.getByRole('cell', { name: '999' }))
+    expect(path()).toBe('/contacts/2')
+  })
+
+  it("doesn't open the record while text in its row is selected", () => {
+    setup()
+    const cell = screen.getByRole('cell', { name: '999' })
+    window.getSelection()?.selectAllChildren(cell)
+    fireEvent.click(cell)
+    window.getSelection()?.removeAllRanges()
+    expect(path()).toBe('/contacts')
+  })
+
+  it('Previous goes back a page, and page 1 is left out of the address', async () => {
+    const user = setup('/contacts?page=3')
+    await user.click(screen.getByRole('button', { name: 'Previous page' }))
+    expect(screen.getByText('26–50 of 312')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Previous page' }))
+    expect(screen.getByText('1–25 of 312')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Previous page' })).toBeDisabled()
+    expect(new URLSearchParams(address() ?? '').get('page')).toBeNull()
+  })
+
+  it('leaves the default sort out of the address', async () => {
+    const user = setup()
+    const heading = screen.getByRole('button', { name: 'Name' })
+    await user.click(heading)
+    expect(new URLSearchParams(address() ?? '').get('sort')).toBe('-name')
+    await user.click(heading)
+    expect(screen.getByRole('columnheader', { name: 'Name' })).toHaveAttribute('aria-sort', 'ascending')
+    expect(new URLSearchParams(address() ?? '').get('sort')).toBeNull()
+  })
+
+  it('with no records and no empty state of its own, says there are none yet', () => {
+    setup('/contacts', [], { emptyState: false })
+    expect(screen.getByText('No contacts yet.')).toBeInTheDocument()
+    expect(screen.queryByRole('navigation', { name: 'Pages' })).not.toBeInTheDocument()
+  })
+
   it('shows the empty state when there are no records', () => {
     setup('/contacts', [])
     expect(screen.getByText('No contacts yet.')).toBeInTheDocument()
@@ -177,5 +236,6 @@ describe('pageNumbers', () => {
     expect(pageNumbers(0, 13)).toEqual([0, 1, 'gap', 12])
     expect(pageNumbers(6, 13)).toEqual([0, 'gap', 5, 6, 7, 'gap', 12])
     expect(pageNumbers(2, 5)).toEqual([0, 1, 2, 3, 4])
+    expect(pageNumbers(3, 13)).toEqual([0, 1, 2, 3, 4, 'gap', 12]) // a gap of one page shows that page
   })
 })

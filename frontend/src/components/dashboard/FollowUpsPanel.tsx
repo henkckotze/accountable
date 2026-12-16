@@ -16,7 +16,11 @@ type Groups = Dashboard['follow_ups']
 /** The record a follow-up belongs to, as a link: its deal, or its contact. */
 function Related({ item }: { item: FollowUp }) {
   const deal = item.deal
-  const target = deal ? { href: `/deals/${deal.id}`, name: deal.name, Icon: CircleDollarSign } : item.contact ? { href: `/contacts/${item.contact.id}`, name: item.contact.name, Icon: User } : null
+  const target = deal
+    ? { href: `/deals/${deal.id}`, name: deal.name, Icon: CircleDollarSign }
+    : item.contact
+      ? { href: `/contacts/${item.contact.id}`, name: item.contact.name, Icon: User }
+      : null
   if (!target) return <span />
   return (
     <Link to={target.href} className="inline-flex min-w-0 items-center gap-1.5 text-cerulean-ink hover:underline">
@@ -28,8 +32,16 @@ function Related({ item }: { item: FollowUp }) {
 
 function Item({ item, overdue, onDone }: { item: FollowUp; overdue: boolean; onDone: (item: FollowUp) => void }) {
   return (
-    <li className="grid grid-cols-[18px_minmax(0,1fr)] gap-3 border-grid py-2.5 [&+&]:border-t" data-follow-up={item.id}>
-      <Checkbox className="mt-0.5" aria-label={`Mark done: ${item.description}`} checked={false} onCheckedChange={() => onDone(item)} />
+    <li
+      className="grid grid-cols-[18px_minmax(0,1fr)] gap-3 border-grid py-2.5 [&+&]:border-t"
+      data-follow-up={item.id}
+    >
+      <Checkbox
+        className="mt-0.5"
+        aria-label={`Mark done: ${item.description}`}
+        checked={false}
+        onCheckedChange={() => onDone(item)}
+      />
       <div className="min-w-0">
         <p className="flex min-w-0 items-center gap-2">
           <ActivityIcon type={item.type} className="size-3.5 shrink-0 text-muted-ink" />
@@ -38,7 +50,10 @@ function Item({ item, overdue, onDone }: { item: FollowUp; overdue: boolean; onD
         </p>
         <p className="mt-0.5 flex justify-between gap-3 pl-[22px] text-xs">
           <Related item={item} />
-          <span className={cn('shrink-0 whitespace-nowrap', overdue ? 'font-medium text-raspberry-ink' : 'text-muted-ink')} data-figure="date">
+          <span
+            className={cn('shrink-0 whitespace-nowrap', overdue ? 'font-medium text-raspberry-ink' : 'text-muted-ink')}
+            data-figure="date"
+          >
             {formatDate(item.follow_up_date)}
           </span>
         </p>
@@ -47,7 +62,19 @@ function Item({ item, overdue, onDone }: { item: FollowUp; overdue: boolean; onD
   )
 }
 
-function Group({ title, items, overdue, empty, onDone }: { title: string; items: FollowUp[]; overdue: boolean; empty: string; onDone: (item: FollowUp) => void }) {
+function Group({
+  title,
+  items,
+  overdue,
+  empty,
+  onDone,
+}: {
+  title: string
+  items: FollowUp[]
+  overdue: boolean
+  empty: string
+  onDone: (item: FollowUp) => void
+}) {
   return (
     <section aria-label={title} className="min-w-0">
       <h3 className="mb-0.5 flex items-center gap-2 text-[13px] font-semibold">
@@ -100,14 +127,16 @@ export function FollowUpsPanel({ followUps }: { followUps: Groups }) {
 
   function markDone(item: FollowUp) {
     // Gone from the panel at once; the reload after the save confirms it.
-    client.setQueryData<Dashboard>(keys.dashboard, (data) =>
-      data && {
-        ...data,
-        follow_ups: {
-          overdue: data.follow_ups.overdue.filter((f) => f.id !== item.id),
-          due_soon: data.follow_ups.due_soon.filter((f) => f.id !== item.id),
+    client.setQueryData<Dashboard>(
+      keys.dashboard,
+      (data) =>
+        data && {
+          ...data,
+          follow_ups: {
+            overdue: data.follow_ups.overdue.filter((f) => f.id !== item.id),
+            due_soon: data.follow_ups.due_soon.filter((f) => f.id !== item.id),
+          },
         },
-      },
     )
     setDone(item, true)
   }
@@ -120,7 +149,13 @@ export function FollowUpsPanel({ followUps }: { followUps: Groups }) {
       ) : (
         <div className="grid grid-cols-2 gap-8">
           <Group title="Overdue" items={followUps.overdue} overdue empty="Nothing overdue." onDone={markDone} />
-          <Group title="Next 7 days" items={followUps.due_soon} overdue={false} empty="Nothing due in the next 7 days." onDone={markDone} />
+          <Group
+            title="Next 7 days"
+            items={followUps.due_soon}
+            overdue={false}
+            empty="Nothing due in the next 7 days."
+            onDone={markDone}
+          />
         </div>
       )}
     </DashPanel>

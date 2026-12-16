@@ -5,7 +5,7 @@ The same rules through the edit and move routes are checked at the end of test_a
 
 from datetime import date
 
-from backend.rules.stages import apply_new_deal_rules, change_stage
+from backend.rules.stages import StageChange, apply_new_deal_rules, change_stage
 from backend.tests import builders as b
 from backend.tests.conftest import TODAY
 
@@ -13,7 +13,7 @@ from backend.tests.conftest import TODAY
 def test_a_stage_change_adds_a_moved_from_entry(conn):
     deal_id = b.deal(conn, b.contact(conn), stage="proposal")
     change = change_stage(conn, deal_id, "negotiation")
-    assert change.from_stage == "proposal" and change.to_stage == "negotiation"
+    assert change == StageChange(from_stage="proposal", to_stage="negotiation", contact_became_customer=False)
     [event] = b.events_of(conn, deal_id=deal_id)
     assert (event.kind, event.from_stage, event.to_stage) == ("stage_changed", "proposal", "negotiation")
 
@@ -38,7 +38,7 @@ def test_moving_to_won_sets_today_and_makes_the_contact_a_customer(conn):
     assert deal.close_date == TODAY
     assert deal.probability == 100
     assert b.get_contact(conn, contact_id).status == "customer"
-    assert change.contact_became_customer is True
+    assert change == StageChange(from_stage="negotiation", to_stage="won", contact_became_customer=True)
     [became] = b.events_of(conn, kind="became_customer")
     assert became.contact_id == contact_id
     assert became.deal_id is None
@@ -49,7 +49,7 @@ def test_a_contact_already_a_customer_gets_no_new_entry(conn):
     contact_id = b.contact(conn, status="customer")
     deal_id = b.deal(conn, contact_id, stage="proposal")
     change = change_stage(conn, deal_id, "won")
-    assert change.contact_became_customer is False
+    assert change == StageChange(from_stage="proposal", to_stage="won", contact_became_customer=False)
     assert b.events_of(conn, kind="became_customer") == []
 
 
@@ -81,7 +81,7 @@ def test_moving_out_of_won_keeps_the_close_date_and_the_contacts_status(conn):
     assert deal.close_date == date(2026, 11, 3)
     assert deal.probability == 50
     assert b.get_contact(conn, contact_id).status == "customer"
-    assert change.contact_became_customer is False
+    assert change == StageChange(from_stage="won", to_stage="proposal", contact_became_customer=False)
     assert [e.kind for e in b.events_of(conn)] == ["stage_changed"]
 
 

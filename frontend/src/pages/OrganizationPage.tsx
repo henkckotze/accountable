@@ -44,7 +44,12 @@ export function OrganizationPage() {
                 <>
                   {org.industry && <span>{org.industry}</span>}
                   {org.website && (
-                    <a href={org.website} target="_blank" rel="noreferrer noopener" className="inline-flex items-center gap-1">
+                    <a
+                      href={org.website}
+                      target="_blank"
+                      rel="noreferrer noopener"
+                      className="inline-flex items-center gap-1"
+                    >
                       {websiteLabel(org.website)}
                       <ExternalLink className="size-3.5" aria-hidden />
                     </a>
@@ -100,7 +105,9 @@ export function OrganizationPage() {
                       <td className="py-2.5 pl-3">
                         <StatusBadge status={contact.status} />
                       </td>
-                      <td className="py-2.5 pl-3">{contact.email && <a href={`mailto:${contact.email}`}>{contact.email}</a>}</td>
+                      <td className="py-2.5 pl-3">
+                        {contact.email && <a href={`mailto:${contact.email}`}>{contact.email}</a>}
+                      </td>
                     </tr>
                   ))}
                 </MiniTable>

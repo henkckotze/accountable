@@ -46,10 +46,21 @@ type Props = {
  * A searchable picker (spec 5.8). It filters with our own code and gives cmdk only the first 50
  * matches, so it stays quick with 2,000 contacts.
  */
-export function RecordPicker({ id, options, value, onChange, placeholder, searchPlaceholder, optional, invalid, describedBy }: Props) {
+export function RecordPicker({
+  id,
+  options,
+  value,
+  onChange,
+  placeholder,
+  searchPlaceholder,
+  optional,
+  invalid,
+  describedBy,
+}: Props) {
   const [open, setOpen] = useState(false)
   const [search, setSearch] = useState('')
   const container = useDialogElement()
+  const popupId = `${id}-popup`
   const selected = useMemo(() => options.find((option) => option.id === value) ?? null, [options, value])
   const matches = useMemo(() => (open ? matchOptions(options, search) : []), [open, options, search])
 
@@ -73,6 +84,8 @@ export function RecordPicker({ id, options, value, onChange, placeholder, search
           type="button"
           role="combobox"
           aria-expanded={open}
+          // The popup exists only while open, so it's named only then (as ARIA asks of a combobox).
+          aria-controls={open ? popupId : undefined}
           aria-invalid={invalid || undefined}
           aria-describedby={describedBy}
           className={cn(
@@ -80,11 +93,18 @@ export function RecordPicker({ id, options, value, onChange, placeholder, search
             'focus-visible:border-cerulean focus-visible:outline-2 focus-visible:outline-cerulean aria-invalid:border-raspberry-ink',
           )}
         >
-          <span className={cn('flex-1 truncate', !selected && 'text-muted-ink/80')}>{selected?.name ?? placeholder}</span>
+          <span className={cn('flex-1 truncate', !selected && 'text-muted-ink/80')}>
+            {selected?.name ?? placeholder}
+          </span>
           <ChevronsUpDown className="size-4 shrink-0 text-muted-ink" aria-hidden />
         </button>
       </PopoverTrigger>
-      <PopoverContent container={container} align="start" className="w-(--radix-popover-trigger-width) p-0">
+      <PopoverContent
+        id={popupId}
+        container={container}
+        align="start"
+        className="w-(--radix-popover-trigger-width) p-0"
+      >
         <Command shouldFilter={false} label={searchPlaceholder}>
           <CommandInput value={search} onValueChange={setSearch} placeholder={searchPlaceholder} />
           <CommandList className="scroll-thin">

@@ -2,7 +2,16 @@
 // sortable, so a column of 400 cards does the work of about 20 when the pointer enters it, and when
 // a card is dropped in it. Every card stays on the page.
 
-import { createContext, useContext, useEffect, useLayoutEffect, useReducer, useRef, type RefObject } from 'react'
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type RefObject,
+} from 'react'
 
 type Listener = (near: boolean) => void
 
@@ -39,33 +48,48 @@ export class NearWatcher {
 
 export const NearContext = createContext<NearWatcher | null>(null)
 
+/** One card's nearness, kept outside React, so a change re-renders the card only when it matters. */
+class CardNearness {
+  // Near until measured, so a card that mounts during a drag (the dragged card arriving in a new
+  // column) can take part at once.
+  private near = true
+
+  get(): boolean {
+    return this.near
+  }
+
+  set(near: boolean) {
+    this.near = near
+  }
+}
+
 /**
- * Whether the card is near the visible part of its column. It's kept in a ref, so scrolling
- * re-renders nothing; only while the column is in play does a change re-render the card. A card
- * counts as near until measured, so one that mounts during a drag (the dragged card arriving in a
- * new column) can take part at once. `keep` holds it near, for the card being dragged.
+ * Whether the card is near the visible part of its column, while the column is in play (`hot`); false
+ * otherwise. The nearness is read as an external store, so scrolling re-renders nothing: only while
+ * the column is in play does a change re-render the card. `keep` holds it near, for the card being
+ * dragged.
  */
-export function useNear(node: RefObject<HTMLElement | null>, hot: boolean, keep: () => boolean): boolean {
+export function useNearInPlay(nodeRef: RefObject<HTMLElement | null>, hot: boolean, keep: () => boolean): boolean {
   const watcher = useContext(NearContext)
-  const near = useRef(true)
-  const hotNow = useRef(hot)
-  const keepNow = useRef(keep)
-  const [, rerender] = useReducer((n: number) => n + 1, 0)
+  const [nearness] = useState(() => new CardNearness())
+  const keepRef = useRef(keep)
 
   useLayoutEffect(() => {
-    hotNow.current = hot
-    keepNow.current = keep
+    keepRef.current = keep
   })
 
-  useEffect(() => {
-    const element = node.current
-    if (!watcher || !element) return
-    return watcher.watch(element, (isNear) => {
-      if (near.current === isNear || (!isNear && keepNow.current())) return
-      near.current = isNear
-      if (hotNow.current) rerender()
-    })
-  }, [watcher, node])
+  const subscribe = useCallback(
+    (onChange: () => void) => {
+      const element = nodeRef.current
+      if (!watcher || !element) return () => {}
+      return watcher.watch(element, (isNear) => {
+        if (!isNear && keepRef.current()) return
+        nearness.set(isNear)
+        onChange()
+      })
+    },
+    [watcher, nodeRef, nearness],
+  )
 
-  return near.current
+  return useSyncExternalStore(subscribe, () => hot && nearness.get())
 }

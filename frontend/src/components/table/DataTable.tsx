@@ -138,10 +138,6 @@ export function DataTable<T>({
       const next = typeof updater === 'function' ? updater(sorting) : updater
       if (next[0]) state.setSort({ id: next[0].id, desc: next[0].desc })
     },
-    onPaginationChange: (updater: Updater<PaginationState>) => {
-      const next = typeof updater === 'function' ? updater(pagination) : updater
-      state.setPageIndex(next.pageIndex)
-    },
   })
 
   if (data.length === 0 && empty) return <div className="rounded-panel bg-white">{empty}</div>
@@ -162,7 +158,10 @@ export function DataTable<T>({
     <div className="rounded-panel bg-white p-6">
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <div className="relative w-80">
-          <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-ink" aria-hidden />
+          <Search
+            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-ink"
+            aria-hidden
+          />
           <Input
             type="search"
             aria-label={`Search ${noun.many}`}
@@ -188,7 +187,11 @@ export function DataTable<T>({
                       key={header.id}
                       scope="col"
                       aria-sort={sorted === 'asc' ? 'ascending' : sorted === 'desc' ? 'descending' : 'none'}
-                      className={cn('px-3 pb-3 text-left text-xs font-medium whitespace-nowrap text-muted-ink first:pl-0', column.align === 'right' && 'text-right', column.className)}
+                      className={cn(
+                        'px-3 pb-3 text-left text-xs font-medium whitespace-nowrap text-muted-ink first:pl-0',
+                        column.align === 'right' && 'text-right',
+                        column.className,
+                      )}
                     >
                       <button
                         type="button"
@@ -261,7 +264,10 @@ type RowProps<T> = {
 
 function TableRowInner<T>({ item, values, columns, href, label, onOpen, onEdit, onDelete }: RowProps<T>) {
   return (
-    <tr className="group cursor-pointer border-b border-grid last:border-b-0 hover:bg-page/70" onClick={(event) => onOpen(event, href)}>
+    <tr
+      className="group cursor-pointer border-b border-grid last:border-b-0 hover:bg-page/70"
+      onClick={(event) => onOpen(event, href)}
+    >
       {columns.map((column, index) => (
         <td
           key={column.id}
@@ -304,10 +310,24 @@ export function pageNumbers(pageIndex: number, pageCount: number): (number | 'ga
   return result
 }
 
-function Pager({ pageIndex, pageCount, onChange }: { pageIndex: number; pageCount: number; onChange: (page: number) => void }) {
+function Pager({
+  pageIndex,
+  pageCount,
+  onChange,
+}: {
+  pageIndex: number
+  pageCount: number
+  onChange: (page: number) => void
+}) {
   return (
     <nav aria-label="Pages" className="flex items-center gap-1">
-      <Button variant="ghost" size="icon" aria-label="Previous page" disabled={pageIndex === 0} onClick={() => onChange(pageIndex - 1)}>
+      <Button
+        variant="ghost"
+        size="icon"
+        aria-label="Previous page"
+        disabled={pageIndex === 0}
+        onClick={() => onChange(pageIndex - 1)}
+      >
         <ChevronLeft />
       </Button>
       {pageNumbers(pageIndex, pageCount).map((page, i) =>
@@ -323,13 +343,22 @@ function Pager({ pageIndex, pageCount, onChange }: { pageIndex: number; pageCoun
             aria-label={`Page ${page + 1}`}
             aria-current={page === pageIndex ? 'page' : undefined}
             onClick={() => onChange(page)}
-            className={cn('num w-auto min-w-7 px-1.5 text-xs', page === pageIndex && 'bg-midnight text-white hover:bg-midnight')}
+            className={cn(
+              'num w-auto min-w-7 px-1.5 text-xs',
+              page === pageIndex && 'bg-midnight text-white hover:bg-midnight',
+            )}
           >
             {page + 1}
           </Button>
         ),
       )}
-      <Button variant="ghost" size="icon" aria-label="Next page" disabled={pageIndex >= pageCount - 1} onClick={() => onChange(pageIndex + 1)}>
+      <Button
+        variant="ghost"
+        size="icon"
+        aria-label="Next page"
+        disabled={pageIndex >= pageCount - 1}
+        onClick={() => onChange(pageIndex + 1)}
+      >
         <ChevronRight />
       </Button>
     </nav>

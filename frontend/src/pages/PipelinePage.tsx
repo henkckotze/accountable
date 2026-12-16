@@ -63,8 +63,16 @@ export function PipelinePage() {
       ) : (
         <Board deals={deals.data} columns={columns} today={today} onMove={move} onAdd={setAdding} onOpen={open} />
       )}
-      <DealForm open={adding !== null} onOpenChange={(next) => !next && setAdding(null)} defaults={{ stage: adding ?? 'new' }} />
-      <DealForm open={editing !== null} onOpenChange={(next) => !next && setEditing(null)} deal={editing ?? undefined} />
+      <DealForm
+        open={adding !== null}
+        onOpenChange={(next) => !next && setAdding(null)}
+        defaults={{ stage: adding ?? 'new' }}
+      />
+      <DealForm
+        open={editing !== null}
+        onOpenChange={(next) => !next && setEditing(null)}
+        deal={editing ?? undefined}
+      />
     </div>
   )
 }

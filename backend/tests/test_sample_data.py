@@ -2,6 +2,7 @@
 
 from collections import Counter
 from datetime import timedelta
+from itertools import pairwise
 
 import pytest
 from sqlalchemy import select
@@ -101,7 +102,7 @@ def test_each_deals_history_ends_at_its_stage(sample):
         assert moves, d.name
         assert moves[0].from_stage == "new"
         assert moves[-1].to_stage == d.stage
-        for before, after in zip(moves, moves[1:]):
+        for before, after in pairwise(moves):
             assert before.to_stage == after.from_stage
             assert before.occurred_at <= after.occurred_at
         assert d.created_at <= moves[0].occurred_at

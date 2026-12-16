@@ -76,7 +76,11 @@ export function LegendKey({ color, children }: { color: string; children: ReactN
 
 /** The dark box every chart tooltip uses, matching the app's other tooltips. */
 export function TipBox({ children }: { children: ReactNode }) {
-  return <div className="rounded-control bg-midnight px-2.5 py-1.5 text-xs whitespace-nowrap text-white shadow-float">{children}</div>
+  return (
+    <div className="rounded-control bg-midnight px-2.5 py-1.5 text-xs whitespace-nowrap text-white shadow-float">
+      {children}
+    </div>
+  )
 }
 
 /**
@@ -132,7 +136,15 @@ export function ChartTable({ caption, head, rows }: { caption: string; head: str
       <tbody>
         {rows.map((row) => (
           <tr key={row[0]}>
-            {row.map((cell, i) => (i === 0 ? <th key={i} scope="row">{cell}</th> : <td key={i}>{cell}</td>))}
+            {row.map((cell, i) =>
+              i === 0 ? (
+                <th key={i} scope="row">
+                  {cell}
+                </th>
+              ) : (
+                <td key={i}>{cell}</td>
+              ),
+            )}
           </tr>
         ))}
       </tbody>

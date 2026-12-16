@@ -35,8 +35,8 @@ export function FunnelPanel({ data }: { data: Dashboard }) {
             const name = STAGE_NAMES[row.stage]
             const tip = (
               <>
-                <span className="font-semibold">{name}</span>: <span className="num">{formatMoney(row.value)}</span> ({formatPercent(share)} of the
-                value at New)
+                <span className="font-semibold">{name}</span>: <span className="num">{formatMoney(row.value)}</span> (
+                {formatPercent(share)} of the value at New)
               </>
             )
             return (
@@ -49,7 +49,10 @@ export function FunnelPanel({ data }: { data: Dashboard }) {
                     <MarkTip tip={tip}>
                       <span
                         className="block h-8 min-w-1 rounded-[4px]"
-                        style={{ width: `${Math.max((row.value / max) * 100, 1)}%`, background: STAGE_COLORS[row.stage].solid }}
+                        style={{
+                          width: `${Math.max((row.value / max) * 100, 1)}%`,
+                          background: STAGE_COLORS[row.stage].solid,
+                        }}
                       />
                     </MarkTip>
                   </span>

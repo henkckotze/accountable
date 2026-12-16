@@ -15,7 +15,15 @@ type Props<T extends string> = {
 }
 
 /** One choice from a few, shown side by side: a pale track with the chosen option in white. */
-export function Segmented<T extends string>({ value, onChange, options, label, id, className, itemClassName }: Props<T>) {
+export function Segmented<T extends string>({
+  value,
+  onChange,
+  options,
+  label,
+  id,
+  className,
+  itemClassName,
+}: Props<T>) {
   return (
     <ToggleGroup.Root
       id={id}

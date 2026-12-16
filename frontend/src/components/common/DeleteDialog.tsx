@@ -32,7 +32,10 @@ export function deleteText(target: DeleteTarget): { question: string; consequenc
   switch (target.kind) {
     case 'organization': {
       const { contacts = 0, deals = 0 } = target.impact ?? {}
-      const parts = [contacts ? plural(contacts, 'contact', 'contacts') : null, deals ? plural(deals, 'deal', 'deals') : null].filter(Boolean)
+      const parts = [
+        contacts ? plural(contacts, 'contact', 'contacts') : null,
+        deals ? plural(deals, 'deal', 'deals') : null,
+      ].filter(Boolean)
       return {
         question: `Delete ${target.name}?`,
         consequence: parts.length ? `Its ${parts.join(' and ')} will be kept, with no organization.` : null,
@@ -77,7 +80,9 @@ export function DeleteDialogView({ open, onOpenChange, target, blockedBy, loadin
           <>
             <AlertDialogHeader>
               <AlertDialogTitle>{target.name} is the main contact on these deals.</AlertDialogTitle>
-              <AlertDialogDescription>Give each one another main contact before deleting this contact.</AlertDialogDescription>
+              <AlertDialogDescription>
+                Give each one another main contact before deleting this contact.
+              </AlertDialogDescription>
             </AlertDialogHeader>
             <ul className="space-y-1.5 rounded-card bg-page px-4 py-3">
               {blockedBy.map((deal) => (
@@ -97,7 +102,9 @@ export function DeleteDialogView({ open, onOpenChange, target, blockedBy, loadin
             <AlertDialogHeader>
               <AlertDialogTitle>{question}</AlertDialogTitle>
               <AlertDialogDescription>
-                {loading ? 'Checking what else this affects.' : [consequence, "This can't be undone."].filter(Boolean).join(' ')}
+                {loading
+                  ? 'Checking what else this affects.'
+                  : [consequence, "This can't be undone."].filter(Boolean).join(' ')}
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
@@ -141,7 +148,8 @@ export function DeleteRecordDialog({ kind, id, name, open, onOpenChange, onDelet
   const [blockedLate, setBlockedLate] = useState<Ref[] | null>(null)
 
   const data = impact.data
-  const blockedBy = blockedLate ?? (kind === 'contact' ? (data as ContactImpact | undefined)?.blocking_deals : undefined)
+  const blockedBy =
+    blockedLate ?? (kind === 'contact' ? (data as ContactImpact | undefined)?.blocking_deals : undefined)
   const target = { kind, name, impact: data } as DeleteTarget
 
   function changeOpen(next: boolean) {

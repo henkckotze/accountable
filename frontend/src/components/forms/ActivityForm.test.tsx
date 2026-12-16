@@ -2,7 +2,7 @@ import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Activity } from '@/lib/types'
-import { renderWithApp } from '@/test/render'
+import { jsonResponse, renderWithApp, stubApi } from '@/test/render'
 import { ActivityForm } from './ActivityForm'
 
 const CALL: Activity = {
@@ -23,15 +23,17 @@ function setup(props: Partial<Parameters<typeof ActivityForm>[0]> = {}) {
 }
 
 const time = () => screen.getByLabelText('Time') as HTMLInputElement
-const typeRadio = (name: string) => within(screen.getByRole('radiogroup', { name: 'Type' })).getByRole('radio', { name })
+const typeRadio = (name: string) =>
+  within(screen.getByRole('radiogroup', { name: 'Type' })).getByRole('radio', { name })
 
 /** Answers every request with the activity, and returns the spy to read what was sent. */
 function stubFetch(answer: Activity = CALL) {
-  return vi.spyOn(globalThis, 'fetch').mockImplementation(async () =>
-    new Response(JSON.stringify({ ...answer, created_at: answer.occurred_at, updated_at: answer.occurred_at }), {
-      status: 200,
-      headers: { 'Content-Type': 'application/json' },
-    }),
+  return vi.spyOn(globalThis, 'fetch').mockImplementation(
+    async () =>
+      new Response(JSON.stringify({ ...answer, created_at: answer.occurred_at, updated_at: answer.occurred_at }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      }),
   )
 }
 
@@ -49,11 +51,13 @@ describe('ActivityForm', () => {
   afterEach(() => {
     vi.useRealTimers()
     vi.restoreAllMocks()
+    vi.unstubAllGlobals()
   })
 
-  it('a new activity is a note, and Happened starts at now', () => {
+  it('a new activity is a note, Happened starts at now, and the cursor is in Description', () => {
     setup({ target: { deal_id: 7 } })
     expect(screen.getByRole('heading', { name: 'Log activity' })).toBeInTheDocument()
+    expect(screen.getByLabelText('Description')).toHaveFocus()
     expect(typeRadio('Note')).toHaveAttribute('aria-checked', 'true')
     expect(screen.getByLabelText('Happened')).toHaveTextContent('15 Dec 2026')
     expect(time()).toHaveValue('14:30')
@@ -119,6 +123,41 @@ describe('ActivityForm', () => {
     await user.click(screen.getByRole('button', { name: 'Save changes' }))
     await vi.waitFor(() => expect(spy).toHaveBeenCalled())
     expect(sentBody(spy).occurred_at).toBe(new Date(2026, 11, 14, 10, 45).toISOString())
+  })
+
+  it('another day chosen for Happened is sent, at the time shown', async () => {
+    const spy = stubFetch()
+    const user = setup({ target: { deal_id: 7 } })
+    await user.type(screen.getByLabelText('Description'), 'Sent the quote')
+    await user.click(screen.getByLabelText('Happened'))
+    await user.click(screen.getByRole('button', { name: /December 14th, 2026/ }))
+    expect(screen.getByLabelText('Happened')).toHaveTextContent('14 Dec 2026')
+    await user.click(screen.getByRole('button', { name: 'Log activity' }))
+    await vi.waitFor(() => expect(spy).toHaveBeenCalled())
+    expect(sentBody(spy).occurred_at).toBe(new Date(2026, 11, 14, 14, 30).toISOString())
+  })
+
+  it("the server's message about the time goes under Happened, for both its fields", async () => {
+    const message = "The time can't be in the future"
+    stubApi(() => jsonResponse({ errors: { occurred_at: message } }, 422))
+    const user = setup({ target: { deal_id: 7 } })
+    await user.type(screen.getByLabelText('Description'), 'Sent the quote')
+    await user.click(screen.getByRole('button', { name: 'Log activity' }))
+    expect(await screen.findByText(message)).toBeInTheDocument()
+    expect(screen.getByLabelText('Happened')).toHaveAccessibleDescription(message)
+    expect(time()).toHaveAccessibleDescription(message)
+    expect(time()).toHaveAttribute('aria-invalid', 'true')
+  })
+
+  it('unticking Follow-up done is saved', async () => {
+    const spy = stubFetch()
+    const user = setup({ activity: CALL })
+    expect(screen.getByLabelText('Description')).toHaveFocus()
+    await user.click(screen.getByRole('checkbox', { name: 'Follow-up done' }))
+    expect(screen.getByRole('checkbox', { name: 'Follow-up done' })).not.toBeChecked()
+    await user.click(screen.getByRole('button', { name: 'Save changes' }))
+    await vi.waitFor(() => expect(spy).toHaveBeenCalled())
+    expect(sentBody(spy)).toMatchObject({ follow_up_date: '2026-12-18', follow_up_done: false })
   })
 
   it('editing shows the activity, and clearing the follow-up date clears done', async () => {

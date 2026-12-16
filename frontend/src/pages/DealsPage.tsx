@@ -26,7 +26,8 @@ const COLUMNS: Column<Deal>[] = [
     id: 'organization',
     header: 'Organization',
     value: (d) => d.organization?.name ?? null,
-    cell: (d) => (d.organization ? <Link to={`/organizations/${d.organization.id}`}>{d.organization.name}</Link> : null),
+    cell: (d) =>
+      d.organization ? <Link to={`/organizations/${d.organization.id}`}>{d.organization.name}</Link> : null,
   },
   {
     id: 'main_contact',
@@ -36,7 +37,13 @@ const COLUMNS: Column<Deal>[] = [
   },
   { id: 'stage', header: 'Stage', value: (d) => STAGES.indexOf(d.stage), cell: (d) => <StageBadge stage={d.stage} /> },
   { id: 'value', header: 'Value', value: (d) => d.value, cell: (d) => formatMoney(d.value), align: 'right' },
-  { id: 'probability', header: 'Probability', value: (d) => d.probability, cell: (d) => formatPercent(d.probability), align: 'right' },
+  {
+    id: 'probability',
+    header: 'Probability',
+    value: (d) => d.probability,
+    cell: (d) => formatPercent(d.probability),
+    align: 'right',
+  },
   {
     id: 'expected',
     header: 'Expected revenue',
@@ -47,7 +54,8 @@ const COLUMNS: Column<Deal>[] = [
   { id: 'close_date', header: 'Close date', value: (d) => d.close_date, cell: (d) => <CloseDate deal={d} /> },
 ]
 
-const searchText = (d: Deal) => [d.name, d.organization?.name, d.main_contact.name, STAGE_NAMES[d.stage]].filter(Boolean).join(' ')
+const searchText = (d: Deal) =>
+  [d.name, d.organization?.name, d.main_contact.name, STAGE_NAMES[d.stage]].filter(Boolean).join(' ')
 const rowId = (d: Deal) => d.id
 const rowHref = (d: Deal) => `/deals/${d.id}`
 const rowLabel = (d: Deal) => d.name
@@ -92,9 +100,19 @@ export function DealsPage() {
         empty={<EmptyState message="No deals yet." action={newButton} />}
       />
       <DealForm open={adding} onOpenChange={setAdding} />
-      <DealForm open={editing !== null} onOpenChange={(open) => !open && setEditing(null)} deal={editing ?? undefined} />
+      <DealForm
+        open={editing !== null}
+        onOpenChange={(open) => !open && setEditing(null)}
+        deal={editing ?? undefined}
+      />
       {deleting && (
-        <DeleteRecordDialog kind="deal" id={deleting.id} name={deleting.name} open onOpenChange={(open) => !open && setDeleting(null)} />
+        <DeleteRecordDialog
+          kind="deal"
+          id={deleting.id}
+          name={deleting.name}
+          open
+          onOpenChange={(open) => !open && setDeleting(null)}
+        />
       )}
     </>
   )

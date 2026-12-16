@@ -8,7 +8,10 @@ type Props = Omit<ComponentProps<'input'>, 'type'>
 export const MoneyInput = forwardRef<HTMLInputElement, Props>(function MoneyInput({ className, ...props }, ref) {
   return (
     <div className="relative">
-      <span aria-hidden className="num pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-sm text-muted-ink">
+      <span
+        aria-hidden
+        className="num pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-sm text-muted-ink"
+      >
         $
       </span>
       <Input ref={ref} inputMode="numeric" autoComplete="off" className={cn('num pl-7', className)} {...props} />
@@ -21,7 +24,10 @@ export const PercentInput = forwardRef<HTMLInputElement, Props>(function Percent
   return (
     <div className="relative">
       <Input ref={ref} inputMode="numeric" autoComplete="off" className={cn('num pr-8', className)} {...props} />
-      <span aria-hidden className="num pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-sm text-muted-ink">
+      <span
+        aria-hidden
+        className="num pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-sm text-muted-ink"
+      >
         %
       </span>
     </div>

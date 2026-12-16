@@ -139,7 +139,10 @@ export const BoardColumn = memo(function BoardColumn({
               </span>
             </div>
             <div className="relative mt-2.5 h-1.5 rounded-[3px]" style={{ background: color.pale }} aria-hidden>
-              <span className="absolute inset-y-0 left-0 rounded-[3px]" style={{ width: `${share}%`, background: color.solid }} />
+              <span
+                className="absolute inset-y-0 left-0 rounded-[3px]"
+                style={{ width: `${share}%`, background: color.solid }}
+              />
             </div>
           </>
         ) : (

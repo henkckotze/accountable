@@ -43,7 +43,7 @@ def test_moving_between_columns_numbers_both_from_zero(conn):
 
 
 def test_moving_into_an_empty_column(conn):
-    n0, n1 = _board(conn, b.contact(conn), "new", 2)
+    n0, _n1 = _board(conn, b.contact(conn), "new", 2)
     change_stage(conn, n0, "won")
     positions.place(conn, n0, "new", "won", 0)
     assert _column(conn, "won") == [n0]
@@ -53,7 +53,7 @@ def test_moving_into_an_empty_column(conn):
 
 def test_an_index_past_the_end_puts_the_deal_last(conn):
     contact_id = b.contact(conn)
-    n0, n1 = _board(conn, contact_id, "new", 2)
+    n0, _n1 = _board(conn, contact_id, "new", 2)
     q0, q1 = _board(conn, contact_id, "qualified", 2)
     change_stage(conn, n0, "qualified")
     positions.place(conn, n0, "new", "qualified", 99)
@@ -82,7 +82,7 @@ def test_a_stage_changed_in_the_edit_form_goes_to_the_top_of_its_new_column(conn
 
 
 def test_a_move_within_a_column_changes_nothing_but_the_place(conn):
-    d0, d1, d2 = _board(conn, b.contact(conn), "negotiation", 3)
+    d0, _d1, _d2 = _board(conn, b.contact(conn), "negotiation", 3)
     before = b.get_deal(conn, d0)
     positions.place(conn, d0, "negotiation", "negotiation", 2)
     after = b.get_deal(conn, d0)

@@ -85,7 +85,14 @@ export function DealPage() {
         aside={<RecordTimeline kind="deals" id={deal.id} canLog />}
       />
       <DealForm open={editing} onOpenChange={setEditing} deal={deal} />
-      <DeleteRecordDialog kind="deal" id={deal.id} name={deal.name} open={deleting} onOpenChange={setDeleting} onDeleted={() => navigate('/deals')} />
+      <DeleteRecordDialog
+        kind="deal"
+        id={deal.id}
+        name={deal.name}
+        open={deleting}
+        onOpenChange={setDeleting}
+        onDeleted={() => navigate('/deals')}
+      />
     </>
   )
 }

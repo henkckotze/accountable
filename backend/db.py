@@ -1,11 +1,12 @@
 """The database engine: SQLite with foreign keys on, write-ahead logging and a busy timeout."""
 
-from collections.abc import Iterator
+from collections.abc import Generator
 from contextlib import contextmanager
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Any
 
-from sqlalchemy import Connection, DateTime, Engine, create_engine, event
+from sqlalchemy import Connection, DateTime, Engine, Table, create_engine, event, insert
 from sqlalchemy.types import TypeDecorator
 
 
@@ -55,7 +56,7 @@ def make_engine(path: Path) -> Engine:
 
 
 @contextmanager
-def write(engine: Engine) -> Iterator[Connection]:
+def write(engine: Engine) -> Generator[Connection]:
     """One transaction that changes data: committed at the end, rolled back on an error."""
     with engine.connect() as connection:
         connection.execution_options(write=True)
@@ -64,8 +65,12 @@ def write(engine: Engine) -> Iterator[Connection]:
 
 
 @contextmanager
-def read(engine: Engine) -> Iterator[Connection]:
+def read(engine: Engine) -> Generator[Connection]:
     """One transaction that only reads, so every query sees the same data."""
-    with engine.connect() as connection:
-        with connection.begin():
-            yield connection
+    with engine.connect() as connection, connection.begin():
+        yield connection
+
+
+def insert_row(conn: Connection, table: Table, /, **values: Any) -> int:
+    """Adds one row and returns its id."""
+    return conn.execute(insert(table).values(**values).returning(table.c.id)).scalar_one()

@@ -2,9 +2,9 @@
 
 from datetime import date, datetime, timedelta
 
-from sqlalchemy import Connection, insert, select
+from sqlalchemy import Connection, select
 
-from backend import clock
+from backend import clock, db
 from backend.constants import USUAL_PROBABILITY
 from backend.rules import positions
 from backend.tables import activities, contacts, deals, events, organizations
@@ -13,13 +13,13 @@ from backend.tables import activities, contacts, deals, events, organizations
 def org(conn: Connection, name: str = "Brightline Logistics", **fields) -> int:
     now = clock.now()
     values = {"name": name, "created_at": now, "updated_at": now, **fields}
-    return conn.execute(insert(organizations).values(**values)).inserted_primary_key[0]
+    return db.insert_row(conn, organizations, **values)
 
 
 def contact(conn: Connection, name: str = "Sarah Chen", status: str = "lead", **fields) -> int:
     now = clock.now()
     values = {"name": name, "status": status, "created_at": now, "updated_at": now, **fields}
-    return conn.execute(insert(contacts).values(**values)).inserted_primary_key[0]
+    return db.insert_row(conn, contacts, **values)
 
 
 def deal(
@@ -47,7 +47,7 @@ def deal(
         "updated_at": now,
         **fields,
     }
-    deal_id = conn.execute(insert(deals).values(**values)).inserted_primary_key[0]
+    deal_id = db.insert_row(conn, deals, **values)
     if position is None:
         positions.put_on_top(conn, deal_id, stage, stage)
     return deal_id
@@ -75,7 +75,7 @@ def activity(
         "created_at": now,
         "updated_at": now,
     }
-    return conn.execute(insert(activities).values(**values)).inserted_primary_key[0]
+    return db.insert_row(conn, activities, **values)
 
 
 def stage_event(conn: Connection, deal_id: int, from_stage: str, to_stage: str, occurred_at: datetime) -> int:
@@ -86,7 +86,7 @@ def stage_event(conn: Connection, deal_id: int, from_stage: str, to_stage: str, 
         "to_stage": to_stage,
         "occurred_at": occurred_at,
     }
-    return conn.execute(insert(events).values(**values)).inserted_primary_key[0]
+    return db.insert_row(conn, events, **values)
 
 
 def get_deal(conn: Connection, deal_id: int):

@@ -1,6 +1,7 @@
 """On the large data set, every GET route and a move answer within 200 ms (spec 9)."""
 
 import time
+from collections import Counter
 
 import pytest
 
@@ -32,16 +33,9 @@ def _busiest(client, kind):
     """The record with the most linked records, so the timings are the worst case."""
     deals = client.get("/api/deals").json()
     if kind == "contact":
-        counts = {}
-        for d in deals:
-            counts[d["main_contact_id"]] = counts.get(d["main_contact_id"], 0) + 1
-        return max(counts, key=counts.get)
+        return Counter(d["main_contact_id"] for d in deals).most_common(1)[0][0]
     if kind == "organization":
-        counts = {}
-        for d in deals:
-            if d["organization_id"]:
-                counts[d["organization_id"]] = counts.get(d["organization_id"], 0) + 1
-        return max(counts, key=counts.get)
+        return Counter(d["organization_id"] for d in deals if d["organization_id"]).most_common(1)[0][0]
     return deals[0]["id"]
 
 

@@ -13,7 +13,16 @@ type Props = {
 }
 
 /** A calendar for the date and a text field for the time ("14:30"), as the Happened field needs. */
-export function DateTimeField({ id, date, time, onDateChange, onTimeChange, dateInvalid, timeInvalid, describedBy }: Props) {
+export function DateTimeField({
+  id,
+  date,
+  time,
+  onDateChange,
+  onTimeChange,
+  dateInvalid,
+  timeInvalid,
+  describedBy,
+}: Props) {
   return (
     <div className="grid grid-cols-[minmax(0,1fr)_96px] gap-2">
       <DateField id={id} value={date} onChange={onDateChange} invalid={dateInvalid} describedBy={describedBy} />

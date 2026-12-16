@@ -68,7 +68,9 @@ export function organizationToInput(values: OrganizationValues): OrganizationInp
 
 export const contactSchema = z.object({
   name,
-  email: z.string().refine((v) => v.trim() === '' || (v.trim().length <= 320 && EMAIL.test(v.trim())), 'Enter a valid email address'),
+  email: z
+    .string()
+    .refine((v) => v.trim() === '' || (v.trim().length <= 320 && EMAIL.test(v.trim())), 'Enter a valid email address'),
   phone: shortText,
   job_title: shortText,
   organization_id: z.number().nullable(),
@@ -95,7 +97,10 @@ export function contactToInput(values: ContactValues): ContactInput {
 
 export const dealSchema = z.object({
   name,
-  main_contact_id: z.number('Choose a main contact').nullable().refine((v) => v != null && v > 0, 'Choose a main contact'),
+  main_contact_id: z
+    .number('Choose a main contact')
+    .nullable()
+    .refine((v) => v != null && v > 0, 'Choose a main contact'),
   organization_id: z.number().nullable(),
   stage: z.enum(['new', 'qualified', 'proposal', 'negotiation', 'won', 'lost'], 'Choose a stage'),
   value: z.string().superRefine((v, ctx) => {
@@ -171,7 +176,10 @@ export type ActivityValues = z.infer<typeof activitySchema>
  * at the moment it's saved, so it's newer than a stage change made a few seconds before, and an
  * edited activity keeps its time.
  */
-export function activityToInput(values: ActivityValues, { happenedChanged }: { happenedChanged: boolean }): ActivityInput {
+export function activityToInput(
+  values: ActivityValues,
+  { happenedChanged }: { happenedChanged: boolean },
+): ActivityInput {
   const input: ActivityInput = {
     type: values.type as ActivityType,
     description: values.description.trim(),

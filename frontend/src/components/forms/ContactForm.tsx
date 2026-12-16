@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMemo, useState } from 'react'
-import { Controller, useForm } from 'react-hook-form'
+import { Controller, useForm, type UseFormReturn } from 'react-hook-form'
 import { toast } from 'sonner'
 import { Segmented } from '@/components/common/Segmented'
 import { Input } from '@/components/ui/input'
@@ -24,10 +24,25 @@ type Props = {
 }
 
 const FIELDS = ['name', 'email', 'phone', 'job_title', 'organization_id', 'status'] as const
-const STATUS_OPTIONS = (['lead', 'qualified', 'customer'] as const).map((value) => ({ value, label: STATUS_NAMES[value] }))
+const STATUS_OPTIONS = (['lead', 'qualified', 'customer'] as const).map((value) => ({
+  value,
+  label: STATUS_NAMES[value],
+}))
 
 export function ContactForm(props: Props) {
   return props.open ? <ContactFormDialog {...props} /> : null
+}
+
+/** A contact as the form holds it, with blanks where it has no email, phone or job title. */
+function contactValues(contact: Contact): ContactValues {
+  return {
+    name: contact.name,
+    email: contact.email ?? '',
+    phone: contact.phone ?? '',
+    job_title: contact.job_title ?? '',
+    organization_id: contact.organization_id,
+    status: contact.status,
+  }
 }
 
 function ContactFormDialog({ onOpenChange, contact, defaults, onSaved }: Props) {
@@ -35,27 +50,12 @@ function ContactFormDialog({ onOpenChange, contact, defaults, onSaved }: Props) 
   const [formError, setFormError] = useState<string | null>(null)
   const create = useCreateContact()
   const update = useUpdateContact()
-  const organizations = useOrganizations()
-  const organizationOptions = useMemo<PickerOption[]>(
-    () => (organizations.data ?? []).map((o) => ({ id: o.id, name: o.name, hint: o.industry })),
-    [organizations.data],
-  )
-  const { register, handleSubmit, setError, control, formState } = useForm<ContactValues>({
+  const form = useForm<ContactValues>({
     resolver: zodResolver(contactSchema),
-    defaultValues: contact
-      ? {
-          name: contact.name,
-          email: contact.email ?? '',
-          phone: contact.phone ?? '',
-          job_title: contact.job_title ?? '',
-          organization_id: contact.organization_id,
-          status: contact.status,
-        }
-      : emptyContact(defaults?.status ?? 'lead', defaults?.organizationId ?? null),
+    defaultValues: contact ? contactValues(contact) : emptyContact(defaults?.status, defaults?.organizationId),
   })
-  const errors = formState.errors
 
-  const submit = handleSubmit((values) => {
+  const submit = form.handleSubmit((values) => {
     setFormError(null)
     const input = contactToInput(values)
     const done = {
@@ -64,7 +64,8 @@ function ContactFormDialog({ onOpenChange, contact, defaults, onSaved }: Props) 
         onOpenChange(false)
         onSaved?.(saved)
       },
-      onError: (error: unknown) => handleSaveError(error, { setError, setFormError, fields: FIELDS, noun: 'contact' }),
+      onError: (error: unknown) =>
+        handleSaveError(error, { setError: form.setError, setFormError, fields: FIELDS, noun: 'contact' }),
     }
     if (contact) update.mutate({ id: contact.id, input }, done)
     else create.mutate(input, done)
@@ -80,20 +81,60 @@ function ContactFormDialog({ onOpenChange, contact, defaults, onSaved }: Props) 
       pending={create.isPending || update.isPending}
       formError={formError}
       onSubmit={submit}
+      initialFocus="contact-name"
     >
+      <ContactFields form={form} />
+    </FormDialog>
+  )
+}
+
+/** Name, Email, Phone, Job title, Organization and Status (spec 5.8), each with its message. */
+function ContactFields({ form }: { form: UseFormReturn<ContactValues> }) {
+  const { register, control, formState } = form
+  const errors = formState.errors
+  const organizations = useOrganizations()
+  const organizationOptions = useMemo<PickerOption[]>(
+    () => (organizations.data ?? []).map((o) => ({ id: o.id, name: o.name, hint: o.industry })),
+    [organizations.data],
+  )
+
+  return (
+    <>
       <Field label="Name" htmlFor="contact-name" error={errors.name?.message}>
-        <Input id="contact-name" autoFocus autoComplete="off" {...register('name')} {...errorProps('contact-name', errors.name?.message)} />
+        <Input
+          id="contact-name"
+          autoComplete="off"
+          {...register('name')}
+          {...errorProps('contact-name', errors.name?.message)}
+        />
       </Field>
       <div className="grid grid-cols-2 gap-4">
         <Field label="Email" htmlFor="contact-email" error={errors.email?.message}>
-          <Input id="contact-email" type="email" autoComplete="off" {...register('email')} {...errorProps('contact-email', errors.email?.message)} />
+          <Input
+            id="contact-email"
+            type="email"
+            autoComplete="off"
+            {...register('email')}
+            {...errorProps('contact-email', errors.email?.message)}
+          />
         </Field>
         <Field label="Phone" htmlFor="contact-phone" error={errors.phone?.message}>
-          <Input id="contact-phone" type="tel" autoComplete="off" {...register('phone')} {...errorProps('contact-phone', errors.phone?.message)} />
+          <Input
+            id="contact-phone"
+            type="tel"
+            autoComplete="off"
+            {...register('phone')}
+            {...errorProps('contact-phone', errors.phone?.message)}
+          />
         </Field>
       </div>
       <Field label="Job title" htmlFor="contact-job" error={errors.job_title?.message}>
-        <Input id="contact-job" autoComplete="off" {...register('job_title')} {...errorProps('contact-job', errors.job_title?.message)} />
+        <Input
+          id="contact-job"
+          autoComplete="off"
+          {...register('job_title')}
+          {...errorProps('contact-job', errors.job_title?.message)}
+        />
       </Field>
       <Field label="Organization" htmlFor="contact-org" error={errors.organization_id?.message}>
         <Controller
@@ -118,10 +159,16 @@ function ContactFormDialog({ onOpenChange, contact, defaults, onSaved }: Props) 
           control={control}
           name="status"
           render={({ field }) => (
-            <Segmented id="contact-status" label="Status" value={field.value} onChange={field.onChange} options={STATUS_OPTIONS} />
+            <Segmented
+              id="contact-status"
+              label="Status"
+              value={field.value}
+              onChange={field.onChange}
+              options={STATUS_OPTIONS}
+            />
           )}
         />
       </Field>
-    </FormDialog>
+    </>
   )
 }

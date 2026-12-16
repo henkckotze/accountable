@@ -59,5 +59,12 @@ export default defineConfig({
     css: false,
     // Fixed so the date and time formats give the same results on every computer.
     env: { TZ: 'Africa/Johannesburg' },
+    // Measured only when asked for (npm test does), so a run of one test file isn't failed for the rest.
+    coverage: {
+      provider: 'v8',
+      include: ['src/**/*.{ts,tsx}'],
+      exclude: ['src/**/*.test.{ts,tsx}', 'src/test/**'],
+      thresholds: { lines: 80, statements: 80, functions: 80, branches: 80 },
+    },
   },
 })

@@ -11,6 +11,9 @@
   "scripts": {
     "dev": "node scripts/dev.mjs",
     "seed": "uv run python -m backend.seed",
+    "check": "node scripts/check.mjs",
+    "check:quick": "node scripts/check.mjs --quick",
+    "format": "prettier --write frontend && uv run ruff check --select I --fix backend && uv run ruff format backend",
     "test": "node scripts/test.mjs",
     "test:backend": "uv run pytest",
     "test:frontend": "npm run test -w frontend --",
@@ -19,6 +22,13 @@
     "test:e2e": "playwright test -c e2e"
   },
   "devDependencies": {
-    "@playwright/test": "^1.66.0"
+    "@eslint/js": "^9.39.5",
+    "@playwright/test": "^1.66.0",
+    "eslint": "^9.39.5",
+    "eslint-plugin-jsx-a11y": "^6.10.2",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "prettier": "^3.10.3",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.76.0"
   }
 }

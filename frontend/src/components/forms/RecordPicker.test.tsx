@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { describe, expect, it } from 'vitest'
@@ -50,6 +50,38 @@ describe('RecordPicker', () => {
     await user.type(screen.getByPlaceholderText('Search contacts'), '1234')
     await user.click(screen.getByRole('option', { name: /Contact 1234/ }))
     expect(screen.getByTestId('value')).toHaveTextContent('1234')
+  })
+
+  it('while open, it names the popup it controls, where the search has the focus', async () => {
+    const user = userEvent.setup()
+    render(<Picker />)
+    const picker = screen.getByRole('combobox')
+    expect(picker).toHaveAttribute('aria-expanded', 'false')
+    expect(picker).not.toHaveAttribute('aria-controls')
+
+    await user.click(picker)
+    const popup = screen.getByRole('dialog')
+    expect(picker).toHaveAttribute('aria-expanded', 'true')
+    expect(picker).toHaveAttribute('aria-controls', popup.id)
+    expect(within(popup).getByPlaceholderText('Search contacts')).toHaveFocus()
+  })
+
+  it('Esc closes it and forgets the search', async () => {
+    const user = userEvent.setup()
+    render(<Picker />)
+    const picker = screen.getByRole('combobox')
+    await user.click(picker)
+    await user.type(screen.getByPlaceholderText('Search contacts'), 'nobody')
+    expect(screen.getByText('No matches')).toBeInTheDocument()
+
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(picker).toHaveAttribute('aria-expanded', 'false')
+    expect(picker).toHaveTextContent('Contact 3')
+
+    await user.click(picker)
+    expect(screen.getByPlaceholderText('Search contacts')).toHaveValue('')
+    expect(screen.getAllByRole('option')).toHaveLength(MAX_MATCHES)
   })
 
   it('offers None where the field is optional', async () => {

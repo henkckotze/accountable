@@ -8,7 +8,7 @@ import { isLate, STAGE_COLORS } from '@/lib/deals'
 import { formatDate, formatMoney, formatPercent } from '@/lib/format'
 import type { Deal } from '@/lib/types'
 import { cn } from '@/lib/utils'
-import { useNear } from './nearness'
+import { useNearInPlay } from './nearness'
 
 export const INSTRUCTIONS_ID = 'pipeline-instructions'
 export const INSTRUCTIONS =
@@ -24,7 +24,9 @@ export const DealCardView = memo(
     return (
       <div className={cn('rounded-card bg-white px-3.5 py-3', lifted && 'shadow-drag')}>
         <div className="flex items-center justify-between gap-2">
-          <span className="num text-base leading-[normal] font-semibold tracking-[-0.02em]">{formatMoney(deal.value)}</span>
+          <span className="num text-base leading-[normal] font-semibold tracking-[-0.02em]">
+            {formatMoney(deal.value)}
+          </span>
           <span
             className="num rounded-full px-2 py-px text-[11px] leading-[18px] font-semibold"
             style={{ background: color.tint, color: color.ink }}
@@ -62,9 +64,9 @@ type Binding = {
 
 type BindingProps = {
   id: number
-  node: RefObject<HTMLDivElement | null>
-  binding: RefObject<Binding | null>
-  pending: RefObject<PointerEvent | null>
+  nodeRef: RefObject<HTMLDivElement | null>
+  bindingRef: RefObject<Binding | null>
+  pendingRef: RefObject<PointerEvent | null>
 }
 
 /**
@@ -74,11 +76,11 @@ type BindingProps = {
  * goes on, and the element (with its focus, or a click under way) stays the same when the column
  * comes into play.
  */
-function SortableBinding({ id, node, binding, pending }: BindingProps) {
+function SortableBinding({ id, nodeRef, bindingRef, pendingRef }: BindingProps) {
   const { listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id })
 
   useLayoutEffect(() => {
-    binding.current = {
+    bindingRef.current = {
       onPointerDown: listeners?.onPointerDown as Activator | undefined,
       onKeyDown: listeners?.onKeyDown as Activator | undefined,
       isDragging,
@@ -86,28 +88,28 @@ function SortableBinding({ id, node, binding, pending }: BindingProps) {
   })
 
   useLayoutEffect(() => {
-    const element = node.current
+    const element = nodeRef.current
     if (!element) return
     element.style.transform = CSS.Translate.toString(transform) ?? ''
     element.style.transition = transition ?? ''
     element.toggleAttribute('data-dragging', isDragging)
     if (isDragging) element.setAttribute('aria-pressed', 'true')
     else element.removeAttribute('aria-pressed')
-  }, [node, transform, transition, isDragging])
+  }, [nodeRef, transform, transition, isDragging])
 
   // A passive effect, so it runs after React has attached the card's element even when the card
   // mounts in a column already in play (a child's layout effects run before its parent's ref is set).
   // Declared last, so the listeners above are in place: a press that came just before the column
   // was in play starts its drag now.
   useEffect(() => {
-    const element = node.current
+    const element = nodeRef.current
     setNodeRef(element)
-    const press = pending.current
-    pending.current = null
-    if (press) binding.current?.onPointerDown?.({ nativeEvent: press })
+    const press = pendingRef.current
+    pendingRef.current = null
+    if (press) bindingRef.current?.onPointerDown?.({ nativeEvent: press })
     return () => {
       setNodeRef(null)
-      binding.current = null
+      bindingRef.current = null
       if (element) {
         element.style.transform = ''
         element.style.transition = ''
@@ -115,7 +117,7 @@ function SortableBinding({ id, node, binding, pending }: BindingProps) {
         element.removeAttribute('aria-pressed')
       }
     }
-  }, [node, binding, pending, setNodeRef])
+  }, [nodeRef, bindingRef, pendingRef, setNodeRef])
 
   return null
 }
@@ -133,20 +135,20 @@ type CardProps = {
 /** A card on the board. It opens with a click or Enter, and moves with the mouse, or Space and the arrow keys. */
 export const DealCard = memo(
   function DealCard({ deal, today, hot, onArm, onOpen }: CardProps) {
-    const node = useRef<HTMLDivElement | null>(null)
-    const binding = useRef<Binding | null>(null)
-    const pending = useRef<PointerEvent | null>(null)
+    const nodeRef = useRef<HTMLDivElement | null>(null)
+    const bindingRef = useRef<Binding | null>(null)
+    const pendingRef = useRef<PointerEvent | null>(null)
     // Sortable only near the visible part of the column; the card being dragged stays sortable.
-    const near = useNear(node, hot, () => binding.current?.isDragging === true)
+    const sortable = useNearInPlay(nodeRef, hot, () => bindingRef.current?.isDragging === true)
 
     function keyDown(event: KeyboardEvent<HTMLDivElement>) {
-      binding.current?.onKeyDown?.(event)
-      if (event.key === 'Enter' && !event.defaultPrevented && !binding.current?.isDragging) onOpen(deal.id)
+      bindingRef.current?.onKeyDown?.(event)
+      if (event.key === 'Enter' && !event.defaultPrevented && !bindingRef.current?.isDragging) onOpen(deal.id)
     }
 
     return (
       <div
-        ref={node}
+        ref={nodeRef}
         data-deal-id={deal.id}
         role="button"
         tabIndex={0}
@@ -155,20 +157,25 @@ export const DealCard = memo(
         aria-label={`${deal.name}, ${formatMoney(deal.value)}`}
         onPointerDown={(event) => {
           onArm()
-          if (binding.current) binding.current.onPointerDown?.(event)
-          else pending.current = event.nativeEvent
+          if (bindingRef.current) bindingRef.current.onPointerDown?.(event)
+          else pendingRef.current = event.nativeEvent
         }}
         onPointerUp={() => {
-          pending.current = null
+          pendingRef.current = null
         }}
         onKeyDown={keyDown}
         onClick={() => onOpen(deal.id)}
         className="cursor-grab touch-none rounded-card select-none outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cerulean data-dragging:opacity-40"
       >
-        {hot && near && <SortableBinding id={deal.id} node={node} binding={binding} pending={pending} />}
+        {sortable && <SortableBinding id={deal.id} nodeRef={nodeRef} bindingRef={bindingRef} pendingRef={pendingRef} />}
         <DealCardView deal={deal} today={today} />
       </div>
     )
   },
-  (a, b) => a.hot === b.hot && a.today === b.today && a.onArm === b.onArm && a.onOpen === b.onOpen && sameCardFace(a.deal, b.deal),
+  (a, b) =>
+    a.hot === b.hot &&
+    a.today === b.today &&
+    a.onArm === b.onArm &&
+    a.onOpen === b.onOpen &&
+    sameCardFace(a.deal, b.deal),
 )

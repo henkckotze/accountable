@@ -8,7 +8,10 @@ import { cn } from '@/lib/utils'
 function Badge({ label, solid, pale, className }: { label: string; solid: string; pale: string; className?: string }) {
   return (
     <span
-      className={cn('inline-flex items-center gap-1.5 rounded-full px-2.5 text-xs leading-[22px] font-medium whitespace-nowrap text-midnight', className)}
+      className={cn(
+        'inline-flex items-center gap-1.5 rounded-full px-2.5 text-xs leading-[22px] font-medium whitespace-nowrap text-midnight',
+        className,
+      )}
       style={{ background: pale }}
     >
       <span aria-hidden className="size-2 shrink-0 rounded-full" style={{ background: solid }} />
@@ -29,14 +32,23 @@ export function StatusBadge({ status, className }: { status: ContactStatus; clas
 
 export function StageDot({ stage, className }: { stage: Stage; className?: string }) {
   return (
-    <span aria-hidden className={cn('inline-block size-2.5 shrink-0 rounded-full', className)} style={{ background: STAGE_COLORS[stage].solid }} />
+    <span
+      aria-hidden
+      className={cn('inline-block size-2.5 shrink-0 rounded-full', className)}
+      style={{ background: STAGE_COLORS[stage].solid }}
+    />
   )
 }
 
 /** "Late" or "Overdue", next to the date, never in place of it. */
 export function LateLabel({ children = 'Late', className }: { children?: string; className?: string }) {
   return (
-    <span className={cn('inline-block rounded-full bg-raspberry-ink px-[7px] text-[11px] leading-[18px] font-semibold text-white', className)}>
+    <span
+      className={cn(
+        'inline-block rounded-full bg-raspberry-ink px-[7px] text-[11px] leading-[18px] font-semibold text-white',
+        className,
+      )}
+    >
       {children}
     </span>
   )

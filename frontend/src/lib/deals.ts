@@ -62,7 +62,11 @@ export function expectedRevenue(value: number, probability: number): number {
 }
 
 /** Totals add the exact amounts: the sum of value times probability, divided by 100 once. */
-export function totals(deals: Pick<Deal, 'value' | 'probability'>[]): { count: number; value: number; expected: number } {
+export function totals(deals: Pick<Deal, 'value' | 'probability'>[]): {
+  count: number
+  value: number
+  expected: number
+} {
   let value = 0
   let weighted = 0
   for (const deal of deals) {

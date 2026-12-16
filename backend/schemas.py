@@ -6,7 +6,7 @@ form shows. Edits are read with exclude_unset, so only the fields sent are chang
 
 import re
 from datetime import UTC, date, datetime, timedelta
-from typing import Annotated, Any, Literal
+from typing import Annotated, Any, Literal, LiteralString
 
 from pydantic import BaseModel, BeforeValidator, ConfigDict
 from pydantic_core import PydanticCustomError
@@ -19,8 +19,9 @@ FUTURE_ALLOWANCE = timedelta(minutes=1)
 EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
 
-def refuse(message: str):
-    return PydanticCustomError("accountable", message)
+def refuse(message: LiteralString, context: dict[str, str] | None = None) -> PydanticCustomError:
+    """A field's error, with the message the form shows. Pydantic fills in {key} in it from context."""
+    return PydanticCustomError("accountable", message, context)
 
 
 def _text(value: Any) -> str | None:
@@ -33,10 +34,15 @@ def _text(value: Any) -> str | None:
     return value or None
 
 
-def _limit(value: str | None, limit: int) -> str | None:
-    if value is not None and len(value) > limit:
-        raise refuse(f"Use {limit:,} characters or fewer")
+def _limit(value: str, limit: int) -> str:
+    if len(value) > limit:
+        raise refuse("Use {limit} characters or fewer", {"limit": f"{limit:,}"})
     return value
+
+
+def _optional_text(value: Any, limit: int) -> str | None:
+    text = _text(value)
+    return None if text is None else _limit(text, limit)
 
 
 def _name(value: Any) -> str:
@@ -47,11 +53,11 @@ def _name(value: Any) -> str:
 
 
 def _short_text(value: Any) -> str | None:
-    return _limit(_text(value), MAX_NAME)
+    return _optional_text(value, MAX_NAME)
 
 
 def _notes(value: Any) -> str | None:
-    return _limit(_text(value), MAX_TEXT)
+    return _optional_text(value, MAX_TEXT)
 
 
 def _email(value: Any) -> str | None:
@@ -71,7 +77,7 @@ def _website(value: Any) -> str | None:
     return _limit(text, 2000)
 
 
-def _choice(options: tuple[str, ...], message: str):
+def _choice(options: tuple[str, ...], message: LiteralString):
     def check(value: Any) -> str:
         if not isinstance(value, str) or value not in options:
             raise refuse(message)
@@ -116,7 +122,7 @@ def _optional_probability(value: Any) -> int | None:
     return None if value is None else _probability(value)
 
 
-def _record_id(message: str):
+def _record_id(message: LiteralString):
     def check(value: Any) -> int:
         number = _whole_number(value)
         if number is None or number < 1:
@@ -126,12 +132,12 @@ def _record_id(message: str):
     return check
 
 
-def _optional_record_id(message: str):
+def _optional_record_id(message: LiteralString):
     check = _record_id(message)
     return lambda value: None if value is None or value == "" else check(value)
 
 
-def _date(message: str, optional: bool):
+def _date(message: LiteralString, optional: bool):
     def check(value: Any) -> date | None:
         if value is None or value == "":
             if optional:
@@ -187,28 +193,48 @@ def _done(value: Any) -> bool:
     return value
 
 
+_status = _choice(CONTACT_STATUSES, "Choose a status")
+_stage = _choice(STAGES, "Choose a stage")
+_activity_type = _choice(ACTIVITY_TYPES, "Choose a type")
+_main_contact_id = _record_id("Choose a main contact")
+_close_date = _date("Choose a close date", optional=False)
+
 Name = Annotated[str, BeforeValidator(_name)]
 ShortText = Annotated[str | None, BeforeValidator(_short_text)]
 Notes = Annotated[str | None, BeforeValidator(_notes)]
 Email = Annotated[str | None, BeforeValidator(_email)]
 Website = Annotated[str | None, BeforeValidator(_website)]
-Status = Annotated[str, BeforeValidator(_choice(CONTACT_STATUSES, "Choose a status"))]
-Stage = Annotated[str, BeforeValidator(_choice(STAGES, "Choose a stage"))]
-ActivityType = Annotated[str, BeforeValidator(_choice(ACTIVITY_TYPES, "Choose a type"))]
+Status = Annotated[str, BeforeValidator(_status)]
+Stage = Annotated[str, BeforeValidator(_stage)]
+ActivityType = Annotated[str, BeforeValidator(_activity_type)]
 Value = Annotated[int, BeforeValidator(_value)]
 Probability = Annotated[int, BeforeValidator(_probability)]
 OptionalProbability = Annotated[int | None, BeforeValidator(_optional_probability)]
-MainContactId = Annotated[int, BeforeValidator(_record_id("Choose a main contact"))]
+MainContactId = Annotated[int, BeforeValidator(_main_contact_id)]
 OrganizationId = Annotated[int | None, BeforeValidator(_optional_record_id("Choose an organization"))]
 ContactId = Annotated[int | None, BeforeValidator(_optional_record_id("Choose a contact or a deal"))]
 DealId = Annotated[int | None, BeforeValidator(_optional_record_id("Choose a contact or a deal"))]
-CloseDate = Annotated[date, BeforeValidator(_date("Choose a close date", optional=False))]
+CloseDate = Annotated[date, BeforeValidator(_close_date)]
 OptionalCloseDate = Annotated[date | None, BeforeValidator(_date("Choose a close date", optional=True))]
 FollowUpDate = Annotated[date | None, BeforeValidator(_date("Choose a follow-up date", optional=True))]
 When = Annotated[datetime, BeforeValidator(_when)]
 Description = Annotated[str, BeforeValidator(_description)]
 Done = Annotated[bool, BeforeValidator(_done)]
 Index = Annotated[int, BeforeValidator(_index)]
+
+# The same rules for a field that can be left out, which then stays None. One sent as null still meets its
+# rule, so an edit can't empty a field that needs a value.
+NameIfSent = Annotated[str | None, BeforeValidator(_name)]
+StatusIfSent = Annotated[str | None, BeforeValidator(_status)]
+StageIfSent = Annotated[str | None, BeforeValidator(_stage)]
+ActivityTypeIfSent = Annotated[str | None, BeforeValidator(_activity_type)]
+ValueIfSent = Annotated[int | None, BeforeValidator(_value)]
+ProbabilityIfSent = Annotated[int | None, BeforeValidator(_probability)]
+MainContactIdIfSent = Annotated[int | None, BeforeValidator(_main_contact_id)]
+CloseDateIfSent = Annotated[date | None, BeforeValidator(_close_date)]
+WhenIfSent = Annotated[datetime | None, BeforeValidator(_when)]
+DescriptionIfSent = Annotated[str | None, BeforeValidator(_description)]
+DoneIfSent = Annotated[bool | None, BeforeValidator(_done)]
 
 
 class In(BaseModel):
@@ -226,7 +252,7 @@ class OrganizationIn(In):
 
 
 class OrganizationPatch(In):
-    name: Name = None  # type: ignore[assignment]
+    name: NameIfSent = None
     website: Website = None
     industry: ShortText = None
     notes: Notes = None
@@ -242,12 +268,12 @@ class ContactIn(In):
 
 
 class ContactPatch(In):
-    name: Name = None  # type: ignore[assignment]
+    name: NameIfSent = None
     email: Email = None
     phone: ShortText = None
     job_title: ShortText = None
     organization_id: OrganizationId = None
-    status: Status = None  # type: ignore[assignment]
+    status: StatusIfSent = None
 
 
 class DealIn(In):
@@ -261,13 +287,13 @@ class DealIn(In):
 
 
 class DealPatch(In):
-    name: Name = None  # type: ignore[assignment]
-    main_contact_id: MainContactId = None  # type: ignore[assignment]
+    name: NameIfSent = None
+    main_contact_id: MainContactIdIfSent = None
     organization_id: OrganizationId = None
-    stage: Stage = None  # type: ignore[assignment]
-    value: Value = None  # type: ignore[assignment]
-    probability: Probability = None  # type: ignore[assignment]
-    close_date: CloseDate = None  # type: ignore[assignment]
+    stage: StageIfSent = None
+    value: ValueIfSent = None
+    probability: ProbabilityIfSent = None
+    close_date: CloseDateIfSent = None
 
 
 class MoveIn(In):
@@ -280,19 +306,19 @@ class ActivityIn(In):
     contact_id: ContactId = None
     deal_id: DealId = None
     description: Description
-    occurred_at: When = None  # type: ignore[assignment]  # now, when left out
+    occurred_at: WhenIfSent = None  # now, when left out
     follow_up_date: FollowUpDate = None
     follow_up_done: Done = False
 
 
 class ActivityPatch(In):
-    type: ActivityType = None  # type: ignore[assignment]
+    type: ActivityTypeIfSent = None
     contact_id: ContactId = None
     deal_id: DealId = None
-    description: Description = None  # type: ignore[assignment]
-    occurred_at: When = None  # type: ignore[assignment]
+    description: DescriptionIfSent = None
+    occurred_at: WhenIfSent = None
     follow_up_date: FollowUpDate = None
-    follow_up_done: Done = None  # type: ignore[assignment]
+    follow_up_done: DoneIfSent = None
 
 
 class ResetIn(In):

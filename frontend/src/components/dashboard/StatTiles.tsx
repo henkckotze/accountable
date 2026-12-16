@@ -41,8 +41,20 @@ function Sparkline({ values }: { values: number[] }) {
   return (
     <div aria-hidden className="relative h-[30px] w-full">
       {/* Stretched to the tile's width; the stroke keeps its 2px. */}
-      <svg className="absolute inset-y-0 right-1 left-1 h-full w-[calc(100%-8px)] overflow-visible" viewBox="0 0 100 30" preserveAspectRatio="none">
-        <path d={path} fill="none" stroke={CHART.revenue} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+      <svg
+        className="absolute inset-y-0 right-1 left-1 h-full w-[calc(100%-8px)] overflow-visible"
+        viewBox="0 0 100 30"
+        preserveAspectRatio="none"
+      >
+        <path
+          d={path}
+          fill="none"
+          stroke={CHART.revenue}
+          strokeWidth={2}
+          strokeLinejoin="round"
+          strokeLinecap="round"
+          vectorEffect="non-scaling-stroke"
+        />
       </svg>
       <span
         className="absolute size-[9px] -translate-1/2 rounded-full border-2 bg-white"
@@ -62,7 +74,11 @@ function SegmentedBar({ parts, label, tip }: { parts: Part[]; label: string; tip
       {shown.length === 0 && <span className="h-full w-full rounded-full bg-grid" />}
       {shown.map((part) =>
         tip ? (
-          <span key={part.key} className="h-full min-w-1 rounded-full" style={{ flex: part.value, background: part.color }} />
+          <span
+            key={part.key}
+            className="h-full min-w-1 rounded-full"
+            style={{ flex: part.value, background: part.color }}
+          />
         ) : (
           <MarkTip key={part.key} tip={part.tip}>
             <span className="h-full min-w-1 rounded-full" style={{ flex: part.value, background: part.color }} />
@@ -108,8 +124,15 @@ export function StatTiles({ data }: { data: Dashboard }) {
         aside={`${formatPercent(share)} of open value`}
         value={formatMoney(open.expected)}
         visual={
-          <div role="img" aria-label={`${formatPercent(share)} of open value`} className="relative h-2 w-full rounded-full bg-grid">
-            <span className="absolute inset-y-0 left-0 rounded-full bg-midnight" style={{ width: `${Math.min(share, 100)}%` }} />
+          <div
+            role="img"
+            aria-label={`${formatPercent(share)} of open value`}
+            className="relative h-2 w-full rounded-full bg-grid"
+          >
+            <span
+              className="absolute inset-y-0 left-0 rounded-full bg-midnight"
+              style={{ width: `${Math.min(share, 100)}%` }}
+            />
           </div>
         }
         note="Weighted by probability of close"

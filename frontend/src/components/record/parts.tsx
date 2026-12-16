@@ -35,7 +35,13 @@ export function Panel({
           {title && (
             <h2 id={labelledBy} className="flex items-baseline gap-2 text-base font-semibold">
               {title}
-              {count !== undefined && <span className="num text-sm font-medium text-muted-ink">{count}</span>}
+              {/* The gap is only visual: the space keeps the name readable, "Contacts 4" and not "Contacts4". */}
+              {count !== undefined && (
+                <>
+                  {' '}
+                  <span className="num text-sm font-medium text-muted-ink">{count}</span>
+                </>
+              )}
             </h2>
           )}
           {action}
@@ -57,7 +63,11 @@ export function Figure({ label, children, className }: { label: string; children
 }
 
 export function Figures({ children }: { children: ReactNode }) {
-  return <dl className="mt-6 grid grid-cols-[repeat(auto-fit,minmax(140px,1fr))] gap-6 border-t border-grid pt-5">{children}</dl>
+  return (
+    <dl className="mt-6 grid grid-cols-[repeat(auto-fit,minmax(140px,1fr))] gap-6 border-t border-grid pt-5">
+      {children}
+    </dl>
+  )
 }
 
 /** The header panel: the name, badges, details, and the Edit and Delete buttons. */
@@ -82,7 +92,9 @@ export function RecordHeader({
             <h1 className="text-[28px] leading-tight font-semibold tracking-[-0.015em] break-words">{title}</h1>
             {badges}
           </div>
-          {details && <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-ink">{details}</div>}
+          {details && (
+            <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-ink">{details}</div>
+          )}
         </div>
         <div className="flex shrink-0 items-center gap-2">{actions}</div>
       </div>
@@ -98,7 +110,11 @@ export function MiniTable({ head, children }: { head: string[]; children: ReactN
       <thead>
         <tr className="border-b border-grid text-left text-xs text-muted-ink">
           {head.map((label, i) => (
-            <th key={label || i} scope="col" className={cn('pb-2.5 font-medium', i > 0 && 'pl-3', label === '' && 'w-0')}>
+            <th
+              key={label || i}
+              scope="col"
+              className={cn('pb-2.5 font-medium', i > 0 && 'pl-3', label === '' && 'w-0')}
+            >
               {label}
             </th>
           ))}

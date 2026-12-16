@@ -113,9 +113,7 @@ activities = Table(
     Column("follow_up_done", Boolean(create_constraint=False), nullable=False, server_default=false()),
     *_timestamps(),
     CheckConstraint(_one_of("type", ACTIVITY_TYPES), name="type"),
-    CheckConstraint(
-        f"length(trim(description)) > 0 AND length(description) <= {MAX_TEXT}", name="description_length"
-    ),
+    CheckConstraint(f"length(trim(description)) > 0 AND length(description) <= {MAX_TEXT}", name="description_length"),
     CheckConstraint("(contact_id IS NULL) <> (deal_id IS NULL)", name="contact_or_deal"),
     CheckConstraint("follow_up_date IS NOT NULL OR follow_up_done = 0", name="done_needs_follow_up"),
     Index(None, "contact_id"),

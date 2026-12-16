@@ -12,11 +12,27 @@ function deals(n: number) {
 
 /** "Nov 2026: $84,000 from 3 deals" (spec 5.3), with "(so far)" for the current month. */
 export function revenueTip(row: Row, current: boolean) {
-  return { month: `${formatMonth(row.month)}${current ? ' (so far)' : ''}`, money: formatMoney(row.revenue), from: `from ${deals(row.won)}` }
+  return {
+    month: `${formatMonth(row.month)}${current ? ' (so far)' : ''}`,
+    money: formatMoney(row.revenue),
+    from: `from ${deals(row.won)}`,
+  }
 }
 
 /** A point on the line: filled, with a ring in the panel's white; hollow for the month so far. */
-function Point({ cx, cy, index, current, month }: { cx?: number; cy?: number; index?: number; current: boolean; month: string }) {
+function Point({
+  cx,
+  cy,
+  index,
+  current,
+  month,
+}: {
+  cx?: number
+  cy?: number
+  index?: number
+  current: boolean
+  month: string
+}) {
   if (cx == null || cy == null) return null
   return (
     <circle
@@ -45,7 +61,8 @@ export function RevenueWonChart({ data }: { data: Dashboard }) {
     const tip = revenueTip(row, row.month === current)
     return (
       <TipBox>
-        <span className="font-semibold">{tip.month}</span>: <span className="num font-semibold">{tip.money}</span> {tip.from}
+        <span className="font-semibold">{tip.month}</span>: <span className="num font-semibold">{tip.money}</span>{' '}
+        {tip.from}
       </TipBox>
     )
   }
@@ -108,7 +125,9 @@ export function RevenueWonChart({ data }: { data: Dashboard }) {
             strokeWidth={2}
             fill={`url(#${fill})`}
             isAnimationActive={false}
-            dot={(props) => <Point {...props} current={props.payload?.month === current} month={props.payload?.month ?? ''} />}
+            dot={(props) => (
+              <Point {...props} current={props.payload?.month === current} month={props.payload?.month ?? ''} />
+            )}
             activeDot={{ r: 5, fill: CHART.revenue, stroke: '#fff', strokeWidth: 2 }}
           />
         </AreaChart>
@@ -116,7 +135,11 @@ export function RevenueWonChart({ data }: { data: Dashboard }) {
       <ChartTable
         caption="Revenue won each month"
         head={['Month', 'Revenue won', 'Deals won']}
-        rows={rows.map((row) => [revenueTip(row, row.month === current).month, formatMoney(row.revenue), formatCount(row.won)])}
+        rows={rows.map((row) => [
+          revenueTip(row, row.month === current).month,
+          formatMoney(row.revenue),
+          formatCount(row.won),
+        ])}
       />
     </DashPanel>
   )

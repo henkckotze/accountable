@@ -24,8 +24,22 @@ function entry(over: Partial<TimelineEntry>): TimelineEntry {
 // What the API sends: an entry on a deal also names its main contact.
 const onDeal = entry({ deal: BRIGHTLINE, contact: SARAH })
 const onContact = entry({ contact: SARAH })
-const stageChange = entry({ key: 'event-4', kind: 'stage_changed', id: 4, deal: BRIGHTLINE, contact: SARAH, from_stage: 'proposal', to_stage: 'negotiation' })
-const becameCustomer = entry({ key: 'event-5', kind: 'became_customer', id: 5, contact: SARAH, deal_name: 'Brightline renewal' })
+const stageChange = entry({
+  key: 'event-4',
+  kind: 'stage_changed',
+  id: 4,
+  deal: BRIGHTLINE,
+  contact: SARAH,
+  from_stage: 'proposal',
+  to_stage: 'negotiation',
+})
+const becameCustomer = entry({
+  key: 'event-5',
+  kind: 'became_customer',
+  id: 5,
+  contact: SARAH,
+  deal_name: 'Brightline renewal',
+})
 
 describe('timelineLabel', () => {
   it("has no label for an entry on the page's own record", () => {
@@ -36,11 +50,17 @@ describe('timelineLabel', () => {
   })
 
   it('labels an entry on a deal "on <deal>" on its contact\'s page, linking to the deal', () => {
-    expect(timelineLabel(onDeal, { kind: 'contacts', id: 3 })).toEqual({ text: 'on Brightline renewal', href: '/deals/7' })
-    expect(timelineLabel(stageChange, { kind: 'contacts', id: 3 })).toEqual({ text: 'on Brightline renewal', href: '/deals/7' })
+    expect(timelineLabel(onDeal, { kind: 'contacts', id: 3 })).toEqual({
+      text: 'on Brightline renewal',
+      href: '/deals/7',
+    })
+    expect(timelineLabel(stageChange, { kind: 'contacts', id: 3 })).toEqual({
+      text: 'on Brightline renewal',
+      href: '/deals/7',
+    })
   })
 
-  it('labels entries on an organization\'s page with their deal, or their contact', () => {
+  it("labels entries on an organization's page with their deal, or their contact", () => {
     const org = { kind: 'organizations', id: 2 } as const
     expect(timelineLabel(onDeal, org)).toEqual({ text: 'on Brightline renewal', href: '/deals/7' })
     expect(timelineLabel(onContact, org)).toEqual({ text: 'with Sarah Chen', href: '/contacts/3' })
@@ -56,11 +76,23 @@ describe('timelineLabel', () => {
     expect(timelineLabel(onDeal, { kind: 'deals', id: 8 })?.text).toBe('on Brightline renewal')
     expect(timelineLabel(onContact, { kind: 'contacts', id: 4 })?.text).toBe('with Sarah Chen')
   })
+
+  it('has no label for an entry that names no record', () => {
+    expect(timelineLabel(entry({}), null)).toBeNull()
+  })
 })
 
 describe('appEntryText', () => {
   it('says what the app recorded', () => {
     expect(appEntryText(stageChange)).toBe('Moved from Proposal to Negotiation')
     expect(appEntryText(becameCustomer)).toBe('Became a customer when Brightline renewal was won')
+  })
+
+  it('names no deal for a customer who became one without a deal being won', () => {
+    expect(appEntryText({ ...becameCustomer, deal_name: null })).toBe('Became a customer')
+  })
+
+  it('has no text of its own for an activity, which shows its description', () => {
+    expect(appEntryText(onDeal)).toBe('')
   })
 })

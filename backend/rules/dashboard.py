@@ -3,6 +3,7 @@
 import calendar
 from collections.abc import Iterable
 from datetime import UTC, date, datetime, time
+from typing import TypedDict
 
 from sqlalchemy import Connection, func, select
 
@@ -12,6 +13,13 @@ from backend.rules.timelines import recent_entries
 from backend.tables import deals, events
 
 RECENT_ACTIVITY = 10
+
+
+class MonthFigures(TypedDict):
+    month: str  # such as "2026-12"
+    revenue_won: int
+    won: int
+    lost: int
 
 
 def expected_revenue(value: int, probability: int) -> float:
@@ -44,10 +52,12 @@ def _key(d: date) -> str:
     return f"{d.year:04d}-{d.month:02d}"
 
 
-def months_closed(conn: Connection, today: date) -> list[dict]:
+def months_closed(conn: Connection, today: date) -> list[MonthFigures]:
     """Revenue won and deals won and lost in each of the last 12 months, by close date."""
     months = last_12_months(today)
-    buckets = {_key(m): {"month": _key(m), "revenue_won": 0, "won": 0, "lost": 0} for m in months}
+    buckets: dict[str, MonthFigures] = {
+        _key(m): {"month": _key(m), "revenue_won": 0, "won": 0, "lost": 0} for m in months
+    }
     rows = conn.execute(
         select(deals.c.stage, deals.c.value, deals.c.close_date).where(
             deals.c.stage.in_(("won", "lost")),

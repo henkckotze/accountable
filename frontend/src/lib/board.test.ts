@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { applyMove, buildColumns, columnIds, openTotals, replayMoves, sameCardFace, stableColumns, totalsOf } from './board'
+import {
+  applyMove,
+  buildColumns,
+  columnIds,
+  openTotals,
+  replayMoves,
+  sameCardFace,
+  stableColumns,
+  totalsOf,
+} from './board'
 import type { Deal, Stage } from './types'
 
 const TODAY = '2026-12-15'
@@ -24,7 +33,14 @@ function deal(id: number, stage: Stage, position: number, value = 1000, probabil
 }
 
 // New: 1, 2, 3, 4. Proposal: 5, 6. Lost is empty.
-const DEALS = [deal(1, 'new', 0), deal(2, 'new', 1), deal(3, 'new', 2), deal(4, 'new', 3), deal(5, 'proposal', 0, 5000), deal(6, 'proposal', 1, 3000)]
+const DEALS = [
+  deal(1, 'new', 0),
+  deal(2, 'new', 1),
+  deal(3, 'new', 2),
+  deal(4, 'new', 3),
+  deal(5, 'proposal', 0, 5000),
+  deal(6, 'proposal', 1, 3000),
+]
 
 const order = (deals: Deal[], stage: Stage) => buildColumns(deals)[stage].map((d) => [d.id, d.position])
 
@@ -103,7 +119,11 @@ describe('applyMove', () => {
       [2, 1],
       [6, 2],
     ])
-    expect(after.find((d) => d.id === 2)).toMatchObject({ stage: 'proposal', probability: 50, close_date: '2027-01-31' })
+    expect(after.find((d) => d.id === 2)).toMatchObject({
+      stage: 'proposal',
+      probability: 50,
+      close_date: '2027-01-31',
+    })
   })
 
   it('moves a card into an empty column', () => {
@@ -130,8 +150,12 @@ describe('applyMove', () => {
 
   it('a probability set by hand becomes the usual one when the stage changes, and stays within a column', () => {
     const handSet = [...DEALS.slice(0, 5), deal(6, 'proposal', 1, 3000, 35)]
-    expect(applyMove(handSet, { dealId: 6, stage: 'proposal', index: 0 }, TODAY).find((d) => d.id === 6)!.probability).toBe(35)
-    expect(applyMove(handSet, { dealId: 6, stage: 'negotiation', index: 0 }, TODAY).find((d) => d.id === 6)!.probability).toBe(75)
+    expect(
+      applyMove(handSet, { dealId: 6, stage: 'proposal', index: 0 }, TODAY).find((d) => d.id === 6)!.probability,
+    ).toBe(35)
+    expect(
+      applyMove(handSet, { dealId: 6, stage: 'negotiation', index: 0 }, TODAY).find((d) => d.id === 6)!.probability,
+    ).toBe(75)
   })
 
   it("leaves other deals' objects alone when their place doesn't change", () => {

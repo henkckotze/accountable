@@ -53,9 +53,8 @@ def test_times_come_back_marked_as_utc(engine):
 def _refused(engine, table, **values):
     now = clock.now()
     defaults = {"created_at": now, "updated_at": now} if table is not events else {}
-    with pytest.raises(IntegrityError):
-        with write(engine) as conn:
-            conn.execute(insert(table).values(**defaults, **values))
+    with pytest.raises(IntegrityError), write(engine) as conn:
+        conn.execute(insert(table).values(**defaults, **values))
 
 
 def test_check_constraints_refuse_bad_values(engine):
@@ -106,6 +105,5 @@ def test_a_main_contact_cannot_be_deleted_by_the_database_either(engine):
     with write(engine) as conn:
         contact_id = b.contact(conn)
         b.deal(conn, contact_id)
-    with pytest.raises(IntegrityError):
-        with write(engine) as conn:
-            conn.execute(contacts.delete().where(contacts.c.id == contact_id))
+    with pytest.raises(IntegrityError), write(engine) as conn:
+        conn.execute(contacts.delete().where(contacts.c.id == contact_id))

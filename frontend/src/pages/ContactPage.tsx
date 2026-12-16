@@ -62,7 +62,9 @@ export function ContactPage() {
                     <span>
                       {person.job_title}
                       {person.job_title && person.organization && ' at '}
-                      {person.organization && <Link to={`/organizations/${person.organization.id}`}>{person.organization.name}</Link>}
+                      {person.organization && (
+                        <Link to={`/organizations/${person.organization.id}`}>{person.organization.name}</Link>
+                      )}
                     </span>
                   )}
                   {person.email && (

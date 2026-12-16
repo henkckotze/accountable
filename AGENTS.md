@@ -13,8 +13,14 @@ Read `docs/spec.md` first. It describes the whole product as it stands today. A 
 
 Update `docs/STATUS.md` when you finish a piece of work
 
+## Checks
+
+`npm run check` runs every check and fails if any fails: Prettier and ESLint for the frontend, ruff format and ruff check for the backend (both allow a cyclomatic complexity of at most 15 per function), tsc and ty for the types, gitleaks for secrets, and `npm test` with at least 80% unit test coverage. Run it when you finish a piece of work, and make it pass. `npm run check:quick` runs the same checks without the end-to-end tests, for quicker runs while you work. `npm run format` fixes the formatting.
+
+Fix what a check finds without weakening any rule: no disable or ignore comments, no lowered thresholds, no files left out. If a rule doesn't suit this project, ask the user first.
+
 ## Testing
 
-`npm test` runs every test: the backend (pytest), the frontend unit tests (Vitest), the launcher tests (`node --test`) and the end-to-end tests, including the speed tests (Playwright in Google Chrome, which start the app themselves). It runs every part even after one fails, ends with a summary, and exits with an error if any test fails or a `test.only` is left in. Run it when you finish a piece of work, and make it pass.
+`npm test` runs every test: the backend (pytest), the frontend unit tests (Vitest), the launcher tests (`node --test`) and the end-to-end tests, including the speed tests (Playwright in Google Chrome, which start the app themselves). The unit tests measure their coverage, and fail below 80%. It runs every part even after one fails, ends with a summary, and exits with an error if any test fails or a `test.only` is left in.
 
 One part at a time: `npm run test:backend`, `npm run test:frontend`, `npm run test:launcher`, `npm run test:e2e`.

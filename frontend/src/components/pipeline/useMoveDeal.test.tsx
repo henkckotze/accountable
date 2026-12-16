@@ -4,8 +4,8 @@ import type { ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { buildColumns } from '@/lib/board'
 import { keys } from '@/lib/queries'
-import type { Deal, Stage } from '@/lib/types'
-import { useMoveDeal } from './useMoveDeal'
+import type { Deal, MoveResult, Stage } from '@/lib/types'
+import { moveMessage, useMoveDeal } from './useMoveDeal'
 
 function deal(id: number, stage: Stage, position: number): Deal {
   return {
@@ -44,10 +44,12 @@ function stubMoves() {
   })
 }
 
-function setup() {
+function setup({ loaded = true } = {}) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })
-  client.setQueryData(keys.list('deals'), DEALS)
-  const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>
+  if (loaded) client.setQueryData(keys.list('deals'), DEALS)
+  const wrapper = ({ children }: { children: ReactNode }) => (
+    <QueryClientProvider client={client}>{children}</QueryClientProvider>
+  )
   const { result } = renderHook(() => useMoveDeal(() => {}), { wrapper })
   const board = () => {
     const columns = buildColumns(client.getQueryData<Deal[]>(keys.list('deals'))!)
@@ -87,7 +89,7 @@ describe('useMoveDeal', () => {
     expect(board()).toEqual({ new: [1], proposal: [2, 3] })
   })
 
-  it('a move that failed earlier doesn\'t come back when a later one fails too', async () => {
+  it("a move that failed earlier doesn't come back when a later one fails too", async () => {
     const { move, board, answer } = setup()
     act(() => move({ dealId: 1, stage: 'proposal', index: 0 }))
     act(() => move({ dealId: 2, stage: 'proposal', index: 0 }))
@@ -96,5 +98,51 @@ describe('useMoveDeal', () => {
     await waitFor(() => expect(board()).toEqual({ new: [1], proposal: [2, 3] }))
     await answer(2, false)
     await waitFor(() => expect(board()).toEqual({ new: [1, 2], proposal: [3] }))
+  })
+
+  it('a move made before the deals have loaded is still sent, and its failure leaves nothing to put back', async () => {
+    const { move, answer, client } = setup({ loaded: false })
+    act(() => move({ dealId: 1, stage: 'proposal', index: 0 }))
+    await answer(1, false)
+    expect(client.getQueryData(keys.list('deals'))).toBeUndefined()
+  })
+})
+
+describe('moveMessage', () => {
+  const TODAY = '2026-12-15'
+
+  function result(from: Stage, to: Partial<Deal>, contactBecameCustomer = false): MoveResult {
+    return { deal: { ...deal(7, from, 0), ...to }, from_stage: from, contact_became_customer: contactBecameCustomer }
+  }
+
+  it('a move to Won gives the close date, and the new customer', () => {
+    expect(moveMessage(result('negotiation', { stage: 'won', close_date: TODAY }, true), TODAY)).toEqual({
+      text: 'Marked as won. Close date set to 15 Dec 2026. Sarah Chen is now a customer.',
+      editAction: false,
+    })
+    expect(moveMessage(result('negotiation', { stage: 'won', close_date: TODAY }), TODAY)).toEqual({
+      text: 'Marked as won. Close date set to 15 Dec 2026.',
+      editAction: false,
+    })
+  })
+
+  it('a move to Lost gives the close date', () => {
+    expect(moveMessage(result('proposal', { stage: 'lost', close_date: TODAY }), TODAY)).toEqual({
+      text: 'Marked as lost. Close date set to 15 Dec 2026.',
+      editAction: false,
+    })
+  })
+
+  it('a closed deal opened again after its close date offers to edit it', () => {
+    expect(moveMessage(result('won', { stage: 'qualified', close_date: '2026-12-14' }), TODAY)).toEqual({
+      text: 'Deal 7 is open again, and its close date has passed.',
+      editAction: true,
+    })
+    expect(moveMessage(result('lost', { stage: 'new', close_date: TODAY }), TODAY)).toBeNull()
+  })
+
+  it('says nothing for a move between open stages, or within a column', () => {
+    expect(moveMessage(result('new', { stage: 'proposal', close_date: '2026-01-01' }), TODAY)).toBeNull()
+    expect(moveMessage(result('won', { stage: 'won', close_date: '2026-01-01' }), TODAY)).toBeNull()
   })
 })

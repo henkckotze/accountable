@@ -27,6 +27,8 @@ type Props = {
   /** A problem with the whole form, such as a failed save. */
   formError?: string | null
   onSubmit: (event: FormEvent<HTMLFormElement>) => void
+  /** The id of the field the cursor starts in when the dialog opens, such as the name. */
+  initialFocus: string
   children: ReactNode
   className?: string
 }
@@ -44,13 +46,22 @@ export function FormDialog({
   pending,
   formError,
   onSubmit,
+  initialFocus,
   children,
   className,
 }: Props) {
   const [element, setElement] = useState<HTMLElement | null>(null)
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent ref={setElement} className={cn('sm:max-w-[520px]', className)}>
+      <DialogContent
+        ref={setElement}
+        onOpenAutoFocus={(event) => {
+          // The form knows which field the user starts with; the dialog would take its first control.
+          event.preventDefault()
+          document.getElementById(initialFocus)?.focus()
+        }}
+        className={cn('sm:max-w-[520px]', className)}
+      >
         <DialogElement.Provider value={element}>
           <DialogHeader>
             <DialogTitle>{title}</DialogTitle>

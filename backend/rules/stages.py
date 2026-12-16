@@ -42,9 +42,7 @@ def change_stage(
     A probability or close date sent in the same save is kept (rules 2 and 5). The deal's place in
     its column is set separately, by rules.positions.
     """
-    deal = conn.execute(
-        select(deals.c.stage, deals.c.name, deals.c.main_contact_id).where(deals.c.id == deal_id)
-    ).one()
+    deal = conn.execute(select(deals.c.stage, deals.c.name, deals.c.main_contact_id).where(deals.c.id == deal_id)).one()
     if deal.stage == new_stage:
         return None
 
@@ -77,9 +75,7 @@ def apply_new_deal_rules(conn: Connection, deal_id: int) -> bool:
 
     Returns True if the contact became a customer.
     """
-    deal = conn.execute(
-        select(deals.c.stage, deals.c.name, deals.c.main_contact_id).where(deals.c.id == deal_id)
-    ).one()
+    deal = conn.execute(select(deals.c.stage, deals.c.name, deals.c.main_contact_id).where(deals.c.id == deal_id)).one()
     if deal.stage != "won":
         return False
     return make_customer(conn, deal.main_contact_id, deal.name, clock.now())

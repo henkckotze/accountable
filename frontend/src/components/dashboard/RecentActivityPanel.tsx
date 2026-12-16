@@ -27,8 +27,15 @@ export function RecentActivityPanel({ entries }: { entries: TimelineEntry[] }) {
             const app = entry.kind !== 'activity' || !activity
             const record = related(entry)
             return (
-              <li key={entry.key} className="grid grid-cols-[28px_minmax(0,1fr)] items-start gap-3 border-grid py-[9px] [&+&]:border-t">
-                <EntryMark type={activity?.type} stage={entry.kind === 'stage_changed' ? entry.to_stage : null} customer={entry.kind === 'became_customer'} />
+              <li
+                key={entry.key}
+                className="grid grid-cols-[28px_minmax(0,1fr)] items-start gap-3 border-grid py-[9px] [&+&]:border-t"
+              >
+                <EntryMark
+                  type={activity?.type}
+                  stage={entry.kind === 'stage_changed' ? entry.to_stage : null}
+                  customer={entry.kind === 'became_customer'}
+                />
                 <div className="min-w-0">
                   <p className={cn('truncate', app ? 'text-[13px] text-muted-ink' : 'text-sm')}>
                     {activity && <span className="sr-only">{ACTIVITY_NAMES[activity.type]}: </span>}

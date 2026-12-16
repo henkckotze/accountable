@@ -40,7 +40,14 @@ export function nowTime(): string {
 
 /** A new activity: a note, happening now, with no follow-up. */
 export function newActivityValues(): ActivityValues {
-  return { type: 'note', description: '', date: todayString(), time: nowTime(), follow_up_date: null, follow_up_done: false }
+  return {
+    type: 'note',
+    description: '',
+    date: todayString(),
+    time: nowTime(),
+    follow_up_date: null,
+    follow_up_done: false,
+  }
 }
 
 export function activityValues(activity: Activity): ActivityValues {
@@ -61,7 +68,6 @@ type FieldsProps = {
   id: string
   /** Editing shows Done for a follow-up. */
   editing?: boolean
-  autoFocus?: boolean
   /** Called when the user changes Happened, so "now" stops following the clock. */
   onHappenedChange?: () => void
   /** Laid out for the timeline's narrow column, with the button beside the follow-up date. */
@@ -69,7 +75,7 @@ type FieldsProps = {
 }
 
 /** Type, Description, Happened and Follow-up date (spec 5.8), shared by Log activity and the edit form. */
-export function ActivityFields({ form, id, editing, autoFocus, onHappenedChange, inline }: FieldsProps) {
+export function ActivityFields({ form, id, editing, onHappenedChange, inline }: FieldsProps) {
   const { control, register, formState, setValue, watch } = form
   const errors = formState.errors
   const followUp = watch('follow_up_date')
@@ -83,16 +89,28 @@ export function ActivityFields({ form, id, editing, autoFocus, onHappenedChange,
           control={control}
           name="type"
           render={({ field }) => (
-            <Segmented id={`${id}-type`} label="Type" value={field.value as ActivityType} onChange={field.onChange} options={TYPE_OPTIONS} />
+            <Segmented
+              id={`${id}-type`}
+              label="Type"
+              value={field.value as ActivityType}
+              onChange={field.onChange}
+              options={TYPE_OPTIONS}
+            />
           )}
         />
       </Field>
-      <Field label="Description" htmlFor={`${id}-description`} error={errors.description?.message} hideLabel={Boolean(inline)}>
+      <Field
+        label="Description"
+        htmlFor={`${id}-description`}
+        error={errors.description?.message}
+        hideLabel={Boolean(inline)}
+      >
         <Textarea
           id={`${id}-description`}
-          autoFocus={autoFocus}
           rows={3}
-          placeholder={type === 'call' ? 'What was said' : type === 'email' ? 'What the email was about' : 'What to remember'}
+          placeholder={
+            type === 'call' ? 'What was said' : type === 'email' ? 'What the email was about' : 'What to remember'
+          }
           className="min-h-[76px] resize-y"
           {...register('description')}
           {...errorProps(`${id}-description`, errors.description?.message)}
@@ -138,7 +156,11 @@ export function ActivityFields({ form, id, editing, autoFocus, onHappenedChange,
           name="follow_up_done"
           render={({ field }) => (
             <label htmlFor={`${id}-done`} className="flex w-fit cursor-pointer items-center gap-2 text-sm">
-              <Checkbox id={`${id}-done`} checked={field.value} onCheckedChange={(checked) => field.onChange(checked === true)} />
+              <Checkbox
+                id={`${id}-done`}
+                checked={field.value}
+                onCheckedChange={(checked) => field.onChange(checked === true)}
+              />
               Follow-up done
             </label>
           )}
@@ -182,7 +204,13 @@ function ActivityFormDialog({ onOpenChange, activity, target }: Props) {
         onOpenChange(false)
       },
       onError: (error: unknown) =>
-        handleSaveError(error, { setError: form.setError, setFormError, fields: ACTIVITY_FIELDS, noun: 'activity', rename: ACTIVITY_RENAME }),
+        handleSaveError(error, {
+          setError: form.setError,
+          setFormError,
+          fields: ACTIVITY_FIELDS,
+          noun: 'activity',
+          rename: ACTIVITY_RENAME,
+        }),
     }
     if (activity) update.mutate({ id: activity.id, input }, done)
     else create.mutate({ ...input, ...target }, done)
@@ -198,8 +226,9 @@ function ActivityFormDialog({ onOpenChange, activity, target }: Props) {
       pending={create.isPending || update.isPending}
       formError={formError}
       onSubmit={submit}
+      initialFocus="activity-description"
     >
-      <ActivityFields form={form} id="activity" editing={editing} autoFocus />
+      <ActivityFields form={form} id="activity" editing={editing} />
     </FormDialog>
   )
 }
