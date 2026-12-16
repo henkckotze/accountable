@@ -1,0 +1,196 @@
+{
+  "description": "Examples both the backend (backend/tests/test_calculations.py) and the frontend (frontend/src/lib/calculations.test.ts) check against, so the two sides agree. Amounts are exact; 'shown' is the rounded, formatted text the screen shows.",
+  "today": "2026-12-15",
+  "usual_probability": {
+    "new": 10,
+    "qualified": 25,
+    "proposal": 50,
+    "negotiation": 75,
+    "won": 100,
+    "lost": 0
+  },
+  "expected_revenue": [
+    {
+      "value": 10000,
+      "probability": 25,
+      "expected": 2500,
+      "shown": "$2,500"
+    },
+    {
+      "value": 64000,
+      "probability": 25,
+      "expected": 16000,
+      "shown": "$16,000"
+    },
+    {
+      "value": 12345,
+      "probability": 33,
+      "expected": 4073.85,
+      "shown": "$4,074"
+    },
+    {
+      "value": 999,
+      "probability": 50,
+      "expected": 499.5,
+      "shown": "$500"
+    },
+    {
+      "value": 150000,
+      "probability": 0,
+      "expected": 0,
+      "shown": "$0"
+    },
+    {
+      "value": 0,
+      "probability": 75,
+      "expected": 0,
+      "shown": "$0"
+    },
+    {
+      "value": 999999999,
+      "probability": 100,
+      "expected": 999999999,
+      "shown": "$999,999,999"
+    }
+  ],
+  "totals": [
+    {
+      "about": "Exact amounts added before rounding: rounding each deal first would give $2,574",
+      "deals": [
+        {
+          "value": 2999,
+          "probability": 50
+        },
+        {
+          "value": 2147,
+          "probability": 50
+        }
+      ],
+      "value": 5146,
+      "expected": 2573,
+      "shown": "$2,573"
+    },
+    {
+      "about": "A total ending in .5 rounds up, on both sides",
+      "deals": [
+        {
+          "value": 1001,
+          "probability": 50
+        },
+        {
+          "value": 6000,
+          "probability": 50
+        }
+      ],
+      "value": 7001,
+      "expected": 3500.5,
+      "shown": "$3,501"
+    },
+    {
+      "about": "Three deals that each round down add up to more than their rounded parts",
+      "deals": [
+        {
+          "value": 333,
+          "probability": 10
+        },
+        {
+          "value": 333,
+          "probability": 10
+        },
+        {
+          "value": 333,
+          "probability": 10
+        }
+      ],
+      "value": 999,
+      "expected": 99.9,
+      "shown": "$100"
+    },
+    {
+      "about": "No deals",
+      "deals": [],
+      "value": 0,
+      "expected": 0,
+      "shown": "$0"
+    }
+  ],
+  "lateness": [
+    {
+      "stage": "proposal",
+      "close_date": "2026-12-14",
+      "late": true
+    },
+    {
+      "stage": "new",
+      "close_date": "2026-01-01",
+      "late": true
+    },
+    {
+      "stage": "negotiation",
+      "close_date": "2026-12-15",
+      "late": false
+    },
+    {
+      "stage": "qualified",
+      "close_date": "2026-12-16",
+      "late": false
+    },
+    {
+      "stage": "won",
+      "close_date": "2026-01-14",
+      "late": false
+    },
+    {
+      "stage": "lost",
+      "close_date": "2026-12-01",
+      "late": false
+    }
+  ],
+  "follow_ups": [
+    {
+      "follow_up_date": "2026-12-14",
+      "done": false,
+      "state": "overdue"
+    },
+    {
+      "follow_up_date": "2026-11-01",
+      "done": false,
+      "state": "overdue"
+    },
+    {
+      "follow_up_date": "2026-12-15",
+      "done": false,
+      "state": "due_soon"
+    },
+    {
+      "follow_up_date": "2026-12-16",
+      "done": false,
+      "state": "due_soon"
+    },
+    {
+      "follow_up_date": "2026-12-22",
+      "done": false,
+      "state": "due_soon"
+    },
+    {
+      "follow_up_date": "2026-12-23",
+      "done": false,
+      "state": "later"
+    },
+    {
+      "follow_up_date": "2026-12-10",
+      "done": true,
+      "state": "done"
+    },
+    {
+      "follow_up_date": "2026-12-20",
+      "done": true,
+      "state": "done"
+    },
+    {
+      "follow_up_date": null,
+      "done": false,
+      "state": "none"
+    }
+  ]
+}

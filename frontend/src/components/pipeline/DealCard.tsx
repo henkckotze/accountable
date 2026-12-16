@@ -1,0 +1,174 @@
+import { useSortable } from '@dnd-kit/sortable'
+import { CSS } from '@dnd-kit/utilities'
+import { Calendar } from 'lucide-react'
+import { memo, useEffect, useLayoutEffect, useRef, type KeyboardEvent, type RefObject } from 'react'
+import { LateLabel } from '@/components/common/badges'
+import { sameCardFace } from '@/lib/board'
+import { isLate, STAGE_COLORS } from '@/lib/deals'
+import { formatDate, formatMoney, formatPercent } from '@/lib/format'
+import type { Deal } from '@/lib/types'
+import { cn } from '@/lib/utils'
+import { useNear } from './nearness'
+
+export const INSTRUCTIONS_ID = 'pipeline-instructions'
+export const INSTRUCTIONS =
+  'To move this deal, press Space. Use the arrow keys to move it, then Space to drop it, or Escape to cancel. Press Enter to open it.'
+
+type ViewProps = { deal: Deal; today: string; lifted?: boolean }
+
+/** A card: value and probability, the name, organization and main contact, then the close date. */
+export const DealCardView = memo(
+  function DealCardView({ deal, today, lifted }: ViewProps) {
+    const color = STAGE_COLORS[deal.stage]
+    const late = isLate(deal.stage, deal.close_date, today)
+    return (
+      <div className={cn('rounded-card bg-white px-3.5 py-3', lifted && 'shadow-drag')}>
+        <div className="flex items-center justify-between gap-2">
+          <span className="num text-base font-semibold tracking-[-0.02em]">{formatMoney(deal.value)}</span>
+          <span
+            className="num rounded-full px-2 text-[11px] leading-[18px] font-semibold"
+            style={{ background: color.tint, color: color.ink }}
+          >
+            {formatPercent(deal.probability)}
+          </span>
+        </div>
+        <div className="mt-1.5 line-clamp-2 leading-[1.3] font-semibold">{deal.name}</div>
+        <div className="mt-1 text-xs text-muted-ink">
+          <div className="truncate">{deal.organization?.name ?? 'No organization'}</div>
+          <div className="truncate">{deal.main_contact.name}</div>
+        </div>
+        <div className="mt-2.5 flex items-center justify-between border-t border-grid pt-2 text-xs text-muted-ink">
+          <span className={cn('flex items-center gap-1.5', late && 'font-medium text-raspberry-ink')}>
+            <Calendar className="size-3" aria-hidden />
+            {formatDate(deal.close_date)}
+          </span>
+          {late && <LateLabel />}
+        </div>
+      </div>
+    )
+  },
+  // When a move renumbers a column, the cards that look the same don't re-render.
+  (a, b) => a.today === b.today && a.lifted === b.lifted && sameCardFace(a.deal, b.deal),
+)
+
+// dnd-kit's activators read only `nativeEvent` from the event they're given.
+type Activator = (event: { nativeEvent: Event }) => void
+
+type Binding = {
+  onPointerDown?: Activator
+  onKeyDown?: Activator
+  isDragging: boolean
+}
+
+type BindingProps = {
+  id: number
+  node: RefObject<HTMLDivElement | null>
+  binding: RefObject<Binding | null>
+  pending: RefObject<PointerEvent | null>
+}
+
+/**
+ * Makes a card sortable while its column is in play and the card is near the visible part of the
+ * column (nearness.ts). It renders nothing: it gives dnd-kit the card's
+ * element and moves that element during a drag, so the card itself doesn't re-render as the drag
+ * goes on, and the element (with its focus, or a click under way) stays the same when the column
+ * comes into play.
+ */
+function SortableBinding({ id, node, binding, pending }: BindingProps) {
+  const { listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id })
+
+  useLayoutEffect(() => {
+    binding.current = {
+      onPointerDown: listeners?.onPointerDown as Activator | undefined,
+      onKeyDown: listeners?.onKeyDown as Activator | undefined,
+      isDragging,
+    }
+  })
+
+  useLayoutEffect(() => {
+    const element = node.current
+    if (!element) return
+    element.style.transform = CSS.Translate.toString(transform) ?? ''
+    element.style.transition = transition ?? ''
+    element.toggleAttribute('data-dragging', isDragging)
+    if (isDragging) element.setAttribute('aria-pressed', 'true')
+    else element.removeAttribute('aria-pressed')
+  }, [node, transform, transition, isDragging])
+
+  // A passive effect, so it runs after React has attached the card's element even when the card
+  // mounts in a column already in play (a child's layout effects run before its parent's ref is set).
+  // Declared last, so the listeners above are in place: a press that came just before the column
+  // was in play starts its drag now.
+  useEffect(() => {
+    const element = node.current
+    setNodeRef(element)
+    const press = pending.current
+    pending.current = null
+    if (press) binding.current?.onPointerDown?.({ nativeEvent: press })
+    return () => {
+      setNodeRef(null)
+      binding.current = null
+      if (element) {
+        element.style.transform = ''
+        element.style.transition = ''
+        element.removeAttribute('data-dragging')
+        element.removeAttribute('aria-pressed')
+      }
+    }
+  }, [node, binding, pending, setNodeRef])
+
+  return null
+}
+
+type CardProps = {
+  deal: Deal
+  today: string
+  /** The column is in play: the pointer or the keyboard focus is in it, or a drag is using it. */
+  hot: boolean
+  /** Keeps the column in play while a card is pressed, and brings it into play if it wasn't yet. */
+  onArm: () => void
+  onOpen: (id: number) => void
+}
+
+/** A card on the board. It opens with a click or Enter, and moves with the mouse, or Space and the arrow keys. */
+export const DealCard = memo(
+  function DealCard({ deal, today, hot, onArm, onOpen }: CardProps) {
+    const node = useRef<HTMLDivElement | null>(null)
+    const binding = useRef<Binding | null>(null)
+    const pending = useRef<PointerEvent | null>(null)
+    // Sortable only near the visible part of the column; the card being dragged stays sortable.
+    const near = useNear(node, hot, () => binding.current?.isDragging === true)
+
+    function keyDown(event: KeyboardEvent<HTMLDivElement>) {
+      binding.current?.onKeyDown?.(event)
+      if (event.key === 'Enter' && !event.defaultPrevented && !binding.current?.isDragging) onOpen(deal.id)
+    }
+
+    return (
+      <div
+        ref={node}
+        data-deal-id={deal.id}
+        role="button"
+        tabIndex={0}
+        aria-roledescription="sortable"
+        aria-describedby={INSTRUCTIONS_ID}
+        aria-label={`${deal.name}, ${formatMoney(deal.value)}`}
+        onPointerDown={(event) => {
+          onArm()
+          if (binding.current) binding.current.onPointerDown?.(event)
+          else pending.current = event.nativeEvent
+        }}
+        onPointerUp={() => {
+          pending.current = null
+        }}
+        onKeyDown={keyDown}
+        onClick={() => onOpen(deal.id)}
+        className="cursor-grab touch-none rounded-card select-none outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cerulean data-dragging:opacity-40"
+      >
+        {hot && near && <SortableBinding id={deal.id} node={node} binding={binding} pending={pending} />}
+        <DealCardView deal={deal} today={today} />
+      </div>
+    )
+  },
+  (a, b) => a.hot === b.hot && a.today === b.today && a.onArm === b.onArm && a.onOpen === b.onOpen && sameCardFace(a.deal, b.deal),
+)

@@ -1,0 +1,66 @@
+import { mkdtempSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
+import { defineConfig } from '@playwright/test'
+import { API_PORT, TODAY, WEB_PORT } from './constants'
+
+const root = path.resolve(import.meta.dirname, '..')
+
+// One database folder per run, made once: the workers load this file too and inherit the variable.
+process.env.ACCOUNTABLE_E2E_DIR ??= mkdtempSync(path.join(tmpdir(), 'accountable-e2e-'))
+const dbPath = path.join(process.env.ACCOUNTABLE_E2E_DIR, 'accountable.db')
+
+const env = {
+  ...process.env,
+  ACCOUNTABLE_TEST_MODE: '1',
+  ACCOUNTABLE_TODAY: TODAY,
+  ACCOUNTABLE_DB_PATH: dbPath,
+  ACCOUNTABLE_API_PORT: String(API_PORT),
+  ACCOUNTABLE_WEB_PORT: String(WEB_PORT),
+} as Record<string, string>
+
+export default defineConfig({
+  testDir: '.',
+  workers: 1,
+  fullyParallel: false,
+  forbidOnly: !!process.env.CI,
+  retries: 0,
+  timeout: 60_000,
+  expect: { timeout: 10_000 },
+  reporter: [['list']],
+  outputDir: path.join(root, 'test-results'),
+  use: {
+    baseURL: `http://127.0.0.1:${WEB_PORT}`,
+    channel: 'chrome',
+    viewport: { width: 1440, height: 900 },
+    trace: 'retain-on-failure',
+    screenshot: 'only-on-failure',
+  },
+  projects: [
+    { name: 'app', testIgnore: /speed\.spec\.ts/ },
+    // No trace for the speed tests: recording one slows the page they measure.
+    { name: 'speed', testMatch: /speed\.spec\.ts/, dependencies: ['app'], use: { trace: 'off' } },
+  ],
+  // The tests start their own servers, with their own ports and database, and never reuse a running app.
+  webServer: [
+    {
+      command: `uv run --offline uvicorn backend.main:create_app --factory --host 127.0.0.1 --port ${API_PORT} --log-level warning`,
+      cwd: root,
+      url: `http://127.0.0.1:${API_PORT}/api/health`,
+      env,
+      reuseExistingServer: false,
+      timeout: 60_000,
+      stdout: 'pipe',
+      stderr: 'pipe',
+    },
+    {
+      // --bypass-lock: Vite 8 otherwise refuses to start while the user's own npm run dev is running.
+      command: 'node ../node_modules/vite/bin/vite.js --bypass-lock',
+      cwd: path.join(root, 'frontend'),
+      url: `http://127.0.0.1:${WEB_PORT}/`,
+      env,
+      reuseExistingServer: false,
+      timeout: 60_000,
+    },
+  ],
+})

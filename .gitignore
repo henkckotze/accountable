@@ -77,3 +77,6 @@ Thumbs.db
 logs/
 *.log
 tmp/
+
+# The local database (docs/TECH_STACK.md)
+data/

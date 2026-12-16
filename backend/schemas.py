@@ -1,0 +1,478 @@
+"""The shapes of requests and responses, with the field rules of spec 2 and the forms' messages (spec 5.8).
+
+Each field's rule is a "before" validator that cleans the value and refuses it with the message the
+form shows. Edits are read with exclude_unset, so only the fields sent are changed.
+"""
+
+import re
+from datetime import UTC, date, datetime, timedelta
+from typing import Annotated, Any, Literal
+
+from pydantic import BaseModel, BeforeValidator, ConfigDict
+from pydantic_core import PydanticCustomError
+
+from backend import clock
+from backend.constants import ACTIVITY_TYPES, CONTACT_STATUSES, MAX_NAME, MAX_TEXT, MAX_VALUE, STAGES
+
+# A minute's allowance for the browser's clock being a little ahead of the server's.
+FUTURE_ALLOWANCE = timedelta(minutes=1)
+EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+
+
+def refuse(message: str):
+    return PydanticCustomError("accountable", message)
+
+
+def _text(value: Any) -> str | None:
+    """Strips text; blank text counts as no value."""
+    if value is None:
+        return None
+    if not isinstance(value, str):
+        raise refuse("Enter text")
+    value = value.strip()
+    return value or None
+
+
+def _limit(value: str | None, limit: int) -> str | None:
+    if value is not None and len(value) > limit:
+        raise refuse(f"Use {limit:,} characters or fewer")
+    return value
+
+
+def _name(value: Any) -> str:
+    text = _text(value) if isinstance(value, str) or value is None else None
+    if text is None:
+        raise refuse("Enter a name")
+    return _limit(text, MAX_NAME)
+
+
+def _short_text(value: Any) -> str | None:
+    return _limit(_text(value), MAX_NAME)
+
+
+def _notes(value: Any) -> str | None:
+    return _limit(_text(value), MAX_TEXT)
+
+
+def _email(value: Any) -> str | None:
+    text = _text(value)
+    if text is not None and (len(text) > 320 or not EMAIL.match(text)):
+        raise refuse("Enter a valid email address")
+    return text
+
+
+def _website(value: Any) -> str | None:
+    """Adds https:// when the user leaves it out."""
+    text = _text(value)
+    if text is None:
+        return None
+    if not re.match(r"^https?://", text, re.IGNORECASE):
+        text = f"https://{text}"
+    return _limit(text, 2000)
+
+
+def _choice(options: tuple[str, ...], message: str):
+    def check(value: Any) -> str:
+        if not isinstance(value, str) or value not in options:
+            raise refuse(message)
+        return value
+
+    return check
+
+
+def _whole_number(value: Any) -> int | None:
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, int):
+        return value
+    if isinstance(value, float) and value.is_integer():
+        return int(value)
+    if isinstance(value, str) and re.fullmatch(r"\s*-?\d+\s*", value):
+        return int(value)
+    return None
+
+
+def _value(value: Any) -> int:
+    number = _whole_number(value)
+    if number is None:
+        if isinstance(value, (int, float)) and not isinstance(value, bool) and value >= 0:
+            raise refuse("Enter a value in whole dollars")
+        raise refuse("Enter a value of $0 or more")
+    if number < 0:
+        raise refuse("Enter a value of $0 or more")
+    if number > MAX_VALUE:
+        raise refuse("Enter a value of $999,999,999 or less")
+    return number
+
+
+def _probability(value: Any) -> int:
+    number = _whole_number(value)
+    if number is None or not 0 <= number <= 100:
+        raise refuse("Enter a probability from 0% to 100%")
+    return number
+
+
+def _optional_probability(value: Any) -> int | None:
+    return None if value is None else _probability(value)
+
+
+def _record_id(message: str):
+    def check(value: Any) -> int:
+        number = _whole_number(value)
+        if number is None or number < 1:
+            raise refuse(message)
+        return number
+
+    return check
+
+
+def _optional_record_id(message: str):
+    check = _record_id(message)
+    return lambda value: None if value is None or value == "" else check(value)
+
+
+def _date(message: str, optional: bool):
+    def check(value: Any) -> date | None:
+        if value is None or value == "":
+            if optional:
+                return None
+            raise refuse(message)
+        if isinstance(value, date) and not isinstance(value, datetime):
+            return value
+        if isinstance(value, str):
+            try:
+                return date.fromisoformat(value.strip())
+            except ValueError:
+                pass
+        raise refuse(message)
+
+    return check
+
+
+def _when(value: Any) -> datetime:
+    """A time, which can't be later than now. A time without a zone is taken to be UTC."""
+    if value is None or value == "":
+        raise refuse("Enter when it happened")
+    if isinstance(value, str):
+        try:
+            value = datetime.fromisoformat(value.strip())
+        except ValueError:
+            raise refuse("Enter when it happened")
+    if not isinstance(value, datetime):
+        raise refuse("Enter when it happened")
+    if value.tzinfo is None:
+        value = value.replace(tzinfo=UTC)
+    if value > clock.now() + FUTURE_ALLOWANCE:
+        raise refuse("The time can't be in the future")
+    return value.astimezone(UTC)
+
+
+def _index(value: Any) -> int:
+    number = _whole_number(value)
+    if number is None or number < 0:
+        raise refuse("Choose a place in the column")
+    return number
+
+
+def _description(value: Any) -> str:
+    text = _text(value) if isinstance(value, str) or value is None else None
+    if text is None:
+        raise refuse("Enter a description")
+    return _limit(text, MAX_TEXT)
+
+
+def _done(value: Any) -> bool:
+    if not isinstance(value, bool):
+        raise refuse("Choose done or not done")
+    return value
+
+
+Name = Annotated[str, BeforeValidator(_name)]
+ShortText = Annotated[str | None, BeforeValidator(_short_text)]
+Notes = Annotated[str | None, BeforeValidator(_notes)]
+Email = Annotated[str | None, BeforeValidator(_email)]
+Website = Annotated[str | None, BeforeValidator(_website)]
+Status = Annotated[str, BeforeValidator(_choice(CONTACT_STATUSES, "Choose a status"))]
+Stage = Annotated[str, BeforeValidator(_choice(STAGES, "Choose a stage"))]
+ActivityType = Annotated[str, BeforeValidator(_choice(ACTIVITY_TYPES, "Choose a type"))]
+Value = Annotated[int, BeforeValidator(_value)]
+Probability = Annotated[int, BeforeValidator(_probability)]
+OptionalProbability = Annotated[int | None, BeforeValidator(_optional_probability)]
+MainContactId = Annotated[int, BeforeValidator(_record_id("Choose a main contact"))]
+OrganizationId = Annotated[int | None, BeforeValidator(_optional_record_id("Choose an organization"))]
+ContactId = Annotated[int | None, BeforeValidator(_optional_record_id("Choose a contact or a deal"))]
+DealId = Annotated[int | None, BeforeValidator(_optional_record_id("Choose a contact or a deal"))]
+CloseDate = Annotated[date, BeforeValidator(_date("Choose a close date", optional=False))]
+OptionalCloseDate = Annotated[date | None, BeforeValidator(_date("Choose a close date", optional=True))]
+FollowUpDate = Annotated[date | None, BeforeValidator(_date("Choose a follow-up date", optional=True))]
+When = Annotated[datetime, BeforeValidator(_when)]
+Description = Annotated[str, BeforeValidator(_description)]
+Done = Annotated[bool, BeforeValidator(_done)]
+Index = Annotated[int, BeforeValidator(_index)]
+
+
+class In(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+
+# ---------- Requests ----------
+
+
+class OrganizationIn(In):
+    name: Name
+    website: Website = None
+    industry: ShortText = None
+    notes: Notes = None
+
+
+class OrganizationPatch(In):
+    name: Name = None  # type: ignore[assignment]
+    website: Website = None
+    industry: ShortText = None
+    notes: Notes = None
+
+
+class ContactIn(In):
+    name: Name
+    email: Email = None
+    phone: ShortText = None
+    job_title: ShortText = None
+    organization_id: OrganizationId = None
+    status: Status = "lead"
+
+
+class ContactPatch(In):
+    name: Name = None  # type: ignore[assignment]
+    email: Email = None
+    phone: ShortText = None
+    job_title: ShortText = None
+    organization_id: OrganizationId = None
+    status: Status = None  # type: ignore[assignment]
+
+
+class DealIn(In):
+    name: Name
+    main_contact_id: MainContactId
+    organization_id: OrganizationId = None
+    stage: Stage = "new"
+    value: Value
+    probability: OptionalProbability = None  # the stage's usual probability when left out
+    close_date: OptionalCloseDate = None  # 30 days ahead, or today for Won and Lost, when left out
+
+
+class DealPatch(In):
+    name: Name = None  # type: ignore[assignment]
+    main_contact_id: MainContactId = None  # type: ignore[assignment]
+    organization_id: OrganizationId = None
+    stage: Stage = None  # type: ignore[assignment]
+    value: Value = None  # type: ignore[assignment]
+    probability: Probability = None  # type: ignore[assignment]
+    close_date: CloseDate = None  # type: ignore[assignment]
+
+
+class MoveIn(In):
+    stage: Stage
+    index: Index  # the deal's place in its new column, counted from 0
+
+
+class ActivityIn(In):
+    type: ActivityType = "note"
+    contact_id: ContactId = None
+    deal_id: DealId = None
+    description: Description
+    occurred_at: When = None  # type: ignore[assignment]  # now, when left out
+    follow_up_date: FollowUpDate = None
+    follow_up_done: Done = False
+
+
+class ActivityPatch(In):
+    type: ActivityType = None  # type: ignore[assignment]
+    contact_id: ContactId = None
+    deal_id: DealId = None
+    description: Description = None  # type: ignore[assignment]
+    occurred_at: When = None  # type: ignore[assignment]
+    follow_up_date: FollowUpDate = None
+    follow_up_done: Done = None  # type: ignore[assignment]
+
+
+class ResetIn(In):
+    dataset: Literal["sample", "large"] = "sample"
+
+
+# ---------- Responses ----------
+
+
+class Ref(BaseModel):
+    id: int
+    name: str
+
+
+class OrganizationOut(BaseModel):
+    id: int
+    name: str
+    website: str | None
+    industry: str | None
+    notes: str | None
+    created_at: datetime
+    updated_at: datetime
+
+
+class OrganizationListItem(OrganizationOut):
+    contact_count: int
+    open_deal_count: int
+    open_value: int
+
+
+class ContactOut(BaseModel):
+    id: int
+    name: str
+    email: str | None
+    phone: str | None
+    job_title: str | None
+    organization_id: int | None
+    organization: Ref | None
+    status: str
+    created_at: datetime
+    updated_at: datetime
+
+
+class DealOut(BaseModel):
+    id: int
+    name: str
+    organization_id: int | None
+    organization: Ref | None
+    main_contact_id: int
+    main_contact: Ref
+    stage: str
+    value: int
+    probability: int
+    close_date: date
+    position: int
+    created_at: datetime
+    updated_at: datetime
+
+
+class OrganizationDetail(OrganizationOut):
+    contacts: list[ContactOut]
+    deals: list[DealOut]
+    open_value: int
+    expected_revenue: float
+    revenue_won: int
+
+
+class ContactDetail(ContactOut):
+    deals: list[DealOut]
+
+
+class ActivityOut(BaseModel):
+    id: int
+    type: str
+    contact_id: int | None
+    deal_id: int | None
+    description: str
+    occurred_at: datetime
+    follow_up_date: date | None
+    follow_up_done: bool
+    created_at: datetime
+    updated_at: datetime
+
+
+class TimelineActivity(BaseModel):
+    id: int
+    type: str
+    description: str
+    occurred_at: datetime
+    follow_up_date: date | None
+    follow_up_done: bool
+    contact_id: int | None
+    deal_id: int | None
+
+
+class TimelineEntry(BaseModel):
+    key: str
+    kind: Literal["activity", "stage_changed", "became_customer"]
+    id: int
+    occurred_at: datetime
+    deal: Ref | None
+    contact: Ref | None
+    activity: TimelineActivity | None
+    from_stage: str | None
+    to_stage: str | None
+    deal_name: str | None
+
+
+class TimelinePage(BaseModel):
+    entries: list[TimelineEntry]
+    has_more: bool
+
+
+class OrganizationImpact(BaseModel):
+    contacts: int
+    deals: int
+
+
+class ContactImpact(BaseModel):
+    activities: int
+    blocking_deals: list[Ref]
+
+
+class DealImpact(BaseModel):
+    activities: int
+
+
+class MoveOut(BaseModel):
+    deal: DealOut
+    from_stage: str
+    contact_became_customer: bool
+
+
+class FollowUp(BaseModel):
+    id: int
+    type: str
+    description: str
+    follow_up_date: date
+    deal: Ref | None
+    contact: Ref | None
+
+
+class FollowUps(BaseModel):
+    overdue: list[FollowUp]
+    due_soon: list[FollowUp]
+
+
+class MonthFigures(BaseModel):
+    month: str
+    revenue_won: int
+    won: int
+    lost: int
+
+
+class StageFigures(BaseModel):
+    stage: str
+    count: int
+    value: int
+    expected: float
+
+
+class Totals(BaseModel):
+    count: int
+    value: int
+    expected: float
+
+
+class FunnelStage(BaseModel):
+    stage: str
+    value: int
+
+
+class DashboardOut(BaseModel):
+    today: date
+    months: list[MonthFigures]
+    revenue_won: int
+    won_count: int
+    lost_count: int
+    open_by_stage: list[StageFigures]
+    open_totals: Totals
+    funnel: list[FunnelStage]
+    follow_ups: FollowUps
+    recent_activity: list[TimelineEntry]
