@@ -91,6 +91,36 @@ describe('ActivityForm', () => {
     })
   })
 
+  it('a new activity left at now is sent without a time, so the server times it to the second', async () => {
+    const spy = stubFetch()
+    const user = setup({ target: { deal_id: 7 } })
+    await user.type(screen.getByLabelText('Description'), 'Signed the contract')
+    await user.click(screen.getByRole('button', { name: 'Log activity' }))
+    await vi.waitFor(() => expect(spy).toHaveBeenCalled())
+    expect(sentBody(spy)).not.toHaveProperty('occurred_at')
+  })
+
+  it('an edit that leaves Happened alone keeps the time, seconds and all', async () => {
+    const spy = stubFetch()
+    const user = setup({ activity: { ...CALL, occurred_at: '2026-12-14T07:15:42.123456Z' } })
+    await user.type(screen.getByLabelText('Description'), ' and the price')
+    await user.click(screen.getByRole('button', { name: 'Save changes' }))
+    await vi.waitFor(() => expect(spy).toHaveBeenCalled())
+    const body = sentBody(spy)
+    expect(body.description).toBe('Talked through the renewal terms and the price')
+    expect(body).not.toHaveProperty('occurred_at')
+  })
+
+  it('an edit that changes Happened sends the new time', async () => {
+    const spy = stubFetch()
+    const user = setup({ activity: CALL })
+    await user.clear(time())
+    await user.type(time(), '10:45')
+    await user.click(screen.getByRole('button', { name: 'Save changes' }))
+    await vi.waitFor(() => expect(spy).toHaveBeenCalled())
+    expect(sentBody(spy).occurred_at).toBe(new Date(2026, 11, 14, 10, 45).toISOString())
+  })
+
   it('editing shows the activity, and clearing the follow-up date clears done', async () => {
     const spy = stubFetch()
     const user = setup({ activity: CALL })

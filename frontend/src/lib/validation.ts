@@ -165,13 +165,19 @@ export const activitySchema = z
   })
 export type ActivityValues = z.infer<typeof activitySchema>
 
-export function activityToInput(values: ActivityValues): ActivityInput {
-  const when = combineDateTime(values.date, values.time) as Date
-  return {
+/**
+ * What the API takes. Happened is sent only when the user changed it: the fields hold minutes, so
+ * sending them unchanged would cut the seconds off. Left out, a new activity is timed by the server
+ * at the moment it's saved, so it's newer than a stage change made a few seconds before, and an
+ * edited activity keeps its time.
+ */
+export function activityToInput(values: ActivityValues, { happenedChanged }: { happenedChanged: boolean }): ActivityInput {
+  const input: ActivityInput = {
     type: values.type as ActivityType,
     description: values.description.trim(),
-    occurred_at: when.toISOString(),
     follow_up_date: values.follow_up_date || null,
     follow_up_done: values.follow_up_date ? values.follow_up_done : false,
   }
+  if (happenedChanged) input.occurred_at = (combineDateTime(values.date, values.time) as Date).toISOString()
+  return input
 }

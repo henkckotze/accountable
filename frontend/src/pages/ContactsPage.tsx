@@ -11,6 +11,7 @@ import { HeaderSkeleton, TableSkeleton } from '@/components/layout/Skeletons'
 import { DataTable, type Column } from '@/components/table/DataTable'
 import { useTableUrlState, type Sort } from '@/components/table/useTableUrlState'
 import { Button } from '@/components/ui/button'
+import { telHref } from '@/lib/display'
 import { formatCount } from '@/lib/format'
 import { useContacts } from '@/lib/queries'
 import type { Contact, ContactStatus } from '@/lib/types'
@@ -35,8 +36,18 @@ const COLUMNS: Column<Contact>[] = [
     cell: (c) => (c.organization ? <Link to={`/organizations/${c.organization.id}`}>{c.organization.name}</Link> : null),
   },
   { id: 'job_title', header: 'Job title', value: (c) => c.job_title },
-  { id: 'email', header: 'Email', value: (c) => c.email },
-  { id: 'phone', header: 'Phone', value: (c) => c.phone, className: 'whitespace-nowrap' },
+  { id: 'email', header: 'Email', value: (c) => c.email, cell: (c) => c.email && <a href={`mailto:${c.email}`}>{c.email}</a> },
+  {
+    id: 'phone',
+    header: 'Phone',
+    value: (c) => c.phone,
+    cell: (c) => {
+      if (!c.phone) return null
+      const href = telHref(c.phone)
+      return href ? <a href={href}>{c.phone}</a> : c.phone
+    },
+    className: 'whitespace-nowrap',
+  },
   { id: 'status', header: 'Status', value: (c) => STATUS_ORDER[c.status], cell: (c) => <StatusBadge status={c.status} /> },
 ]
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { applyMove, buildColumns, columnIds, openTotals, sameCardFace, stableColumns, totalsOf } from './board'
+import { applyMove, buildColumns, columnIds, openTotals, replayMoves, sameCardFace, stableColumns, totalsOf } from './board'
 import type { Deal, Stage } from './types'
 
 const TODAY = '2026-12-15'
@@ -35,6 +35,35 @@ describe('buildColumns', () => {
     expect(columns.new.map((d) => d.id)).toEqual([1, 2, 3, 4])
     expect(columns.proposal.map((d) => d.id)).toEqual([5, 6])
     expect(columns.lost).toEqual([])
+  })
+
+  it('puts the older deal first when two share a place, as the server does', () => {
+    const columns = buildColumns([deal(9, 'qualified', 0), deal(7, 'qualified', 0), deal(8, 'qualified', 1)])
+    expect(columns.qualified.map((d) => d.id)).toEqual([7, 9, 8])
+  })
+})
+
+describe('replayMoves', () => {
+  it('makes the moves in order, as the server does', () => {
+    const moves = [
+      { dealId: 1, stage: 'proposal' as Stage, index: 0 },
+      { dealId: 2, stage: 'proposal' as Stage, index: 1 },
+    ]
+    const after = replayMoves(DEALS, moves, TODAY)
+    expect(order(after, 'proposal')).toEqual([
+      [1, 0],
+      [2, 1],
+      [5, 2],
+      [6, 3],
+    ])
+    expect(order(after, 'new')).toEqual([
+      [3, 0],
+      [4, 1],
+    ])
+  })
+
+  it('with no moves, gives the deals back as they were', () => {
+    expect(replayMoves(DEALS, [], TODAY)).toBe(DEALS)
   })
 })
 

@@ -1,10 +1,8 @@
-from fastapi.testclient import TestClient
-
-from backend.tests.conftest import Api
+from backend.tests.conftest import Api, local_client
 
 
 def test_changes_survive_closing_and_starting_the_app_again(engine, make_app):
-    with TestClient(make_app()) as client:
+    with local_client(make_app()) as client:
         api = Api(client)
         org = api.org("Harbourline Freight", website="harbourline.example")
         luis = api.contact("Luis Ortega", organization_id=org["id"])
@@ -14,7 +12,7 @@ def test_changes_survive_closing_and_starting_the_app_again(engine, make_app):
         api.patch(f"/contacts/{luis['id']}", {"job_title": "Depot manager"})
 
     # A new app on the same database file, as after a restart.
-    with TestClient(make_app()) as client:
+    with local_client(make_app()) as client:
         api = Api(client)
         assert [o["name"] for o in api.get("/organizations")] == ["Harbourline Freight"]
         assert api.get(f"/contacts/{luis['id']}")["job_title"] == "Depot manager"

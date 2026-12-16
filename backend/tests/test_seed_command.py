@@ -5,11 +5,10 @@ import subprocess
 from pathlib import Path
 
 import pytest
-from fastapi.testclient import TestClient
 
 from backend.main import create_app
 from backend.settings import Settings
-from backend.tests.conftest import TODAY
+from backend.tests.conftest import TODAY, local_client
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -31,14 +30,14 @@ def seed(db_path: Path, answer: str | None) -> subprocess.CompletedProcess:
 def changed_db(tmp_path):
     """A database with the sample data, then one organization added and one deal deleted."""
     path = tmp_path / "accountable.db"
-    with TestClient(create_app(Settings(db_path=path, today=TODAY))) as client:
+    with local_client(create_app(Settings(db_path=path, today=TODAY))) as client:
         client.post("/api/organizations", json={"name": "Added by me"})
         client.delete(f"/api/deals/{client.get('/api/deals').json()[0]['id']}")
     return path
 
 
 def _state(path: Path):
-    with TestClient(create_app(Settings(db_path=path, today=TODAY))) as client:
+    with local_client(create_app(Settings(db_path=path, today=TODAY))) as client:
         return len(client.get("/api/organizations").json()), len(client.get("/api/deals").json())
 
 

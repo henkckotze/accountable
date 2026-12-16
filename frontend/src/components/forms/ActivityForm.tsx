@@ -169,11 +169,13 @@ function ActivityFormDialog({ onOpenChange, activity, target }: Props) {
   const [formError, setFormError] = useState<string | null>(null)
   const create = useCreateActivity()
   const update = useUpdateActivity()
-  const form = useActivityForm(activity ? activityValues(activity) : newActivityValues())
+  const [initial] = useState(() => (activity ? activityValues(activity) : newActivityValues()))
+  const form = useActivityForm(initial)
 
   const submit = form.handleSubmit((values) => {
     setFormError(null)
-    const input = activityToInput(values)
+    const happenedChanged = values.date !== initial.date || values.time !== initial.time
+    const input = activityToInput(values, { happenedChanged })
     const done = {
       onSuccess: () => {
         toast(editing ? 'Activity updated' : 'Activity logged')

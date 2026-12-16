@@ -1,8 +1,8 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { useCallback } from 'react'
+import { useCallback, useRef } from 'react'
 import { toast } from 'sonner'
 import { api } from '@/lib/api'
-import { applyMove, type Move } from '@/lib/board'
+import { applyMove, replayMoves, type Move } from '@/lib/board'
 import { todayString } from '@/lib/dates'
 import { isClosed, isOpen } from '@/lib/deals'
 import { formatDate } from '@/lib/format'
@@ -26,19 +26,31 @@ export function moveMessage(result: MoveResult, today: string): { text: string; 
   return null
 }
 
+/** A move on the board, from its drop until its save has finished. */
+type Pending = { move: Move; failed: boolean }
+
 /**
  * Moving a card: the cached deals change at once, so the card and every figure move the moment it
- * lands; then the move is saved. If saving fails, the deals go back as they were and a message says
- * so. Once no other move is waiting, everything on screen reloads from the server.
+ * lands; then the move is saved. If saving fails, that card goes back and a message says so. Once no
+ * other move is waiting, everything on screen reloads from the server.
  */
 export function useMoveDeal(onEditDeal: (deal: Deal) => void) {
   const client = useQueryClient()
+  // The moves dropped since the board last matched the server, with the deals as they were before
+  // the first. A failed move is taken out by making the others again on those deals (replayMoves), so
+  // putting it back never undoes another card's move, nor brings back one that failed earlier.
+  const batch = useRef<{ before: Deal[]; moves: Pending[] } | null>(null)
   const mutation = useMutation({
     mutationKey: MOVE_KEY,
-    mutationFn: (move: Move & { previous?: Deal[] }) =>
+    mutationFn: ({ move }: { move: Move; pending: Pending }) =>
       api.post<MoveResult>(`/deals/${move.dealId}/move`, { stage: move.stage, index: move.index }),
-    onError: (_error, move) => {
-      if (move.previous) client.setQueryData(keys.list('deals'), move.previous)
+    onError: (_error, { pending }) => {
+      pending.failed = true
+      const current = batch.current
+      if (current) {
+        const kept = current.moves.filter((p) => !p.failed).map((p) => p.move)
+        client.setQueryData(keys.list('deals'), replayMoves(current.before, kept, todayString()))
+      }
       toast.error("Couldn't move the deal. Try again.")
     },
     onSuccess: (result) => {
@@ -51,7 +63,11 @@ export function useMoveDeal(onEditDeal: (deal: Deal) => void) {
       }
     },
     onSettled: () => {
-      if (client.isMutating({ mutationKey: MOVE_KEY }) <= 1) void client.invalidateQueries()
+      // The last move to finish: the reload brings the board back in line with the server.
+      if (client.isMutating({ mutationKey: MOVE_KEY }) <= 1) {
+        batch.current = null
+        void client.invalidateQueries()
+      }
     },
   })
 
@@ -59,10 +75,15 @@ export function useMoveDeal(onEditDeal: (deal: Deal) => void) {
   return useCallback(
     (move: Move) => {
       void client.cancelQueries({ queryKey: keys.list('deals'), exact: true })
-      const previous = client.getQueryData<Deal[]>(keys.list('deals'))
-      // In the same commit as the drop: the card stays where it landed and the figures change at once.
-      if (previous) notifyNow(() => client.setQueryData(keys.list('deals'), applyMove(previous, move, todayString())))
-      mutate({ ...move, previous })
+      const deals = client.getQueryData<Deal[]>(keys.list('deals'))
+      const pending: Pending = { move, failed: false }
+      if (deals) {
+        batch.current ??= { before: deals, moves: [] }
+        batch.current.moves.push(pending)
+        // In the same commit as the drop: the card stays where it landed and the figures change at once.
+        notifyNow(() => client.setQueryData(keys.list('deals'), applyMove(deals, move, todayString())))
+      }
+      mutate({ move, pending })
     },
     [client, mutate],
   )

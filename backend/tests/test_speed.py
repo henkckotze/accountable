@@ -3,11 +3,10 @@
 import time
 
 import pytest
-from fastapi.testclient import TestClient
 
 from backend.main import create_app
 from backend.settings import Settings
-from backend.tests.conftest import TODAY
+from backend.tests.conftest import TODAY, local_client
 
 LIMIT_MS = 200
 
@@ -15,7 +14,7 @@ LIMIT_MS = 200
 @pytest.fixture(scope="module")
 def client(tmp_path_factory):
     settings = Settings(db_path=tmp_path_factory.mktemp("speed") / "speed.db", test_mode=True, today=TODAY)
-    with TestClient(create_app(settings)) as test_client:
+    with local_client(create_app(settings)) as test_client:
         assert test_client.post("/api/test/reset", json={"dataset": "large"}).status_code == 200
         yield test_client
 

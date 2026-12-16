@@ -52,6 +52,38 @@
   - What still differs is data, where the spec decides: the sales funnel counts only deals created in the last 12 months (spec concern 8), and the mockup counted every deal. Recent activity shows the generated sample activities, not the mockup's. Server room rebuild belongs to Quillsoft, because the sample data has 24 organizations and has no Nimbus Ledger.
   - The other screens keep their layout with slightly taller small-text lines. One knock-on effect: on Luis Ortega's page, the wider Edit and Delete buttons leave 8 px less for the details line, so the phone number wraps to a second line.
 
+## Review of the branch against `docs/REVIEW.md` (16 Dec 2026)
+
+The branch was reviewed against main in three passes: bugs, security, and match with `docs/spec.md` and `docs/plan.md`. These issues were found. Status: all fixed (see "Fixes" below).
+
+**Important (must be fixed before merging):**
+
+1. **An activity logged right after a stage change can show below it.** Log activity saved Happened to the minute, with the seconds set to 0, while stage changes are saved to the microsecond. A note logged at 08:42:30 just after a move to Won at 08:42:02 was saved as 08:42:00, so the deal's timeline (newest first, spec 3) showed the move above the note. Editing an activity also cut the seconds off its time on every save, even when Happened wasn't touched.
+2. **The Industry field doesn't suggest the industries already in use** (spec 2, Organization). It was a plain text box.
+3. **Phone numbers aren't `tel:` links** (spec 2, Contact). The contact page and the Contacts table showed them as plain text. The Contacts table also showed email addresses as plain text, not `mailto:` links.
+
+**Security:**
+
+4. **The backend answered requests addressed to any host name.** The API on 127.0.0.1 didn't check the Host header, so a web page using DNS rebinding could read and change the data. A request with `Host: attacker.example` got a 200 with all 90 contacts.
+
+**Small points:**
+
+5. **Two board moves saving at once.** If one move failed while another was still saving, putting the failed card back also undid the other card's move for a moment, and a later failure could bring back a move that had already failed, until the board reloaded.
+6. **`docs/plan.md` was out of date.** It still said `npm test` joins its parts with `&&` and that AGENTS.md stays as it is. The test command change (above) changed both.
+7. **The board and the server broke ties in board order differently.** Cards with the same position were ordered newest first on the board and oldest first on the server. No tie can happen today, because every change renumbers the column, but the two should agree.
+
+**Fixes:**
+
+1. Log activity and the edit form send Happened only when the user changed it (`activityToInput` in `frontend/src/lib/validation.ts`). Left out, the server times a new activity at the moment it's saved, to the microsecond, and an edit keeps the activity's time. A new end-to-end test moves a deal to Won, logs a note at once, edits it, and checks the note stays above the move. That test fails on the old code (the move showed on top) and passes now. Unit tests check what the form sends, and a backend test checks the order.
+2. The Industry field suggests the industries already in use (a `datalist` from the organizations list, each industry once, A to Z, with spellings that differ only in case counted as one). Its `autocomplete="off"` was taken off, since some browsers turn off a list's suggestions with it. A unit test checks the suggestions are attached to the field. Playwright can't open Chrome's own suggestion list, so check it by hand in the walkthrough: type "Lo" in Industry and see "Logistics" offered.
+3. Phone numbers are `tel:` links on the contact's page and in the Contacts table, keeping only what a phone dials (`telHref` in `frontend/src/lib/display.ts`). Text with no digits stays plain. Emails in the Contacts table are `mailto:` links. Clicking either in the table leaves the row alone. Covered by unit and end-to-end tests.
+4. The backend refuses requests addressed to any host but `127.0.0.1` and `localhost` (Starlette's `TrustedHostMiddleware` in `backend/main.py`), with a 400. The frontend's proxy passes on `localhost:5173` or `127.0.0.1:5173`, which are allowed. The backend tests now address their requests to localhost (`local_client` in `backend/tests/conftest.py`), and a test checks that `attacker.example` is refused.
+5. The board keeps the moves still saving, with the deals as they were before the first (`frontend/src/components/pipeline/useMoveDeal.ts`). When one fails, the board is made again from those deals with only the moves that haven't failed (`replayMoves` in `frontend/src/lib/board.ts`), which is what the server holds. Two of the three new tests for this fail on the old code and pass now.
+6. `docs/plan.md` now describes the test command, the AGENTS.md Testing section, `httpx2`, the host check and the new tests.
+7. The board orders cards with the same position oldest first, as the server does.
+
+`npm test` passes in full after the fixes: 159 backend tests, 116 frontend unit tests, 23 launcher tests and 48 end-to-end tests, including the speed tests.
+
 ## Using the app
 
 - **Start:** `npm run dev` in the repo folder. It installs anything missing, starts the backend (port 8000) and the frontend (port 5173), and opens the dashboard in the browser. Ctrl+C stops both. To use other ports, set `ACCOUNTABLE_API_PORT` and `ACCOUNTABLE_WEB_PORT`.
@@ -74,7 +106,7 @@ The app has been run and tested on Linux under WSL only. Mac and Windows are unt
 Passing tests don't replace this. Start the app with `npm run dev` in Chrome, with the console open (F12), and use it as a salesperson would:
 
 1. Check the dashboard.
-2. Add, search, sort, edit and delete an organization, a contact and a deal. Filter the contacts by status.
+2. Add, search, sort, edit and delete an organization, a contact and a deal. Filter the contacts by status. In the organization form, type "Lo" in Industry and check that "Logistics" is offered.
 3. Open each kind of record.
 4. Drag cards between columns and within a column, including to Won and Lost.
 5. Log a note, a call and an email with follow-ups, and mark one done.

@@ -1,11 +1,11 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
-import { useCreateOrganization, useUpdateOrganization } from '@/lib/queries'
-import type { Organization, OrganizationDetail } from '@/lib/types'
+import { useCreateOrganization, useOrganizations, useUpdateOrganization } from '@/lib/queries'
+import type { Organization, OrganizationDetail, OrganizationListItem } from '@/lib/types'
 import {
   emptyOrganization,
   organizationSchema,
@@ -25,6 +25,25 @@ type Props = {
 }
 
 const FIELDS = ['name', 'website', 'industry', 'notes'] as const
+const INDUSTRIES_ID = 'org-industries'
+
+/**
+ * The industries already in use, A to Z, each once (spec 2), so the field can suggest them and they
+ * stay consistent. Spellings that differ only in case count as one, the most used spelling winning.
+ */
+export function industriesInUse(organizations: Pick<OrganizationListItem, 'industry'>[]): string[] {
+  const spellings = new Map<string, Map<string, number>>()
+  for (const { industry } of organizations) {
+    const text = industry?.trim()
+    if (!text) continue
+    const key = text.toLowerCase()
+    const counts = spellings.get(key) ?? new Map<string, number>()
+    counts.set(text, (counts.get(text) ?? 0) + 1)
+    spellings.set(key, counts)
+  }
+  const chosen = [...spellings.values()].map((counts) => [...counts].sort((a, b) => b[1] - a[1])[0][0])
+  return chosen.sort((a, b) => a.localeCompare(b, 'en', { sensitivity: 'base' }))
+}
 
 export function OrganizationForm(props: Props) {
   return props.open ? <OrganizationFormDialog {...props} /> : null
@@ -35,6 +54,8 @@ function OrganizationFormDialog({ onOpenChange, organization, onSaved }: Props) 
   const [formError, setFormError] = useState<string | null>(null)
   const create = useCreateOrganization()
   const update = useUpdateOrganization()
+  const organizations = useOrganizations()
+  const industries = useMemo(() => industriesInUse(organizations.data ?? []), [organizations.data])
   const { register, handleSubmit, setError, formState } = useForm<OrganizationValues>({
     resolver: zodResolver(organizationSchema),
     defaultValues: organization
@@ -81,7 +102,18 @@ function OrganizationFormDialog({ onOpenChange, organization, onSaved }: Props) 
         <Input id="org-website" placeholder="example.com" autoComplete="off" {...register('website')} {...errorProps('org-website', errors.website?.message)} />
       </Field>
       <Field label="Industry" htmlFor="org-industry" error={errors.industry?.message}>
-        <Input id="org-industry" autoComplete="off" {...register('industry')} {...errorProps('org-industry', errors.industry?.message)} />
+        {/* No autoComplete="off" here: some browsers turn off the list's suggestions with it. */}
+        <Input
+          id="org-industry"
+          list={INDUSTRIES_ID}
+          {...register('industry')}
+          {...errorProps('org-industry', errors.industry?.message)}
+        />
+        <datalist id={INDUSTRIES_ID}>
+          {industries.map((industry) => (
+            <option key={industry} value={industry} />
+          ))}
+        </datalist>
       </Field>
       <Field label="Notes" htmlFor="org-notes" error={errors.notes?.message}>
         <Textarea id="org-notes" rows={4} {...register('notes')} {...errorProps('org-notes', errors.notes?.message)} />

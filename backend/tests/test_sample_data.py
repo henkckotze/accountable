@@ -4,7 +4,6 @@ from collections import Counter
 from datetime import timedelta
 
 import pytest
-from fastapi.testclient import TestClient
 from sqlalchemy import select
 
 from backend import clock, db
@@ -13,7 +12,7 @@ from backend.rules.dashboard import last_12_months
 from backend.rules.followups import follow_up_state, is_late
 from backend.sample_data import reset
 from backend.tables import activities, contacts, deals, events, organizations
-from backend.tests.conftest import TODAY
+from backend.tests.conftest import TODAY, local_client
 
 
 @pytest.fixture
@@ -152,9 +151,9 @@ def test_a_new_database_starts_with_the_sample_data_and_an_existing_one_keeps_it
     from backend.settings import Settings
 
     settings = Settings(db_path=tmp_path / "fresh.db", today=TODAY)
-    with TestClient(create_app(settings)) as client:
+    with local_client(create_app(settings)) as client:
         assert len(client.get("/api/deals").json()) == 75
         org_id = client.get("/api/organizations").json()[0]["id"]
         client.delete(f"/api/organizations/{org_id}")
-    with TestClient(create_app(settings)) as client:
+    with local_client(create_app(settings)) as client:
         assert len(client.get("/api/organizations").json()) == 23

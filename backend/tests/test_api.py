@@ -2,9 +2,7 @@
 
 from datetime import date, timedelta
 
-from fastapi.testclient import TestClient
-
-from backend.tests.conftest import TODAY
+from backend.tests.conftest import TODAY, local_client
 
 
 def test_health(api):
@@ -179,10 +177,34 @@ def test_missing_records_answer_404(api):
 
 
 def test_the_test_route_exists_only_in_test_mode(engine, make_app):
-    with TestClient(make_app(test_mode=True)) as client:
+    with local_client(make_app(test_mode=True)) as client:
         assert client.post("/api/test/reset", json={"dataset": "sample"}).status_code == 200
-    with TestClient(make_app(test_mode=False)) as client:
+    with local_client(make_app(test_mode=False)) as client:
         assert client.post("/api/test/reset", json={"dataset": "sample"}).status_code in (404, 405)
+
+
+def test_requests_addressed_to_another_host_are_refused(client):
+    # A web page using DNS rebinding reaches the app under its own domain: it gets nothing.
+    assert client.get("/api/contacts", headers={"Host": "attacker.example:8000"}).status_code == 400
+    assert client.post("/api/contacts", json={"name": "Mallory"}, headers={"Host": "attacker.example"}).status_code == 400
+    # The browser's own addresses, directly and through the frontend's proxy, are answered.
+    for host in ("127.0.0.1:8000", "localhost:8000", "localhost:5173", "127.0.0.1:5180"):
+        assert client.get("/api/health", headers={"Host": host}).status_code == 200, host
+    assert client.get("/api/contacts").json() == []
+
+
+def test_an_activity_sent_without_a_time_is_newer_than_a_stage_change_just_before_it(api):
+    # Log activity leaves the time out when it wasn't changed, so the server times it to the second.
+    sarah = api.contact()
+    deal = api.deal(sarah["id"], stage="negotiation")
+    api.post(f"/deals/{deal['id']}/move", {"stage": "won", "index": 0}, status=200)
+    note = api.activity(deal_id=deal["id"], description="Signed the contract")
+    entries = api.get(f"/deals/{deal['id']}/timeline")["entries"]
+    assert [e["key"] for e in entries[:2]] == [f"activity-{note['id']}", entries[1]["key"]]
+    assert entries[1]["kind"] == "stage_changed" and entries[1]["to_stage"] == "won"
+    # An edit that leaves the time out keeps it, to the microsecond.
+    edited = api.patch(f"/activities/{note['id']}", {"description": "Signed the contract for 85 units"})
+    assert edited["occurred_at"] == note["occurred_at"]
 
 
 def test_a_date_far_ahead_is_still_a_date(api):

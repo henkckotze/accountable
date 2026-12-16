@@ -1,4 +1,4 @@
-import { apiGet, columnTexts, expect, expectSorted, expectTimeline, pick, rangeLine, test } from './fixtures'
+import { apiGet, columnTexts, expect, expectSorted, expectTimeline, nextFrames, pick, rangeLine, test } from './fixtures'
 
 type Contact = { id: number; name: string; email: string | null; status: string; organization: { id: number; name: string } | null }
 
@@ -96,6 +96,7 @@ test("a contact's page shows their organization as a link, their deals and their
   await expect(page.getByRole('heading', { level: 1, name: 'Sarah Chen' })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Brightline Logistics' })).toHaveAttribute('href', `/organizations/${sarah.organization!.id}`)
   await expect(page.getByRole('link', { name: sarah.email! })).toHaveAttribute('href', `mailto:${sarah.email}`)
+  await expect(page.getByRole('link', { name: '(404) 555-0114' })).toHaveAttribute('href', 'tel:4045550114')
   const deals = page.getByRole('region', { name: /Deals/ })
   expect(detail.deals.length).toBeGreaterThan(0)
   for (const deal of detail.deals) await expect(deals.getByRole('link', { name: deal.name })).toBeVisible()
@@ -105,4 +106,25 @@ test("a contact's page shows their organization as a link, their deals and their
   const dialog = page.getByRole('dialog', { name: 'New deal' })
   await expect(dialog.getByRole('combobox', { name: 'Main contact' })).toHaveText('Sarah Chen')
   await expect(dialog.getByRole('combobox', { name: 'Organization' })).toHaveText('Brightline Logistics')
+})
+
+test('in the Contacts table, emails and phone numbers are links, and clicking one doesn\'t open the record', async ({ page }) => {
+  await page.goto('/contacts?q=sarah.chen')
+  const row = page.locator('main table tbody tr').filter({ hasText: 'Sarah Chen' })
+  await expect(row.getByRole('link', { name: 'sarah.chen@brightlinelogistics.example' })).toHaveAttribute(
+    'href',
+    'mailto:sarah.chen@brightlinelogistics.example',
+  )
+  const phone = row.getByRole('link', { name: '(404) 555-0114' })
+  await expect(phone).toHaveAttribute('href', 'tel:4045550114')
+  // The row opens the record when clicked, but a link inside it is left to do its own job. The
+  // browser's own handling of tel: is stopped first, since there's no phone app to hand it to.
+  await page.evaluate(() =>
+    document.addEventListener('click', (event) => {
+      if ((event.target as Element).closest('a[href^="tel:"]')) event.preventDefault()
+    }, true),
+  )
+  await phone.click()
+  await nextFrames(page)
+  await expect(page).toHaveURL(/\/contacts\?q=sarah\.chen$/)
 })

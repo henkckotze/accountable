@@ -11,6 +11,14 @@ from backend.migrate import migrate
 TODAY = date(2026, 12, 15)
 
 
+def local_client(app):
+    """A test client whose requests are addressed to localhost, as the browser's are. The app refuses
+    any other host name, including the test client's usual "testserver"."""
+    from fastapi.testclient import TestClient
+
+    return TestClient(app, base_url="http://localhost")
+
+
 @pytest.fixture(autouse=True)
 def pinned_clock():
     clock.set_today(TODAY)
@@ -48,9 +56,7 @@ def make_app(tmp_path):
 
 @pytest.fixture
 def client(engine, make_app):
-    from fastapi.testclient import TestClient
-
-    with TestClient(make_app()) as test_client:
+    with local_client(make_app()) as test_client:
         yield test_client
 
 

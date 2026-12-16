@@ -13,8 +13,26 @@ import { Panel, RecordHeader, RecordLayout } from '@/components/record/parts'
 import { RecordTimeline } from '@/components/timeline/RecordTimeline'
 import { Button } from '@/components/ui/button'
 import { NotFoundError } from '@/lib/api'
-import { parseId } from '@/lib/display'
+import { parseId, telHref } from '@/lib/display'
 import { useContact } from '@/lib/queries'
+
+/** The phone number as a tel: link (spec 2), or as plain text when it has nothing to dial. */
+function PhoneLink({ phone }: { phone: string }) {
+  const href = telHref(phone)
+  const content = (
+    <>
+      <Phone className="size-3.5" aria-hidden />
+      {phone}
+    </>
+  )
+  return href ? (
+    <a href={href} className="inline-flex items-center gap-1.5">
+      {content}
+    </a>
+  ) : (
+    <span className="inline-flex items-center gap-1.5">{content}</span>
+  )
+}
 
 export function ContactPage() {
   const id = parseId(useParams().id)
@@ -53,12 +71,7 @@ export function ContactPage() {
                       {person.email}
                     </a>
                   )}
-                  {person.phone && (
-                    <span className="inline-flex items-center gap-1.5">
-                      <Phone className="size-3.5" aria-hidden />
-                      {person.phone}
-                    </span>
-                  )}
+                  {person.phone && <PhoneLink phone={person.phone} />}
                 </>
               }
               actions={

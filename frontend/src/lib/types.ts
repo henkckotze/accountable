@@ -167,7 +167,8 @@ export interface DealInput {
 export interface ActivityInput {
   type: ActivityType
   description: string
-  occurred_at: string
+  /** Left out: now for a new activity, unchanged for an edit. */
+  occurred_at?: string
   follow_up_date: string | null
   follow_up_done?: boolean
   contact_id?: number | null

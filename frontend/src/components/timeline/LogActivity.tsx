@@ -29,7 +29,7 @@ export function LogActivity({ target }: { target: { contact_id: number } | { dea
   const save = form.handleSubmit((values) => {
     setFormError(null)
     create.mutate(
-      { ...activityToInput(values), ...target },
+      { ...activityToInput(values, { happenedChanged }), ...target },
       {
         onSuccess: () => {
           toast('Activity logged')

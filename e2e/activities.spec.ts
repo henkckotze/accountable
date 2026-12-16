@@ -145,6 +145,33 @@ test('a stage change on the board shows on the deal, its contact and its organiz
   await expect(entries(page).first()).toContainText('on Fleet tablets, 85 units')
 })
 
+test('a note logged just after a stage change shows above it, and stays there after an edit', async ({ page, request }) => {
+  const deal = await dealNamed(request, 'Fleet tablets, 85 units')
+  await apiSend(request, 'POST', `/deals/${deal.id}/move`, { stage: 'won', index: 0 })
+  await page.goto(`/deals/${deal.id}`)
+  await expect(entries(page).first()).toContainText('Moved from Proposal to Won')
+
+  // Within the same minute as the move: Happened shows minutes only, but the note is still the newer.
+  const form = logForm(page)
+  await form.getByLabel('Description').fill('Signed the contract')
+  await form.getByRole('button', { name: 'Log activity' }).click()
+  await expect(page.getByText('Activity logged')).toBeVisible()
+  await expect(entries(page).nth(0)).toContainText('Signed the contract')
+  await expect(entries(page).nth(1)).toContainText('Moved from Proposal to Won')
+
+  // Editing it without touching Happened keeps its time, so it keeps its place.
+  const note = entries(page).filter({ hasText: 'Signed the contract' })
+  await note.hover()
+  await note.getByRole('button', { name: 'Edit this note' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Edit activity' })
+  await dialog.getByLabel('Description').fill('Signed the contract for all 85 units')
+  await dialog.getByRole('button', { name: 'Save changes' }).click()
+  await expect(page.getByText('Activity updated')).toBeVisible()
+  await page.reload()
+  await expect(entries(page).nth(0)).toContainText('Signed the contract for all 85 units')
+  await expect(entries(page).nth(1)).toContainText('Moved from Proposal to Won')
+})
+
 test('"Show more" loads the older entries, 50 at a time', async ({ page, request }) => {
   const sam = await contactNamed(request, 'Sam Whitaker')
   const start = Date.parse('2026-11-01T09:00:00Z')

@@ -13,11 +13,14 @@ function emptyColumns<T>(make: () => T): Record<Stage, T> {
   return Object.fromEntries(STAGES.map((stage) => [stage, make()])) as Record<Stage, T>
 }
 
-/** Each column's deals, in board order (position, then newest first for ties). */
+/**
+ * Each column's deals, in board order: by position, then oldest first for ties, the same order as the
+ * server's (backend/rules/positions.py), so a move's index means the same place on both sides.
+ */
 export function buildColumns(deals: Deal[]): Columns {
   const columns = emptyColumns<Deal[]>(() => [])
   for (const deal of deals) columns[deal.stage].push(deal)
-  for (const stage of STAGES) columns[stage].sort((a, b) => a.position - b.position || b.id - a.id)
+  for (const stage of STAGES) columns[stage].sort((a, b) => a.position - b.position || a.id - b.id)
   return columns
 }
 
@@ -71,6 +74,15 @@ export function applyMove(deals: Deal[], move: Move, today: string): Deal[] {
   if (changed) renumber(from)
   renumber(to)
   return deals.map((deal) => updated.get(deal.id) ?? deal)
+}
+
+/**
+ * The deals after the given moves, made in order. When one of several moves still saving fails, the
+ * board is made again from the deals before the first of them with only the others, which is what the
+ * server does: it never made the failed move, and made each other one on the deals it had.
+ */
+export function replayMoves(deals: Deal[], moves: Move[], today: string): Deal[] {
+  return moves.reduce((current, move) => applyMove(current, move, today), deals)
 }
 
 /** Where a card is in the columns: its stage and index, or null. */
