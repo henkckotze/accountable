@@ -115,3 +115,7 @@ Passing tests don't replace this. Start the app with `npm run dev` in Chrome, wi
 8. Run `npm run seed` and answer "no", then "yes".
 
 Check each screen by eye against the mockup (`docs/mockups/2-midnight-dashboard.png` and `2-midnight-pipeline.png`) and the brand. The console should show no errors.
+
+## Ideas for later
+
+- Headings in the pipeline should be different colours.
