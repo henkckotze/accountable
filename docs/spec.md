@@ -517,6 +517,13 @@ All addresses start with `/api`, and all bodies are JSON. Field names are `snake
 - **`npm run check`** runs every check, in this order: Prettier and ESLint for the frontend, with the recommended JavaScript, TypeScript, React Hooks and accessibility rules; ruff format and ruff check for the backend; tsc for the frontend's types and ty for the backend's; gitleaks across the git history and the repo folder, which allows the git-ignored `.env`; then `npm test`. ESLint and ruff allow a cyclomatic complexity of at most 15 per function. Like `npm test`, it runs every check even after one fails, ends with a summary that names the checks that failed, and fails if any check fails. `npm run check:quick` runs the same checks without the end-to-end tests.
 - **`npm run format`** fixes the formatting: Prettier for the frontend, and ruff's import order and formatter for the backend.
 
+### Hooks
+
+- **Before each commit**, a git hook formats the staged files (Prettier for the frontend, ruff's import order and formatter for the backend) and stages the result. Then it lints them (ESLint, ruff check), checks the types (tsc, ty) and runs gitleaks on the staged changes. If any of these fails, the commit doesn't happen. Only what's staged is formatted and committed: changes that aren't staged stay as they were. The tests are left to `npm run check`, so that committing stays quick. lefthook runs the hook (`lefthook.yml`), and `npm install` sets it up.
+- **Claude Code** has two hooks, in `.claude/settings.json`:
+  - When Claude finishes a turn, `npm run check:quick` runs. If it fails, the hook stops Claude from finishing and sends it the output of the checks that failed, to fix. It does this once a turn: the next time Claude finishes, it lets it, so it can't loop. It skips the check when nothing has changed since the check last passed. The whole output is in `logs/stop-check.log`.
+  - Before Claude edits or writes a file or runs a shell command, the hook refuses any change to a `.env` file, in any folder. It refuses a shell command that names a `.env` file even if the command only reads it, because a command's text can't show whether it changes the file.
+
 ## 8. Sample data
 
 The sample data belongs to a generic small B2B business that sells services and equipment to other businesses. All of it is made up. The company and people names aren't real, and the websites and email addresses use the reserved `.example` domain, such as `harbourline.example`. Dates are set relative to the day the data is loaded. Everything else comes out the same every time.

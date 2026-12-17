@@ -95,22 +95,23 @@ The branch was reviewed against main in three passes: bugs, security, and match 
   - Coverage: the frontend unit tests went from 37% to 99% of statements, with new tests for the pages, the board, the dashboard, the timeline, the API and the UI parts. The backend is at 91% and the launcher at 95%.
   - Also fixed: panel headings with a count are read as "Contacts 4", not "Contacts4", and the table's pagination handler, which never ran, is gone.
   - Still unused and left in place: `findCard` in `frontend/src/lib/board.ts`, and the `toggle` and `toggle-group` UI parts.
+- **Hooks: done.** A lefthook pre-commit hook formats the staged files and stages the result, then runs ESLint, ruff check, tsc, ty and gitleaks on the staged changes, without the tests. It takes a second or two. Claude Code has a Stop hook that runs `npm run check:quick` when Claude finishes a turn and blocks it once to send back what failed, and a PreToolUse hook that refuses any change to a `.env` file. Tested by commits with each kind of problem, headless Claude Code sessions, and the launcher tests.
 
 ## Using the app
 
 - **Start:** `npm run dev` in the repo folder. It installs anything missing, starts the backend (port 8000) and the frontend (port 5173), and opens the dashboard in the browser. Ctrl+C stops both. To use other ports, set `ACCOUNTABLE_API_PORT` and `ACCOUNTABLE_WEB_PORT`.
 - **Your data** is kept in `data/accountable.db`. A new database starts with the sample data.
 - **Reset to the sample data:** `npm run seed`. It says what will be deleted and only resets after you type `yes`.
-- **Check:** `npm run check` runs the formatting, lint, type and secret checks, then `npm test`. `npm run check:quick` does the same without the end-to-end tests. `npm run format` fixes the formatting.
+- **Check:** `npm run check` runs the formatting, lint, type and secret checks, then `npm test`. `npm run check:quick` does the same without the end-to-end tests. `npm run format` fixes the formatting. Each commit runs a quicker part first: the staged files are formatted, then linted and type-checked, and checked for secrets.
 - **Test:** `npm test` runs everything: the backend tests, the frontend unit tests, the launcher tests and the end-to-end tests (including the speed tests) in Google Chrome. The end-to-end tests start their own copy of the app on ports 8100 and 5180 with their own database, so they never touch your data. Every part runs even if an earlier one fails, and a summary at the end names any part that failed. One part at a time: `npm run test:backend`, `npm run test:frontend`, `npm run test:launcher`, `npm run test:e2e` (or `npm run test:unit` for the frontend and launcher tests together).
 
 ## One-time install
 
 Do this once on each computer. The first `npm run dev` then downloads the app's packages and Python 3.12, which needs an internet connection. After that, the app works offline.
 
-- **Mac:** install Node.js 24 or later (the LTS version) from nodejs.org. Install uv by opening Terminal and running `curl -LsSf https://astral.sh/uv/install.sh | sh`, then open a new Terminal window. Install Google Chrome if it isn't there. To run `npm run check`, install gitleaks with `brew install gitleaks`.
-- **Linux:** install Node.js 24 or later from nodejs.org or your package manager. Install uv with `curl -LsSf https://astral.sh/uv/install.sh | sh`, then open a new terminal. Install Google Chrome to run the end-to-end tests. To run `npm run check`, install gitleaks from your package manager (for example `sudo apt install gitleaks`) or from its GitHub releases.
-- **Windows:** install Node.js 24 or later (the LTS version) from nodejs.org. Install uv by opening PowerShell and running `powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"`, then open a new PowerShell window. Install Google Chrome if it isn't there. To run `npm run check`, install gitleaks with `winget install gitleaks`.
+- **Mac:** install Node.js 24 or later (the LTS version) from nodejs.org. Install uv by opening Terminal and running `curl -LsSf https://astral.sh/uv/install.sh | sh`, then open a new Terminal window. Install Google Chrome if it isn't there. To commit and to run `npm run check`, install gitleaks with `brew install gitleaks`.
+- **Linux:** install Node.js 24 or later from nodejs.org or your package manager. Install uv with `curl -LsSf https://astral.sh/uv/install.sh | sh`, then open a new terminal. Install Google Chrome to run the end-to-end tests. To commit and to run `npm run check`, install gitleaks from your package manager (for example `sudo apt install gitleaks`) or from its GitHub releases.
+- **Windows:** install Node.js 24 or later (the LTS version) from nodejs.org. Install uv by opening PowerShell and running `powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"`, then open a new PowerShell window. Install Google Chrome if it isn't there. To commit and to run `npm run check`, install gitleaks with `winget install gitleaks`.
 
 The app has been run and tested on Linux under WSL only. Mac and Windows are untested so far.
 

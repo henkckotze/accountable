@@ -1,0 +1,37 @@
+# Git hooks, run by lefthook, which `npm install` sets up.
+# Before each commit: format the staged files and stage the result, then lint them, check the types and look
+# for secrets in the staged changes. The tests are left to `npm run check`, so that committing stays quick.
+glob_matcher: doublestar
+
+pre-commit:
+  jobs:
+    - name: format
+      group:
+        parallel: true
+        jobs:
+          - name: frontend formatting (Prettier)
+            glob: 'frontend/**'
+            run: npx prettier --write --ignore-unknown {staged_files}
+            stage_fixed: true
+          - name: backend formatting (ruff format)
+            glob: 'backend/**/*.py'
+            run: uv run ruff check --select I --fix {staged_files} && uv run ruff format {staged_files}
+            stage_fixed: true
+
+    - name: lint, types and secrets
+      group:
+        parallel: true
+        jobs:
+          - name: frontend lint (ESLint)
+            glob: 'frontend/**/*.{ts,tsx}'
+            run: npx eslint {staged_files}
+          - name: backend lint (ruff check)
+            glob: 'backend/**/*.py'
+            run: uv run ruff check {staged_files}
+          - name: frontend types (tsc)
+            run: npm run typecheck -w frontend
+          - name: backend types (ty)
+            run: uv run ty check backend
+          # .gitleaks.toml allows the git-ignored .env, where secrets belong.
+          - name: secrets in the staged changes (gitleaks)
+            run: gitleaks protect --staged --redact --no-banner -v
