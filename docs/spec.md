@@ -580,7 +580,7 @@ Claude Code has two subagents for this project, in `.claude/agents/`. Both run o
 
 ### CI
 
-GitHub Actions runs one job, `check` (`.github/workflows/ci.yml`), on each push to any branch. It installs gitleaks and scans the git history and the repo folder first, so that a leaked secret fails the run straight away. Then it installs Node 24 and the latest uv, and runs `npm ci` and `npm run check`, with the end-to-end tests in the Google Chrome that GitHub's Ubuntu runner already has. It fails if `uv.lock` is out of date, as `npm ci` does for `package-lock.json`. When the run fails, it uploads the Playwright HTML report, which the end-to-end tests write only on CI. It uses no secrets.
+GitHub Actions runs one job, `check` (`.github/workflows/ci.yml`), on each push to any branch. It installs gitleaks and scans the git history and the repo folder first, so that a leaked secret fails the run straight away. Then it installs Node 24 and the latest uv, and runs `npm ci` and `npm run check:quick`. It leaves out the end-to-end tests, which run only in `npm run check` on the developer's computer. It fails if `uv.lock` is out of date, as `npm ci` does for `package-lock.json`. It uses no secrets.
 
 ## 8. Sample data
 

@@ -20,7 +20,7 @@ Update `docs/STATUS.md` when you finish a piece of work
 
 Fix what a check finds without weakening any rule: no disable or ignore comments, no lowered thresholds, no files left out, no `git commit --no-verify`. If a rule doesn't suit this project, ask the user first.
 
-Hooks run some of this for you. Before each commit, a git hook formats the staged files and runs the lint, type and secret checks. In Claude Code, `npm run check:quick` runs when you finish a turn, and if it fails you're sent the failure to fix, once a turn. Any change to a `.env` file is refused: only the user changes it. On GitHub, CI runs `npm run check` on every push.
+Hooks run some of this for you. Before each commit, a git hook formats the staged files and runs the lint, type and secret checks. In Claude Code, `npm run check:quick` runs when you finish a turn, and if it fails you're sent the failure to fix, once a turn. Any change to a `.env` file is refused: only the user changes it. On GitHub, CI runs `npm run check:quick` on every push, so the end-to-end tests run only in `npm run check` on your machine.
 
 ## Testing
 

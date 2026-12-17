@@ -27,7 +27,7 @@ export default defineConfig({
   retries: 0,
   timeout: 60_000,
   expect: { timeout: 10_000 },
-  // On CI, also an HTML report, which the workflow uploads when the run fails.
+  // With CI set, also an HTML report. The GitHub workflow doesn't run these tests, so nothing uploads it.
   reporter: process.env.CI
     ? [['list'], ['html', { open: 'never', outputFolder: path.join(root, 'playwright-report') }]]
     : [['list']],

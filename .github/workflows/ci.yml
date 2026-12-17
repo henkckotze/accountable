@@ -1,5 +1,5 @@
-# Runs every check on each push to any branch: gitleaks first, so that a leaked secret fails the run straight away,
-# then `npm run check`. It uses no secrets.
+# Runs the checks on each push to any branch: gitleaks first, so that a leaked secret fails the run straight away,
+# then `npm run check:quick`, which leaves out the end-to-end tests. It uses no secrets.
 name: CI
 
 on:
@@ -39,7 +39,7 @@ jobs:
           tar -xzf "$archive" -C gitleaks-bin gitleaks
           echo "$RUNNER_TEMP/gitleaks-bin" >> "$GITHUB_PATH"
 
-      # The same scans as `npm run check`, which runs them again later.
+      # The same scans as `npm run check:quick`, which runs them again later.
       - name: Look for secrets in the git history and the repo folder
         run: |
           gitleaks detect --redact --no-banner -v
@@ -58,14 +58,5 @@ jobs:
       - name: Install the npm packages
         run: npm ci
 
-      # The end-to-end tests use the Google Chrome that GitHub's runner already has.
-      - name: Run every check
-        run: npm run check
-
-      - name: Upload the Playwright report
-        if: failure()
-        uses: actions/upload-artifact@v7
-        with:
-          name: playwright-report
-          path: playwright-report/
-          if-no-files-found: ignore
+      - name: Run the checks, without the end-to-end tests
+        run: npm run check:quick

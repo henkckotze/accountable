@@ -96,4 +96,4 @@ gitleaks isn't an npm or Python package, so it's installed once by hand, like uv
 
 ## CI
 
-GitHub Actions (`.github/workflows/ci.yml`) runs `npm run check` on each push to any branch, after a gitleaks scan of its own. gitleaks is pinned to a version, and the download is checked against its release's checksums. The actions are pinned to major versions, except astral-sh/setup-uv, which has no major version tags: it's pinned to a release, and installs the latest uv. The end-to-end tests use the Google Chrome on GitHub's Ubuntu runner.
+GitHub Actions (`.github/workflows/ci.yml`) runs `npm run check:quick` on each push to any branch, after a gitleaks scan of its own. It leaves out the end-to-end tests, which run only in `npm run check` on the developer's computer. gitleaks is pinned to a version, and the download is checked against its release's checksums. The actions are pinned to major versions, except astral-sh/setup-uv, which has no major version tags: it's pinned to a release, and installs the latest uv.
