@@ -56,7 +56,8 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
-    css: false,
+    // No CSS for the components. index.css is read as text by the tests of the colour tokens.
+    css: { include: [/src\/index\.css/] },
     // Fixed so the date and time formats give the same results on every computer.
     env: { TZ: 'Africa/Johannesburg' },
     // Measured only when asked for (npm test does), so a run of one test file isn't failed for the rest.

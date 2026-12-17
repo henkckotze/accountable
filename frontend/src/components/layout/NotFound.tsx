@@ -10,7 +10,7 @@ const LISTS = {
 export function NotFound({ kind }: { kind: keyof typeof LISTS }) {
   const list = LISTS[kind]
   return (
-    <div className="mx-auto mt-16 max-w-md rounded-panel bg-white p-8 text-center">
+    <div className="mx-auto mt-16 max-w-md rounded-panel bg-surface p-8 text-center">
       <h1 className="text-lg font-semibold">This {kind} doesn&apos;t exist. It may have been deleted.</h1>
       <Link to={list.path} className="mt-4 inline-block font-medium">
         {list.label}
@@ -22,7 +22,7 @@ export function NotFound({ kind }: { kind: keyof typeof LISTS }) {
 /** For addresses that aren't in the app at all. */
 export function PageNotFound() {
   return (
-    <div className="mx-auto mt-16 max-w-md rounded-panel bg-white p-8 text-center">
+    <div className="mx-auto mt-16 max-w-md rounded-panel bg-surface p-8 text-center">
       <h1 className="text-lg font-semibold">This page doesn&apos;t exist.</h1>
       <Link to="/" className="mt-4 inline-block font-medium">
         Go to the dashboard

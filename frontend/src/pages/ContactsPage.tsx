@@ -118,8 +118,8 @@ export function ContactsPage() {
             aria-pressed={on}
             onClick={() => state.setStatus(option.value)}
             className={cn(
-              'inline-flex h-[30px] cursor-pointer items-center gap-2 rounded-[6px] px-3 text-sm font-medium text-muted-ink transition-colors duration-150 hover:text-midnight',
-              on && 'bg-white text-midnight shadow-[0_1px_2px_rgba(7,59,76,0.12)]',
+              'inline-flex h-[30px] cursor-pointer items-center gap-2 rounded-[6px] px-3 text-sm font-medium text-muted-ink transition-colors duration-150 hover:text-ink',
+              on && 'bg-surface text-ink shadow-segment',
             )}
           >
             {option.label}

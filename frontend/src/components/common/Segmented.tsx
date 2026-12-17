@@ -14,7 +14,7 @@ type Props<T extends string> = {
   itemClassName?: string
 }
 
-/** One choice from a few, shown side by side: a pale track with the chosen option in white. */
+/** One choice from a few, shown side by side: a pale track with the chosen option on the surface colour. */
 export function Segmented<T extends string>({
   value,
   onChange,
@@ -42,8 +42,8 @@ export function Segmented<T extends string>({
           aria-label={option.ariaLabel}
           className={cn(
             'inline-flex h-[30px] cursor-pointer items-center gap-1.5 rounded-[6px] px-3 text-sm font-medium whitespace-nowrap text-muted-ink transition-colors duration-150',
-            'hover:text-midnight focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-cerulean',
-            'data-[state=on]:bg-white data-[state=on]:text-midnight data-[state=on]:shadow-[0_1px_2px_rgba(7,59,76,0.12)]',
+            'hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus',
+            'data-[state=on]:bg-surface data-[state=on]:text-ink data-[state=on]:shadow-segment',
             itemClassName,
           )}
         >

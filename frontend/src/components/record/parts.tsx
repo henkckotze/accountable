@@ -29,7 +29,7 @@ export function Panel({
   labelledBy?: string
 }) {
   return (
-    <section aria-labelledby={labelledBy} className={cn('rounded-panel bg-white p-6', className)}>
+    <section aria-labelledby={labelledBy} className={cn('rounded-panel bg-surface p-6', className)}>
       {(title || action) && (
         <div className="mb-4 flex items-center justify-between gap-4">
           {title && (
@@ -85,7 +85,7 @@ export function RecordHeader({
   children?: ReactNode
 }) {
   return (
-    <section className="rounded-panel bg-white p-6">
+    <section className="rounded-panel bg-surface p-6">
       <div className="flex items-start gap-4">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-3">

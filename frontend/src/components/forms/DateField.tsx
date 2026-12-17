@@ -58,8 +58,8 @@ export function DateField({
             data-invalid={invalid || undefined}
             aria-describedby={describedBy}
             className={cn(
-              'flex h-[38px] w-full cursor-pointer items-center gap-2 rounded-control border border-field bg-white px-3 text-left text-sm outline-none',
-              'focus-visible:border-cerulean focus-visible:outline-2 focus-visible:outline-cerulean data-invalid:border-raspberry-ink',
+              'flex h-[38px] w-full cursor-pointer items-center gap-2 rounded-control border border-field bg-surface px-3 text-left text-sm outline-none',
+              'focus-visible:border-focus focus-visible:outline-2 focus-visible:outline-focus data-invalid:border-raspberry-ink',
               !value && 'text-muted-ink/80',
             )}
           >
@@ -85,7 +85,7 @@ export function DateField({
           type="button"
           aria-label="Clear the date"
           onClick={() => onChange('')}
-          className="absolute top-1/2 right-2 grid size-6 -translate-y-1/2 cursor-pointer place-items-center rounded-control text-muted-ink hover:bg-midnight/7 hover:text-midnight"
+          className="absolute top-1/2 right-2 grid size-6 -translate-y-1/2 cursor-pointer place-items-center rounded-control text-muted-ink hover:bg-ink/7 hover:text-ink"
         >
           <X className="size-3.5" aria-hidden />
         </button>

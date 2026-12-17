@@ -89,8 +89,8 @@ export function RecordPicker({
           aria-invalid={invalid || undefined}
           aria-describedby={describedBy}
           className={cn(
-            'flex h-[38px] w-full cursor-pointer items-center gap-2 rounded-control border border-field bg-white px-3 text-left text-sm outline-none',
-            'focus-visible:border-cerulean focus-visible:outline-2 focus-visible:outline-cerulean aria-invalid:border-raspberry-ink',
+            'flex h-[38px] w-full cursor-pointer items-center gap-2 rounded-control border border-field bg-surface px-3 text-left text-sm outline-none',
+            'focus-visible:border-focus focus-visible:outline-2 focus-visible:outline-focus aria-invalid:border-raspberry-ink',
           )}
         >
           <span className={cn('flex-1 truncate', !selected && 'text-muted-ink/80')}>

@@ -22,7 +22,7 @@ export const DealCardView = memo(
     const color = STAGE_COLORS[deal.stage]
     const late = isLate(deal.stage, deal.close_date, today)
     return (
-      <div className={cn('rounded-card bg-white px-3.5 py-3', lifted && 'shadow-drag')}>
+      <div className={cn('rounded-card bg-surface px-3.5 py-3', lifted && 'shadow-drag')}>
         <div className="flex items-center justify-between gap-2">
           <span className="num text-base leading-[normal] font-semibold tracking-[-0.02em]">
             {formatMoney(deal.value)}
@@ -165,7 +165,7 @@ export const DealCard = memo(
         }}
         onKeyDown={keyDown}
         onClick={() => onOpen(deal.id)}
-        className="cursor-grab touch-none rounded-card select-none outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cerulean data-dragging:opacity-40"
+        className="cursor-grab touch-none rounded-card select-none outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus data-dragging:opacity-40"
       >
         {sortable && <SortableBinding id={deal.id} nodeRef={nodeRef} bindingRef={bindingRef} pendingRef={pendingRef} />}
         <DealCardView deal={deal} today={today} />

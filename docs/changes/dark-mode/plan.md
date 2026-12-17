@@ -10,8 +10,8 @@ The idea: every colour becomes a CSS variable defined once in `frontend/src/inde
 
 | File | What it does |
 |---|---|
-| `frontend/src/lib/mode.ts` | Reads, stores and applies the mode. `storedMode()` returns `dark` only when local storage holds `dark` under `accountable-mode` and can be read. `switchMode(mode)` sets the class on `<html>`, stores the choice, and turns transitions off for that one frame so colours don't fade. |
-| `frontend/src/lib/mode.test.ts` | Unit tests for the above. |
+| `frontend/src/lib/mode.ts` | Stores and applies the mode. `pageMode()` reads it from `<html>`. `switchMode(mode)` sets the class on `<html>`, stores the choice, and turns transitions off for that one frame so colours don't fade. |
+| `frontend/src/lib/mode.test.ts` | Unit tests for the above, and for the script in `index.html`, which the tests run themselves. (Built: the planned `storedMode()` was dropped, because only the script in `index.html` decides the mode on load, so a copy in `mode.ts` would have been used by nothing.) |
 | `frontend/src/components/layout/ModeButton.tsx` | The mode button: moon and "Switch to dark mode", or sun and "Switch to light mode", with the label as its tooltip. It reads the mode from `<html>` when it mounts, because the script in `index.html` has already set it. |
 | `frontend/src/components/layout/ModeButton.test.tsx` | Unit tests for the button. |
 | `frontend/src/tokens.test.ts` | Reads `index.css` and checks the dark contrast rules of spec 6. |
@@ -19,6 +19,9 @@ The idea: every colour becomes a CSS variable defined once in `frontend/src/inde
 | `e2e/dark-mode.spec.ts` | The end-to-end test of success criterion 2. |
 | `e2e/shots/shots.config.ts` | A Playwright config for the screenshot runs. It reuses the end-to-end servers, ports, database and pinned "today", matches only `*.shots.ts`, and saves the light-mode baselines in `docs/changes/dark-mode/light-compare/`. `npm test` never runs these files, because its config matches only `*.spec.ts`. |
 | `e2e/shots/light-mode.shots.ts` | Takes the light-mode screenshots for success criterion 4, with the mode button hidden. |
+| `e2e/shots/helpers.ts` | (Added while building.) Stops the browser's clock, waits for a screen to settle, and opens each kind of screen for the screenshots. |
+| `e2e/shots/frozen_backend.py` | (Added while building.) Starts the backend with its clock stopped, so the sample data's times are the same on every run. The backend's own code doesn't change. |
+| `e2e/shots/hide-mode-button.css` | (Added while building.) Hides the mode button in the light-mode screenshots. |
 | `e2e/shots/both-modes.shots.ts` | Saves the dashboard and the pipeline in both modes for success criterion 3. |
 | `docs/changes/dark-mode/light-compare/` | The baseline screenshots and a `README.md` with the comparison's result. |
 | `docs/changes/dark-mode/dashboard-light.png`, `dashboard-dark.png`, `pipeline-light.png`, `pipeline-dark.png` | The screenshots for success criterion 3. |

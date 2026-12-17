@@ -16,9 +16,9 @@ import type { Deal, Stage } from '@/lib/types'
 
 function Pill({ label, figure, value }: { label: string; figure: string; value: string }) {
   return (
-    <div className="flex items-baseline gap-2 rounded-full bg-white px-3.5 py-2 text-[13px] text-muted-ink">
+    <div className="flex items-baseline gap-2 rounded-full bg-surface px-3.5 py-2 text-[13px] text-muted-ink">
       {label}
-      <span className="num text-sm leading-[normal] font-semibold text-midnight" data-figure={figure}>
+      <span className="num text-sm leading-[normal] font-semibold text-ink" data-figure={figure}>
         {value}
       </span>
     </div>

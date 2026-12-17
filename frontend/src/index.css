@@ -1,29 +1,25 @@
 @import 'tailwindcss';
 @import 'tw-animate-css';
 
-@custom-variant dark (&:is(.dark *));
+/*
+ * Every colour in the app is defined here, once (spec 6 and 7, Colours and modes). Nothing else holds a
+ * colour value: components name these tokens as Tailwind classes, and charts and messages as var(--...).
+ */
 
-/* Brand tokens (spec 6). The "ink" shades are the darker versions for small text on white. */
-@theme {
+/* Fixed brand colours: the same in light and dark mode. Static, so they are always written out, even
+   when only another variable names them. */
+@theme static {
   --color-midnight: #073b4c;
   --color-sea-green: #06d6a0;
   --color-sea-green-hover: #05c896;
-  --color-sea-green-ink: #037a5b;
-  --color-sea-green-pale: #d9f8ee;
   --color-marigold: #ffc145;
-  --color-marigold-ink: #8a5a00;
   --color-coral: #f78c6b;
-  --color-coral-ink: #b4461f;
   --color-cerulean: #118ab2;
-  --color-cerulean-ink: #0d6e8e;
   --color-raspberry: #ef476f;
-  --color-raspberry-ink: #c8264f;
   --color-sea-mist: #cdd8db;
-  --color-muted-ink: #4f6d78;
-  --color-page: #f0f4f5;
-  --color-grid: #e3eaec;
-  --color-baseline: #c9d5d9;
-  --color-field: #c5d2d6;
+  /* The delete button, the Late and Overdue labels and the server banner, with white text. */
+  --color-alert: #c8264f;
+  --color-alert-hover: #b01f44;
 
   --font-sans: 'Instrument Sans', system-ui, sans-serif;
   --font-serif: 'Instrument Serif', Georgia, serif;
@@ -37,35 +33,192 @@
   --radius-card: 12px;
   --radius-control: 8px;
 
-  --shadow-float: 0 12px 32px rgba(7, 59, 76, 0.18);
-  --shadow-drag: 0 16px 36px rgba(7, 59, 76, 0.22);
+  /* Shadows take their colour from --shadow-ink, so they switch with the mode. Raised surfaces
+     (dialogs, menus, pickers, calendars) also draw a 1px edge in --raised-edge: none in light mode, and a
+     faint one in dark mode, where a menu inside a dialog is Midnight on Midnight. */
+  --shadow-float: 0 0 0 1px var(--raised-edge), 0 12px 32px color-mix(in srgb, var(--shadow-ink) 18%, transparent);
+  --shadow-drag: 0 16px 36px color-mix(in srgb, var(--shadow-ink) 22%, transparent);
+  --shadow-segment: 0 1px 2px color-mix(in srgb, var(--shadow-ink) 12%, transparent);
 }
 
-/* The names shadcn/ui components use, mapped onto the brand. */
+/* Switching colours: light mode's values here, dark mode's in .dark. */
 :root {
+  --page: #f0f4f5;
+  /* Panels, cards, pills, fields and other buttons. */
+  --surface: #ffffff;
+  /* Dialogs, menus, popovers, pickers, calendars and messages. */
+  --raised: #ffffff;
+  --ink: #073b4c;
+  --muted-ink: #4f6d78;
+  /* Small text in a brand colour, darkened to read on white. */
+  --sea-green-ink: #037a5b;
+  --marigold-ink: #8a5a00;
+  --coral-ink: #b4461f;
+  --cerulean-ink: #0d6e8e;
+  --raspberry-ink: #c8264f;
+  --sea-green-pale: #d9f8ee;
+  --focus: #118ab2;
+  /* Midnight used as a solid fill, such as a meter or the current page, and the text on it. */
+  --strong: #073b4c;
+  --on-strong: #ffffff;
+  --grid: #e3eaec;
+  --baseline: #c9d5d9;
+  --field: #c5d2d6;
+  --control-border: #9fb3ba;
+  /* Hover fills and loading shapes. */
+  --quiet: #e3eaec;
+  --surface-hover: #e6edef;
+  --crosshair: #9fb2b8;
+  /* The backdrop behind a dialog, used at 40%. */
+  --scrim: #073b4c;
+  --shadow-ink: #073b4c;
+  --raised-edge: transparent;
+  --scrollbar: #c3d0d4;
+
+  /* Each stage: the solid fill, a pale shade (behind a meter), a lighter tint (behind a badge or a
+     probability pill) and the text on that tint. The light shades are the mockup's. */
+  --stage-new: #118ab2;
+  --stage-new-pale: #aed7e5;
+  --stage-new-tint: #deeff4;
+  --stage-new-ink: #0d6e8e;
+  --stage-qualified: #ffc145;
+  --stage-qualified-pale: #ffeac0;
+  --stage-qualified-tint: #fff6e5;
+  --stage-qualified-ink: #8a5a00;
+  --stage-proposal: #f78c6b;
+  --stage-proposal-pale: #fcd8cd;
+  --stage-proposal-tint: #feefea;
+  --stage-proposal-ink: #b4461f;
+  --stage-negotiation: #073b4c;
+  --stage-negotiation-pale: #c8d4d8;
+  --stage-negotiation-tint: #e9edef;
+  --stage-negotiation-ink: #073b4c;
+  --stage-won: #06d6a0;
+  --stage-won-pale: #aaf1df;
+  --stage-won-tint: #dcf9f2;
+  --stage-won-ink: #037a5b;
+  --stage-lost: #cdd8db;
+  --stage-lost-pale: #e4eaeb;
+  --stage-lost-tint: #ebeff1;
+  --stage-lost-ink: #4f6d78;
+
+  /* The names shadcn/ui components use, mapped onto the tokens. */
   --radius: 8px;
-  --background: #ffffff;
-  --foreground: #073b4c;
-  --card: #ffffff;
-  --card-foreground: #073b4c;
-  --popover: #ffffff;
-  --popover-foreground: #073b4c;
-  --primary: #06d6a0;
-  --primary-foreground: #073b4c;
-  --secondary: #f0f4f5;
-  --secondary-foreground: #073b4c;
-  --muted: #f0f4f5;
-  --muted-foreground: #4f6d78;
+  --background: var(--surface);
+  --foreground: var(--ink);
+  --card: var(--surface);
+  --card-foreground: var(--ink);
+  --popover: var(--raised);
+  --popover-foreground: var(--ink);
+  --primary: var(--color-sea-green);
+  --primary-foreground: var(--color-midnight);
+  --secondary: var(--page);
+  --secondary-foreground: var(--ink);
+  --muted: var(--page);
+  --muted-foreground: var(--muted-ink);
   --accent: #eaf0f2;
-  --accent-foreground: #073b4c;
-  --destructive: #c8264f;
+  --accent-foreground: var(--ink);
+  --destructive: var(--color-alert);
   --destructive-foreground: #ffffff;
-  --border: #e3eaec;
-  --input: #c5d2d6;
-  --ring: #118ab2;
+  --border: var(--grid);
+  --input: var(--field);
+  --ring: var(--focus);
+}
+
+/*
+ * Dark mode (spec 6, Dark mode): a `dark` class on <html>, set by the script in index.html and by the
+ * mode button. Only the colours that change are here; the rest keep their light value.
+ */
+.dark {
+  color-scheme: dark;
+
+  --page: #04232e;
+  --surface: #000000;
+  --raised: #073b4c;
+  --ink: #cdd8db;
+  --muted-ink: #93abb4;
+  --sea-green-ink: #5ce6c0;
+  --marigold-ink: #ffd27a;
+  --coral-ink: #ffa88c;
+  --cerulean-ink: #5ec4e8;
+  --raspberry-ink: #ff7a98;
+  --sea-green-pale: #012f23;
+  --focus: #5ec4e8;
+  /* Midnight as a fill becomes Sea Mist, as the ink does, with Midnight text on it (8.3:1). */
+  --strong: #cdd8db;
+  --on-strong: #073b4c;
+  /* Lines and quiet fills: dark greys, as faint against black as the light ones are against white. */
+  --grid: #142328;
+  --baseline: #22343a;
+  --quiet: #123440;
+  --surface-hover: #0d1d23;
+  --crosshair: #4d6b75;
+  /* Field borders and checkbox outlines: 3:1 or better on black, the page and Midnight. */
+  --field: #6a8792;
+  --control-border: #7d97a1;
+  --scrim: #000000;
+  --shadow-ink: #000000;
+  --raised-edge: #235f73;
+  --scrollbar: #2c4650;
+  --accent: #0e4a5e;
+
+  /* Negotiation takes a light Midnight and Lost a dim grey; the other stage fills don't change.
+     Tints are the stage's dark fill mixed with black: 22% of the colour for a tint (badges and
+     probability pills) and 40% for a pale shade (meters and the pipeline visual). Text on a tint
+     is Sea Mist. */
+  --stage-new-pale: #073747;
+  --stage-new-tint: #041e27;
+  --stage-new-ink: #cdd8db;
+  --stage-qualified-pale: #664d1c;
+  --stage-qualified-tint: #382a0f;
+  --stage-qualified-ink: #cdd8db;
+  --stage-proposal-pale: #63382b;
+  --stage-proposal-tint: #361f18;
+  --stage-proposal-ink: #cdd8db;
+  --stage-negotiation: #8fb8c8;
+  --stage-negotiation-pale: #394a50;
+  --stage-negotiation-tint: #1f282c;
+  --stage-negotiation-ink: #cdd8db;
+  --stage-won-pale: #025640;
+  --stage-won-tint: #012f23;
+  --stage-won-ink: #cdd8db;
+  --stage-lost: #4d6168;
+  --stage-lost-pale: #1f272a;
+  --stage-lost-tint: #111517;
+  --stage-lost-ink: #cdd8db;
+}
+
+/* Set for the moment of a switch (lib/mode.ts), so the colours change at once instead of fading. */
+.mode-switching,
+.mode-switching *,
+.mode-switching *::before,
+.mode-switching *::after {
+  transition: none !important;
 }
 
 @theme inline {
+  --color-page: var(--page);
+  --color-surface: var(--surface);
+  --color-raised: var(--raised);
+  --color-ink: var(--ink);
+  --color-muted-ink: var(--muted-ink);
+  --color-sea-green-ink: var(--sea-green-ink);
+  --color-marigold-ink: var(--marigold-ink);
+  --color-coral-ink: var(--coral-ink);
+  --color-cerulean-ink: var(--cerulean-ink);
+  --color-raspberry-ink: var(--raspberry-ink);
+  --color-sea-green-pale: var(--sea-green-pale);
+  --color-focus: var(--focus);
+  --color-strong: var(--strong);
+  --color-on-strong: var(--on-strong);
+  --color-grid: var(--grid);
+  --color-baseline: var(--baseline);
+  --color-field: var(--field);
+  --color-control-border: var(--control-border);
+  --color-quiet: var(--quiet);
+  --color-surface-hover: var(--surface-hover);
+  --color-scrim: var(--scrim);
+
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -101,18 +254,18 @@
   }
   body {
     font: 14px/1.45 var(--font-sans);
-    color: var(--color-midnight);
-    background: var(--color-page);
+    color: var(--ink);
+    background: var(--page);
     -webkit-font-smoothing: antialiased;
   }
   a {
-    color: var(--color-cerulean-ink);
+    color: var(--cerulean-ink);
   }
   a:hover {
     text-decoration: underline;
   }
   :focus-visible {
-    outline: 2px solid var(--color-cerulean);
+    outline: 2px solid var(--focus);
     outline-offset: 2px;
   }
   button:not(:disabled),
@@ -128,5 +281,19 @@
 
 @utility scroll-thin {
   scrollbar-width: thin;
-  scrollbar-color: #c3d0d4 transparent;
+  scrollbar-color: var(--scrollbar) transparent;
+}
+
+/* Messages (Sonner). Sonner adds its own stylesheet at runtime, so these selectors are more specific
+   than its own rather than relying on the order of the two. */
+[data-sonner-toaster] [data-sonner-toast].accountable-toast {
+  color: var(--ink);
+}
+
+/* In dark mode a message is Midnight with Sea Mist text, like the other raised surfaces, with their
+   faint edge, and its action button (such as Undo) is Sea Mist with Midnight text. */
+.dark [data-sonner-toaster][data-sonner-theme] {
+  --normal-bg: var(--raised);
+  --normal-border: var(--raised-edge);
+  --normal-text: var(--ink);
 }

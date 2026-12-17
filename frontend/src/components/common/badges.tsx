@@ -1,5 +1,5 @@
-// Badges: a pill in a pale tint of the colour, with a solid dot and Midnight text (spec 6).
-// The Late and Overdue labels are solid #C8264F with white text, so they stand out from the badges.
+// Badges: a pill in a pale tint of the colour, with a solid dot and ink text (spec 6).
+// The Late and Overdue labels are solid, in the alert colour with white text, so they stand out from the badges.
 
 import { STAGE_COLORS, STAGE_NAMES, STATUS_COLORS, STATUS_NAMES } from '@/lib/deals'
 import type { ContactStatus, Stage } from '@/lib/types'
@@ -9,7 +9,7 @@ function Badge({ label, solid, pale, className }: { label: string; solid: string
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1.5 rounded-full px-2.5 text-xs leading-[22px] font-medium whitespace-nowrap text-midnight',
+        'inline-flex items-center gap-1.5 rounded-full px-2.5 text-xs leading-[22px] font-medium whitespace-nowrap text-ink',
         className,
       )}
       style={{ background: pale }}
@@ -45,7 +45,7 @@ export function LateLabel({ children = 'Late', className }: { children?: string;
   return (
     <span
       className={cn(
-        'inline-block rounded-full bg-raspberry-ink px-[7px] text-[11px] leading-[18px] font-semibold text-white',
+        'inline-block rounded-full bg-alert px-[7px] text-[11px] leading-[18px] font-semibold text-white',
         className,
       )}
     >

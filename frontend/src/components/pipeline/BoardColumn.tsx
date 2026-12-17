@@ -58,7 +58,7 @@ type Props = {
   onFocusOut: (stage: Stage) => void
 }
 
-/** A column: the white header panel with its figures, and its cards, which scroll on their own. */
+/** A column: the header panel with its figures, and its cards, which scroll on their own. */
 /**
  * The cards a column shows when the board first opens: more than fit on screen. The rest follow in a
  * background render straight after, so the board shows within the speed limit with 1,000 deals.
@@ -106,7 +106,7 @@ export const BoardColumn = memo(function BoardColumn({
         if (!event.currentTarget.contains(event.relatedTarget as Node | null)) onFocusOut(stage)
       }}
     >
-      <header className="mb-3 rounded-card bg-white px-3.5 pt-3 pb-3.5">
+      <header className="mb-3 rounded-card bg-surface px-3.5 pt-3 pb-3.5">
         <div className="flex items-center gap-2 font-semibold">
           <StageDot stage={stage} />
           <h2>{name}</h2>
@@ -119,7 +119,7 @@ export const BoardColumn = memo(function BoardColumn({
                 type="button"
                 aria-label={`New deal in ${name}`}
                 onClick={() => onAdd(stage)}
-                className="-mr-1.5 ml-auto grid size-7 cursor-pointer place-items-center rounded-control text-muted-ink transition-colors duration-150 hover:bg-midnight/7 hover:text-midnight focus-visible:outline-2 focus-visible:outline-cerulean"
+                className="-mr-1.5 ml-auto grid size-7 cursor-pointer place-items-center rounded-control text-muted-ink transition-colors duration-150 hover:bg-ink/7 hover:text-ink focus-visible:outline-2 focus-visible:outline-focus"
               >
                 <Plus className="size-4" aria-hidden />
               </button>
@@ -134,7 +134,7 @@ export const BoardColumn = memo(function BoardColumn({
           <>
             <div className="text-xs text-muted-ink">
               Expected{' '}
-              <span className="num text-midnight" data-figure="expected">
+              <span className="num text-ink" data-figure="expected">
                 {formatMoney(expected)}
               </span>
             </div>

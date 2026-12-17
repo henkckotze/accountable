@@ -49,7 +49,7 @@ export function ServerBanner() {
   return (
     <div
       role="alert"
-      className="flex items-center justify-center gap-2 bg-raspberry-ink px-8 py-2.5 text-sm font-medium text-white"
+      className="flex items-center justify-center gap-2 bg-alert px-8 py-2.5 text-sm font-medium text-white"
     >
       <TriangleAlert className="size-4" aria-hidden />
       Accountable isn&apos;t responding. Check that npm run dev is still running.

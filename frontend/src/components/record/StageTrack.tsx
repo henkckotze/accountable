@@ -23,11 +23,14 @@ export function StageTrack({ stage }: { stage: Stage }) {
         const color = step.stage ? STAGE_COLORS[step.stage] : null
         return (
           <li key={step.key} aria-current={current ? 'step' : undefined} className="min-w-0">
-            <div className="h-1.5 rounded-full" style={{ background: reached && color ? color.solid : '#e3eaec' }} />
+            <div
+              className="h-1.5 rounded-full"
+              style={{ background: reached && color ? color.solid : 'var(--quiet)' }}
+            />
             <div
               className={cn(
                 'mt-2 flex items-center gap-1.5 text-xs',
-                current ? 'font-semibold text-midnight' : 'text-muted-ink',
+                current ? 'font-semibold text-ink' : 'text-muted-ink',
               )}
             >
               {reached && !current && <Check className="size-3.5 text-sea-green-ink" aria-hidden />}

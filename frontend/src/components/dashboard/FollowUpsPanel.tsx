@@ -82,7 +82,7 @@ function Group({
         <span
           className={cn(
             'num inline-grid h-[18px] min-w-5 place-items-center rounded-full px-1.5 text-[11px] font-semibold',
-            overdue ? 'bg-raspberry-ink text-white' : 'bg-page text-midnight',
+            overdue ? 'bg-alert text-white' : 'bg-page text-ink',
           )}
           data-figure="count"
         >

@@ -19,7 +19,7 @@ export function revenueTip(row: Row, current: boolean) {
   }
 }
 
-/** A point on the line: filled, with a ring in the panel's white; hollow for the month so far. */
+/** A point on the line: filled, with a ring in the panel's colour; hollow for the month so far. */
 function Point({
   cx,
   cy,
@@ -41,8 +41,8 @@ function Point({
       cx={cx}
       cy={cy}
       r={4}
-      fill={current ? '#fff' : CHART.revenue}
-      stroke={current ? CHART.revenue : '#fff'}
+      fill={current ? CHART.panel : CHART.revenue}
+      stroke={current ? CHART.revenue : CHART.panel}
       strokeWidth={2}
     />
   )
@@ -128,7 +128,7 @@ export function RevenueWonChart({ data }: { data: Dashboard }) {
             dot={(props) => (
               <Point {...props} current={props.payload?.month === current} month={props.payload?.month ?? ''} />
             )}
-            activeDot={{ r: 5, fill: CHART.revenue, stroke: '#fff', strokeWidth: 2 }}
+            activeDot={{ r: 5, fill: CHART.revenue, stroke: CHART.panel, strokeWidth: 2 }}
           />
         </AreaChart>
       </ChartBox>

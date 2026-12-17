@@ -140,7 +140,7 @@ export function DataTable<T>({
     },
   })
 
-  if (data.length === 0 && empty) return <div className="rounded-panel bg-white">{empty}</div>
+  if (data.length === 0 && empty) return <div className="rounded-panel bg-surface">{empty}</div>
 
   const pageRows = table.getRowModel().rows
   const first = matches.length === 0 ? 0 : pageIndex * PAGE_SIZE + 1
@@ -155,7 +155,7 @@ export function DataTable<T>({
   }
 
   return (
-    <div className="rounded-panel bg-white p-6">
+    <div className="rounded-panel bg-surface p-6">
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <div className="relative w-80">
           <Search
@@ -197,8 +197,8 @@ export function DataTable<T>({
                         type="button"
                         onClick={header.column.getToggleSortingHandler()}
                         className={cn(
-                          'inline-flex cursor-pointer items-center gap-1 rounded-control outline-offset-2 hover:text-midnight',
-                          sorted && 'text-midnight',
+                          'inline-flex cursor-pointer items-center gap-1 rounded-control outline-offset-2 hover:text-ink',
+                          sorted && 'text-ink',
                           column.align === 'right' && 'flex-row-reverse',
                         )}
                       >
@@ -274,7 +274,7 @@ function TableRowInner<T>({ item, values, columns, href, label, onOpen, onEdit, 
           className={cn('px-3 py-2.5 first:pl-0', column.align === 'right' && 'num text-right', column.className)}
         >
           {index === 0 ? (
-            <Link to={href} className="font-medium text-midnight hover:text-midnight">
+            <Link to={href} className="font-medium text-ink hover:text-ink">
               {column.cell ? column.cell(item) : (values[column.id] ?? '')}
             </Link>
           ) : column.cell ? (
@@ -345,7 +345,7 @@ function Pager({
             onClick={() => onChange(page)}
             className={cn(
               'num w-auto min-w-7 px-1.5 text-xs',
-              page === pageIndex && 'bg-midnight text-white hover:bg-midnight',
+              page === pageIndex && 'bg-strong text-on-strong hover:bg-strong',
             )}
           >
             {page + 1}

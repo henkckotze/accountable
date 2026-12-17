@@ -21,7 +21,7 @@ export function Field({
 }) {
   return (
     <div className={cn('grid content-start gap-1.5', className)}>
-      <Label htmlFor={htmlFor} className={cn('text-[13px] font-medium text-midnight', hideLabel && 'sr-only')}>
+      <Label htmlFor={htmlFor} className={cn('text-[13px] font-medium text-ink', hideLabel && 'sr-only')}>
         {label}
       </Label>
       {children}

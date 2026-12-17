@@ -15,7 +15,7 @@ type TileProps = {
 
 function Tile({ label, aside, value, visual, note }: TileProps) {
   return (
-    <div role="group" aria-label={label} className="flex min-w-0 flex-col rounded-panel bg-white px-6 py-[22px]">
+    <div role="group" aria-label={label} className="flex min-w-0 flex-col rounded-panel bg-surface px-6 py-[22px]">
       <div className="flex items-baseline justify-between gap-3">
         <h2 className="text-[13px] font-semibold">{label}</h2>
         {aside && <span className="text-xs text-muted-ink">{aside}</span>}
@@ -57,7 +57,7 @@ function Sparkline({ values }: { values: number[] }) {
         />
       </svg>
       <span
-        className="absolute size-[9px] -translate-1/2 rounded-full border-2 bg-white"
+        className="absolute size-[9px] -translate-1/2 rounded-full border-2 bg-surface"
         style={{ left: 'calc(100% - 4px)', top: `${(y(last) / 30) * 100}%`, borderColor: CHART.revenue }}
       />
     </div>
@@ -130,7 +130,7 @@ export function StatTiles({ data }: { data: Dashboard }) {
             className="relative h-2 w-full rounded-full bg-grid"
           >
             <span
-              className="absolute inset-y-0 left-0 rounded-full bg-midnight"
+              className="absolute inset-y-0 left-0 rounded-full bg-strong"
               style={{ width: `${Math.min(share, 100)}%` }}
             />
           </div>

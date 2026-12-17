@@ -6,15 +6,17 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { axisMonth } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
-/** The chart colours, from the theme (spec 6, Colours and Charts). */
+/** The chart colours, as tokens from index.css, so they switch with the mode (spec 6, Colours and Charts). */
 export const CHART = {
-  revenue: '#06D6A0',
-  won: '#06D6A0',
-  lost: '#CDD8DB',
-  grid: '#E3EAEC',
-  baseline: '#C9D5D9',
-  crosshair: '#9FB2B8',
-  muted: '#4F6D78',
+  revenue: 'var(--stage-won)',
+  won: 'var(--stage-won)',
+  lost: 'var(--stage-lost)',
+  grid: 'var(--grid)',
+  baseline: 'var(--baseline)',
+  crosshair: 'var(--crosshair)',
+  muted: 'var(--muted-ink)',
+  /** The panel behind a chart, for the ring around a point. */
+  panel: 'var(--surface)',
   mono: "'JetBrains Mono', ui-monospace, monospace",
   sans: "'Instrument Sans', system-ui, sans-serif",
 }
@@ -34,7 +36,7 @@ type PanelProps = {
 export function DashPanel({ title, sub, aside, children, className }: PanelProps) {
   const heading = useId()
   return (
-    <section aria-labelledby={heading} className={cn('flex min-w-0 flex-col rounded-panel bg-white p-6', className)}>
+    <section aria-labelledby={heading} className={cn('flex min-w-0 flex-col rounded-panel bg-surface p-6', className)}>
       <div className="mb-4 flex items-start justify-between gap-4">
         <div>
           <h2 id={heading} className="text-base leading-[1.3] font-semibold">

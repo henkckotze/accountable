@@ -25,15 +25,46 @@ export const USUAL_PROBABILITY: Record<Stage, number> = {
 
 /**
  * Each stage's colour: the solid fill, a pale shade (behind a meter), a lighter tint (behind a badge
- * or a probability pill), and the text shade that reads on white. The shades are the mockup's.
+ * or a probability pill), and the text on that tint. Each is a token in index.css, with a light and a
+ * dark value, so the colours switch with the mode.
  */
 export const STAGE_COLORS: Record<Stage, { solid: string; pale: string; tint: string; ink: string }> = {
-  new: { solid: '#118AB2', pale: '#AED7E5', tint: '#DEEFF4', ink: '#0D6E8E' },
-  qualified: { solid: '#FFC145', pale: '#FFEAC0', tint: '#FFF6E5', ink: '#8A5A00' },
-  proposal: { solid: '#F78C6B', pale: '#FCD8CD', tint: '#FEEFEA', ink: '#B4461F' },
-  negotiation: { solid: '#073B4C', pale: '#C8D4D8', tint: '#E9EDEF', ink: '#073B4C' },
-  won: { solid: '#06D6A0', pale: '#AAF1DF', tint: '#DCF9F2', ink: '#037A5B' },
-  lost: { solid: '#CDD8DB', pale: '#E4EAEB', tint: '#EBEFF1', ink: '#4F6D78' },
+  new: {
+    solid: 'var(--stage-new)',
+    pale: 'var(--stage-new-pale)',
+    tint: 'var(--stage-new-tint)',
+    ink: 'var(--stage-new-ink)',
+  },
+  qualified: {
+    solid: 'var(--stage-qualified)',
+    pale: 'var(--stage-qualified-pale)',
+    tint: 'var(--stage-qualified-tint)',
+    ink: 'var(--stage-qualified-ink)',
+  },
+  proposal: {
+    solid: 'var(--stage-proposal)',
+    pale: 'var(--stage-proposal-pale)',
+    tint: 'var(--stage-proposal-tint)',
+    ink: 'var(--stage-proposal-ink)',
+  },
+  negotiation: {
+    solid: 'var(--stage-negotiation)',
+    pale: 'var(--stage-negotiation-pale)',
+    tint: 'var(--stage-negotiation-tint)',
+    ink: 'var(--stage-negotiation-ink)',
+  },
+  won: {
+    solid: 'var(--stage-won)',
+    pale: 'var(--stage-won-pale)',
+    tint: 'var(--stage-won-tint)',
+    ink: 'var(--stage-won-ink)',
+  },
+  lost: {
+    solid: 'var(--stage-lost)',
+    pale: 'var(--stage-lost-pale)',
+    tint: 'var(--stage-lost-tint)',
+    ink: 'var(--stage-lost-ink)',
+  },
 }
 
 export const STATUS_NAMES: Record<ContactStatus, string> = {
