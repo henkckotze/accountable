@@ -103,6 +103,7 @@ The branch was reviewed against main in three passes: bugs, security, and match 
 
 - **Intent: done.** `docs/changes/dark-mode/intent.md` has the problem, the constraints and four success criteria. The three answers to the interview: the choice is kept in the browser, light mode is proved unchanged by a one-off pixel comparison, and the plan picks the dark colours the brand leaves open.
 - **Spec: updated, not yet agreed.** `docs/spec.md` describes dark mode: the mode button in the top bar (5.1), a new "Dark mode" part of section 6 with the dark colours and their contrast, how the tokens switch (7, Colours and modes), and the new tests (10). No code changed.
+- **Plan: written, not yet agreed.** `docs/changes/dark-mode/plan.md` lists the files, six phases (0 to 5), eleven risks and the tests that prove each success criterion. Phase 0 takes the light-mode baseline screenshots before any app code changes. No code changed.
 
 ## Using the app
 
