@@ -125,6 +125,23 @@ The branch was reviewed against main in three passes: bugs, security, and match 
   - A dragged card is black over black cards. It still reads, because the page shows between the cards and the card it came from is dimmed, so nothing changed.
 - **Phase 5, proof and handover: done.** `e2e/shots/both-modes.shots.ts` saved `dashboard-light.png`, `dashboard-dark.png`, `pipeline-light.png` and `pipeline-dark.png` in `docs/changes/dark-mode/`, framed like the mockups. The last light comparison matched main byte for byte on all 21 screens; `light-compare/README.md` has the details. `npm run check` passes, with the end-to-end and speed tests. No dependency was added (`package.json`, the lock files, `pyproject.toml` and `uv.lock` are as on main). The tour in dark mode was screenshots checked by eye, and light mode is proved by the comparison; the walkthrough by hand in Chrome (spec 10), in both modes, is still to do.
 
+### Review of the branch against `docs/REVIEW.md` (17 Dec 2026)
+
+Five passes: bugs, security, match with `docs/spec.md` and the plan, code the spec doesn't describe, and the coding standards. Nothing Important. Before the review, `npm run check` passed, the light comparison matched main on all 21 screens, and the four screenshots came out byte for byte the same as the committed ones. Status: not yet fixed.
+
+1. **The walkthrough by hand (spec 10, plan Phase 5 step 4) isn't done.** It needs a person in Chrome, in both modes.
+2. **`e2e/shots/` isn't in the spec.** Its config, the two screenshot runs, `frozen_backend.py` (a second way to start the backend) and the CSS file stay after the merge. `shots.config.ts` writes into `docs/changes/dark-mode/`, and `light-mode.shots.ts` will fail after any deliberate change to light mode. Either spec 10 describes it, or it's removed after the merge, keeping the PNGs and `light-compare/README.md`.
+3. **Spec 7 says no file but `index.css` holds a colour,** but components use Tailwind's `text-white` (7 places) and `hover:bg-white/8` (2), which `no-stray-colours.test.ts` allows. Either the spec names the exception or white becomes a token.
+4. **`plan.md`'s file list doesn't match the build.** `frontend/vite.config.ts` changed but isn't listed, and about 20 listed files needed no change.
+5. **The spec and plan lines above still say "not yet agreed".**
+6. **`tokens.test.ts` reads only 6-digit hex values.** A dark value written any other way is skipped, and the test measures the light value instead, which for `--focus`, `--field` and `--control-border` passes on dark surfaces.
+
+- **Improving the harness (`docs/IMPROVE.md`, its first round): done.** This was run before the review fixes. Two mistakes have happened twice, and `AGENTS.md` now corrects both:
+  - **`plan.md` falling behind the build:** finding 6 of the MVP review, and finding 4 above. `AGENTS.md` now says to update `plan.md` in the same piece of work when the build departs from it.
+  - **Tests and checks that passed without testing what they claimed:** a `test.only` that ran alone and passed, and `--allowOnly=false` dropped by npm (the test command), then here `toHaveScreenshot` passing a visible mode button (anti-aliasing tolerance, and its `style` option ignored), and finding 6 above. `AGENTS.md` now says to trust a new test or check only after seeing it fail on a planted fault.
+  - No tool can catch either reliably, so no check was added. Nothing in the harness was out of date. The person corrected nothing on this change: every question was answered with the recommended option.
+  - `docs/IMPROVE.md` now says where step 1's sources are, that the review's findings go in this file, and where to look for an earlier occurrence. It also keeps a Seen once list, which starts with findings 1, 2, 3 and 5 above.
+
 ## Using the app
 
 - **Start:** `npm run dev` in the repo folder. It installs anything missing, starts the backend (port 8000) and the frontend (port 5173), and opens the dashboard in the browser. Ctrl+C stops both. To use other ports, set `ACCOUNTABLE_API_PORT` and `ACCOUNTABLE_WEB_PORT`.

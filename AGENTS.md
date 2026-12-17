@@ -10,7 +10,7 @@ Read `docs/spec.md` first. It describes the whole product as it stands today. A 
 - `docs/STANDARDS.md`: the coding standards. Follow them in every change.
 - `docs/STATUS.md`: what's done so far
 - `docs/IMPROVE.md`: how to improve the harness. Follow it at Deploy, after the review fixes and before the merge.
-- `docs/changes/<branch name>/`: one folder for each change, named after its branch, with its `intent.md` (why we're making the change, and its success criteria) and `plan.md` (how it's built). Read only the current branch's folder (`git branch --show-current`). The other folders record past changes, so don't read them. If the current branch has no folder, there's no change folder to read.
+- `docs/changes/<branch name>/`: one folder for each change, named after its branch, with its `intent.md` (why we're making the change, and its success criteria) and `plan.md` (how it's built). Keep `plan.md` in step with the build: when a file it lists needs no change, a file it doesn't list changes, or a step goes another way, update it in the same piece of work. Read only the current branch's folder (`git branch --show-current`). The other folders record past changes, so don't read them. If the current branch has no folder, there's no change folder to read.
 
 Update `docs/STATUS.md` when you finish a piece of work
 
@@ -27,3 +27,5 @@ Hooks run some of this for you. Before each commit, a git hook formats the stage
 `npm test` runs every test: the backend (pytest), the frontend unit tests (Vitest), the launcher tests (`node --test`) and the end-to-end tests, including the speed tests (Playwright in Google Chrome, which start the app themselves). The unit tests measure their coverage, and fail below 80%. It runs every part even after one fails, ends with a summary, and exits with an error if any test fails or a `test.only` is left in.
 
 One part at a time: `npm run test:backend`, `npm run test:frontend`, `npm run test:launcher`, `npm run test:e2e`.
+
+Trust a new test or check only once you've seen it fail, because one that has never failed may be testing nothing. Plant the fault it guards against, or run it on the code before the fix, check that it fails for that reason, then take the plant out.
