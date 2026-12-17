@@ -178,3 +178,5 @@ Check each screen by eye against the mockup (`docs/mockups/2-midnight-dashboard.
 ## Ideas for later
 
 - Headings in the pipeline should be different colours.
+- A deal opened from the Deals tab has no way to leave it and go back to the Deals page you were on.
+- A close button on a deal's page, which goes back to the Deals page where you left off: the same search, sort and page.
