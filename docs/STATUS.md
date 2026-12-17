@@ -99,6 +99,11 @@ The branch was reviewed against main in three passes: bugs, security, and match 
 - **CI: done.** `.github/workflows/ci.yml` runs one job, `check`, on each push to any branch: gitleaks first, then `npm run check` with Node 24, the latest uv and the runner's Google Chrome. When the run fails, it uploads the Playwright report. Tested locally, not yet on GitHub: the gitleaks steps as written, which fail on a committed fake token, and `npm ci` and `npm run check` in a fresh clone with `CI` and `UV_LOCKED` set.
 - **Improving the harness: done.** `docs/IMPROVE.md` lists the steps for improving the harness after each change, and `AGENTS.md` says to follow it at Deploy, after the review fixes and before the merge. No code changed.
 
+## Dark mode (branch `dark-mode`)
+
+- **Intent: done.** `docs/changes/dark-mode/intent.md` has the problem, the constraints and four success criteria. The three answers to the interview: the choice is kept in the browser, light mode is proved unchanged by a one-off pixel comparison, and the plan picks the dark colours the brand leaves open.
+- **Spec: updated, not yet agreed.** `docs/spec.md` describes dark mode: the mode button in the top bar (5.1), a new "Dark mode" part of section 6 with the dark colours and their contrast, how the tokens switch (7, Colours and modes), and the new tests (10). No code changed.
+
 ## Using the app
 
 - **Start:** `npm run dev` in the repo folder. It installs anything missing, starts the backend (port 8000) and the frontend (port 5173), and opens the dashboard in the browser. Ctrl+C stops both. To use other ports, set `ACCOUNTABLE_API_PORT` and `ACCOUNTABLE_WEB_PORT`.

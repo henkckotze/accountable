@@ -40,7 +40,8 @@ One salesperson, who isn't technical, uses Accountable on their own computer eve
 
 - Sign-in, user accounts, several people sharing the same data, or a record of who did what.
 - Using it from anywhere but the computer it runs on.
-- A dark mode or a layout for phones.
+- A layout for phones.
+- Following the device's own light or dark setting. The app opens in light mode until the user switches to dark (6, Dark mode).
 - AI features.
 - Email, calendar or phone integrations.
 - Currencies other than US dollars.
@@ -199,9 +200,9 @@ Dates read this way everywhere, including in date fields (5.8). Dates are never 
 
 ### 5.1 Layout and navigation
 
-- A Midnight top bar, 64px tall, holds the wordmark in white on the left and the five sections in Sea Mist: Dashboard, Organizations, Contacts, Deals and Pipeline. The current section is a Sea Green pill with Midnight text. There's no line under the bar. Using a top bar leaves the pipeline the full width of the window for its six columns.
+- A Midnight top bar, 64px tall, holds the wordmark in white on the left and the five sections in Sea Mist: Dashboard, Organizations, Contacts, Deals and Pipeline. The current section is a Sea Green pill with Midnight text. There's no line under the bar. Using a top bar leaves the pipeline the full width of the window for its six columns. At the right end of the bar, the mode button switches between light and dark mode (6, Dark mode).
 - Each page starts with a header: the page title, the number of records where it helps, and the main button, such as "New deal".
-- The app is light mode only, designed for a laptop or desktop screen. The screens are designed for 1440 x 900 and work well from 1280 pixels wide. In narrower windows, the board scrolls sideways.
+- The app has a light mode, which is the default, and a dark mode (6, Dark mode). It's designed for a laptop or desktop screen. The screens are designed for 1440 x 900 and work well from 1280 pixels wide. In narrower windows, the board scrolls sideways.
 - Addresses: `/` (dashboard), `/organizations`, `/organizations/:id`, `/contacts`, `/contacts/:id`, `/deals`, `/deals/:id` and `/pipeline`. Opening an address for a record that doesn't exist shows "This deal doesn't exist. It may have been deleted.", with a link back to the list.
 
 ### 5.2 The three main tables
@@ -334,7 +335,7 @@ The brand skill comes first, ahead of any general design guidance. This section 
 
 ### The mockup
 
-The app looks like mockup 2, Midnight, one of the three in `docs/mockups/`. Its files are `2-midnight.html`, `2-midnight-dashboard.png` and `2-midnight-pipeline.png`. Sections 5.1, 5.3 and 5.7 describe its layout.
+The app looks like mockup 2, Midnight, one of the three in `docs/mockups/`. Its files are `2-midnight.html`, `2-midnight-dashboard.png` and `2-midnight-pipeline.png`. Sections 5.1, 5.3 and 5.7 describe its layout. The mockup is in light mode. Dark mode has no mockup of its own: it's the same layout in the dark colours (Dark mode, below).
 
 It was chosen for the board's layout. Each column is headed by a white panel with its total value, its expected revenue and a meter, and each card leads with the deal's value and probability. The rest of the mockup comes with it: the Midnight top bar, a small visual in each figure tile, and the open pipeline first on the dashboard. It has no Instrument Serif accent, which the rule below allows.
 
@@ -349,6 +350,8 @@ The mockup shows the look, not every behaviour. Where it and this spec differ, t
 All three are bundled with the app (the Fontsource packages, which contain the same files as Google Fonts) and are never fetched from Google, so the app works without an internet connection.
 
 ### Colours
+
+These are light mode's colours. Dark mode swaps some of them for its own (Dark mode, below).
 
 | Name | Fill | Text on it | Small text on white | Used for |
 |---|---|---|---|---|
@@ -390,6 +393,46 @@ All three are bundled with the app (the Fontsource packages, which contain the s
 - Colours follow the meanings above: revenue and won in Sea Green, lost in Sea Mist, and stages in their own colours. No colour is left to speak alone: the stage rows are named, and every shape has a tooltip.
 - Charts don't animate, and each one has a table for screen readers.
 
+### Dark mode
+
+The app has two modes: light mode, the default, which the rest of this spec describes, and dark mode, for people who prefer a dark screen.
+
+**Switching**
+
+- The mode button is at the right end of the top bar, on every page. In light mode it shows a moon and is labelled "Switch to dark mode". In dark mode it shows a sun and is labelled "Switch to light mode". The label is also its tooltip. Like the section links, it's a 36px round button with a Sea Mist icon that turns white on hover.
+- A click switches the whole app at once, without a reload: every section, chart, dialog, menu, tooltip and message. Colours don't fade from one mode to the other.
+- The choice is kept in the browser's local storage, under `accountable-mode`, as `light` or `dark`. It survives a refresh, closing the browser and restarting the app. Chrome and Edge each keep their own choice. It isn't stored with the data, so `npm run seed` leaves it alone. A tab that's already open keeps its mode until it's reloaded.
+- The app opens in light mode when nothing is stored, when anything other than `dark` is stored, or when the storage can't be read, with no error in the console. It doesn't follow the device's own light or dark setting.
+- A small script in `index.html` reads the choice and sets the mode before the page is first painted, so a page in dark mode never flashes light while it loads.
+
+**Colours**
+
+Sections 5 and 6 name light mode's colours. In dark mode, each colour in this table is swapped for its dark counterpart. Where the spec says a surface is white, as for the pipeline's column headers and pills, dark mode uses black. White text stays white. Only colours change: the layout, fonts, sizes, spacing and shapes are the same in both modes.
+
+| Used for | Light mode | Dark mode | Dark mode text contrast on black, the page and Midnight |
+|---|---|---|---|
+| Page background, and fills in the page colour, such as quiet buttons and the activity icons' squares | `#F0F4F5` | `#04232E` | |
+| Panels, cards, pills, fields and other buttons | White | Black `#000000` | |
+| Dialogs, menus, popovers, pickers, calendars and messages | White | Midnight `#073B4C` | |
+| Top bar and tooltips | Midnight | Midnight | |
+| Ink | Midnight | Sea Mist `#CDD8DB` | 14.4:1, 11.2:1, 8.3:1 |
+| Secondary text, axis labels | Muted ink `#4F6D78` | `#93ABB4` | 8.7:1, 6.8:1, 5.0:1 |
+| Sea Green small text | `#037A5B` | `#5CE6C0` | 13.5:1, 10.5:1, 7.8:1 |
+| Marigold small text | `#8A5A00` | `#FFD27A` | 14.8:1, 11.5:1, 8.5:1 |
+| Coral small text | `#B4461F` | `#FFA88C` | 11.2:1, 8.7:1, 6.5:1 |
+| Cerulean small text, links, focus rings | `#0D6E8E` (rings `#118AB2`) | `#5EC4E8` | 10.5:1, 8.2:1, 6.1:1 |
+| Raspberry small text: late, overdue, field errors | `#C8264F` | `#FF7A98` | 8.5:1, 6.6:1, 4.9:1 |
+| The Negotiation stage | Midnight `#073B4C` | Light Midnight `#8FB8C8` | |
+| The Lost stage, lost bars | Sea Mist `#CDD8DB` | Dim grey `#4D6168` | |
+
+- **The same in both modes:** the fills for New (Cerulean), Qualified (Marigold), Proposal (Coral) and Won (Sea Green); the top bar, with its white wordmark, Sea Mist sections and Sea Green pill; the logo; the main button, Sea Green with Midnight text; and the delete button and the Late and Overdue labels, `#C8264F` with white text (5.5:1). Text on a bright fill stays Midnight.
+- **Stages:** in light mode Negotiation is drawn in the ink colour, so in dark mode it takes a light Midnight that stays clear on black (9.9:1). Lost stays the quiet stage: a dim grey (3.2:1 on black) takes the place of Sea Mist, which would otherwise be the brightest stage on a dark page. The contact statuses keep their colours, because none of them uses Midnight or Sea Mist.
+- **Contrast:** the rules under Colours apply unchanged. In dark mode, small text measures 4.5:1 or better on every surface it can sit on: black, the page and Midnight. Field borders and checkbox outlines measure 3:1 or better against their surface.
+- **Raised surfaces:** a shadow barely shows on a dark page, so dialogs, menus, popovers, the pickers, the calendars and messages are Midnight rather than black, which keeps them apart from the black panels behind them. They keep their shadows, in black. The backdrop behind a dialog darkens the page with black instead of Midnight.
+- **Tints:** badges, the probability pills and the pale bars of the meters and the pipeline visual are tints of their colour. In light mode the colour is mixed with white. In dark mode it's mixed with black, at about 22% for badges and pills and 40% for pale bars, and the text on a tint is Sea Mist, at 9.5:1 or better.
+- **Lines and quiet fills:** gridlines, row separators, the stage track's steps not yet reached, hover fills and loading placeholders are dark greys in dark mode, as faint against black as the light ones are against white. The page declares its colour scheme (`color-scheme`), so the browser's own scrollbars turn dark too.
+- **Charts** use the same swaps: revenue and won in Sea Green, lost in the dim grey, stages in their dark-mode colours, axis labels in the dark secondary text colour, and Midnight tooltips. The faint fill under the revenue line stays the only gradient.
+
 ### Writing
 
 The app's text is plain business English with short labels, such as "New deal", "Log activity" and "Save changes". It has no exclamation marks and no jargon. Messages say what happened and, if something went wrong, what to do next.
@@ -420,7 +463,7 @@ data/accountable.db   the user's database (created on first start; not in git)
 | Tables (search, sort, pages) | TanStack Table |
 | Charts | Recharts |
 | Drag and drop on the board | dnd-kit (core and sortable), with its keyboard support |
-| Styling | Tailwind CSS 4, with the brand colours and fonts as theme tokens |
+| Styling | Tailwind CSS 4, with the brand colours and fonts as theme tokens. Each colour token has a light and a dark value. |
 | Dialogs, menus, popovers, selects, tooltips | shadcn/ui (built on Radix), with cmdk for searchable pickers |
 | Forms and validation | React Hook Form and Zod |
 | Calendar | react-day-picker |
@@ -432,6 +475,8 @@ data/accountable.db   the user's database (created on first start; not in git)
 The main tables load the whole list once, then search, sort and page it in the browser. That's fast at the sizes in section 1: 2,000 contacts is about 300 KB of JSON, sent over the computer's own network connection.
 
 After every change, the app reloads the data on screen, and the dashboard is always included. Moves on the board are shown immediately, before the server has saved them, and are put back if saving fails.
+
+**Colours and modes.** Every colour is a token in `frontend/src/index.css`, defined once with its light value and its dark value. Dark mode is a `dark` class on the `<html>` element, which switches every token to its dark value. Components, charts and messages name tokens, as Tailwind classes or as `var(--color-…)` in Recharts and Sonner props. No other file holds a colour value or a `dark:` class of its own. The script in `index.html` sets the class from local storage before the first paint, and the mode button changes both the class and the stored choice. None of this needs another library.
 
 ### Backend
 
@@ -570,7 +615,11 @@ The tests use a database of their own in a temporary folder, and their own ports
   - requests addressed to another host being refused;
   - the sample data following every rule;
   - `npm run seed` with "no" (nothing changes) and with "yes" (the sample data is back).
-- **Frontend (Vitest):** the date, money and percentage formats; expected revenue and totals; lateness; board moves, including two saving at once; table search and sort; phone links; and the form rules, such as the stage filling in the probability, the main contact filling in the organization and the industry suggestions.
+- **Frontend (Vitest):**
+  - the date, money and percentage formats; expected revenue and totals; lateness; board moves, including two saving at once; table search and sort; phone links; and the form rules, such as the stage filling in the probability, the main contact filling in the organization and the industry suggestions;
+  - the stored mode, which is light unless `dark` is stored and the storage can be read;
+  - the contrast of each dark-mode text colour on black, the page and Midnight, read from the tokens in `index.css`;
+  - that no frontend file other than `index.css` and the tests holds a colour value or a `dark:` class.
 - **Launcher (Node's test runner):** the command that opens the browser on each system, when the packages need installing, the port settings, and the port-in-use message.
 - **End to end (Playwright with the installed Google Chrome):** tests that work through the screens as a user would:
   - add, search, sort, page, edit and delete each record, then reload and check the result;
@@ -579,8 +628,9 @@ The tests use a database of their own in a temporary folder, and their own ports
   - dragging cards between columns and within a column, with the mouse and the keyboard, checking the figures before and after a reload;
   - Won and Lost;
   - logging activities and follow-ups, and seeing them in the timelines and on the dashboard;
-  - the dashboard figures after a win and after a new follow-up.
+  - the dashboard figures after a win and after a new follow-up;
+  - dark mode: the app opens in light mode, the mode button switches it to dark, the choice is kept after a reload, and switching back to light is kept too.
 
   Every test fails on an error or warning in the browser's console, an uncaught error in the page, or any request that leaves the computer.
 - **Speed:** the checks in section 9, run against the large data set.
-- **The walkthrough:** passing tests don't replace using the app. Someone uses it in Chrome the way a salesperson would, through every section and action a change touches, with the console open. They check each screen by eye against the mockup and the brand, and the console shows no errors.
+- **The walkthrough:** passing tests don't replace using the app. Someone uses it in Chrome the way a salesperson would, through every section and action a change touches, in light mode and in dark mode, with the console open. They check each screen by eye against the mockup and the brand, and the console shows no errors.
