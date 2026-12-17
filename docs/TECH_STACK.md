@@ -93,3 +93,7 @@ gitleaks isn't an npm or Python package, so it's installed once by hand, like uv
 
 - A git pre-commit hook, run by lefthook (`lefthook.yml`), formats the staged files, then runs the lint, type and secret checks on them. `npm install` sets it up through lefthook's install script, which `allowScripts` in `package.json` approves.
 - Claude Code's hooks are in `.claude/settings.json`, and their scripts in `scripts/`: `claude-check-on-stop.mjs` runs `npm run check:quick` when Claude finishes a turn, and `claude-protect-env.mjs` refuses any change to a `.env` file. Like the launcher, they use only Node's built-in modules.
+
+## CI
+
+GitHub Actions (`.github/workflows/ci.yml`) runs `npm run check` on each push to any branch, after a gitleaks scan of its own. gitleaks is pinned to a version, and the download is checked against its release's checksums. The actions are pinned to major versions, except astral-sh/setup-uv, which has no major version tags: it's pinned to a release, and installs the latest uv. The end-to-end tests use the Google Chrome on GitHub's Ubuntu runner.

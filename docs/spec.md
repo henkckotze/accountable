@@ -524,6 +524,10 @@ All addresses start with `/api`, and all bodies are JSON. Field names are `snake
   - When Claude finishes a turn, `npm run check:quick` runs. If it fails, the hook stops Claude from finishing and sends it the output of the checks that failed, to fix. It does this once a turn: the next time Claude finishes, it lets it, so it can't loop. It skips the check when nothing has changed since the check last passed. The whole output is in `logs/stop-check.log`.
   - Before Claude edits or writes a file or runs a shell command, the hook refuses any change to a `.env` file, in any folder. It refuses a shell command that names a `.env` file even if the command only reads it, because a command's text can't show whether it changes the file.
 
+### CI
+
+GitHub Actions runs one job, `check` (`.github/workflows/ci.yml`), on each push to any branch. It installs gitleaks and scans the git history and the repo folder first, so that a leaked secret fails the run straight away. Then it installs Node 24 and the latest uv, and runs `npm ci` and `npm run check`, with the end-to-end tests in the Google Chrome that GitHub's Ubuntu runner already has. It fails if `uv.lock` is out of date, as `npm ci` does for `package-lock.json`. When the run fails, it uploads the Playwright HTML report, which the end-to-end tests write only on CI. It uses no secrets.
+
 ## 8. Sample data
 
 The sample data belongs to a generic small B2B business that sells services and equipment to other businesses. All of it is made up. The company and people names aren't real, and the websites and email addresses use the reserved `.example` domain, such as `harbourline.example`. Dates are set relative to the day the data is loaded. Everything else comes out the same every time.

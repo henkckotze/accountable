@@ -96,6 +96,7 @@ The branch was reviewed against main in three passes: bugs, security, and match 
   - Also fixed: panel headings with a count are read as "Contacts 4", not "Contacts4", and the table's pagination handler, which never ran, is gone.
   - Still unused and left in place: `findCard` in `frontend/src/lib/board.ts`, and the `toggle` and `toggle-group` UI parts.
 - **Hooks: done.** A lefthook pre-commit hook formats the staged files and stages the result, then runs ESLint, ruff check, tsc, ty and gitleaks on the staged changes, without the tests. It takes a second or two. Claude Code has a Stop hook that runs `npm run check:quick` when Claude finishes a turn and blocks it once to send back what failed, and a PreToolUse hook that refuses any change to a `.env` file. Tested by commits with each kind of problem, headless Claude Code sessions, and the launcher tests.
+- **CI: done.** `.github/workflows/ci.yml` runs one job, `check`, on each push to any branch: gitleaks first, then `npm run check` with Node 24, the latest uv and the runner's Google Chrome. When the run fails, it uploads the Playwright report. Tested locally, not yet on GitHub: the gitleaks steps as written, which fail on a committed fake token, and `npm ci` and `npm run check` in a fresh clone with `CI` and `UV_LOCKED` set.
 
 ## Using the app
 
