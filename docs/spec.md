@@ -448,9 +448,10 @@ pyproject.toml        Python project (backend), with uv.lock
 backend/              FastAPI app, database tables, migrations, rules, sample data, tests
 frontend/             React app (Vite), with its unit tests
 e2e/                  Playwright tests, including the speed tests
-scripts/              the dev launcher and the test runner, with the launcher's tests
+scripts/              the dev launcher, the test runner and Claude Code's hooks, with their tests
 shared/               calculation examples that the backend and frontend tests both check
 docs/                 this spec, the stack, the status, the mockups and docs/changes/
+.claude/              Claude Code's settings, the brand skill and the subagents
 data/accountable.db   the user's database (created on first start; not in git)
 ```
 
@@ -570,6 +571,13 @@ All addresses start with `/api`, and all bodies are JSON. Field names are `snake
   - When Claude finishes a turn, `npm run check:quick` runs. If it fails, the hook stops Claude from finishing and sends it the output of the checks that failed, to fix. It does this once a turn: the next time Claude finishes, it lets it, so it can't loop. It skips the check when nothing has changed since the check last passed. The whole output is in `logs/stop-check.log`.
   - Before Claude edits or writes a file or runs a shell command, the hook refuses any change to a `.env` file, in any folder. It refuses a shell command that names a `.env` file even if the command only reads it, because a command's text can't show whether it changes the file.
 
+### Subagents
+
+Claude Code has two subagents for this project, in `.claude/agents/`. Both run on Sonnet, report what they find and change no code.
+
+- **reviewer** reviews the changes on a branch against `docs/REVIEW.md`: the commits since `main` and the work not yet committed. It reports its findings by severity, Important first, then at most five nits. It reads files and runs only shell commands that read, such as `git diff`, `git log`, `git show` and `grep`. A hook of its own (`scripts/claude-read-only-bash.mjs`) refuses any other command: a program not on its list, a git command that changes the repo, a redirect to a file or a command run inside another.
+- **ui-check** checks the running app (`npm run dev`) in the browser with the Playwright MCP server in `.mcp.json`. It opens each address in 5.1, and a deal that doesn't exist, at 1440 x 900 in light and dark mode. For each one it takes a screenshot and checks it against the brand skill and this spec, and it reports anything broken, off-brand or different from the spec. Its screenshots go in `.playwright-mcp/`, which git ignores. It has no shell and can't edit files, and it doesn't save, delete or move any record.
+
 ### CI
 
 GitHub Actions runs one job, `check` (`.github/workflows/ci.yml`), on each push to any branch. It installs gitleaks and scans the git history and the repo folder first, so that a leaked secret fails the run straight away. Then it installs Node 24 and the latest uv, and runs `npm ci` and `npm run check`, with the end-to-end tests in the Google Chrome that GitHub's Ubuntu runner already has. It fails if `uv.lock` is out of date, as `npm ci` does for `package-lock.json`. When the run fails, it uploads the Playwright HTML report, which the end-to-end tests write only on CI. It uses no secrets.
@@ -621,7 +629,7 @@ The tests use a database of their own in a temporary folder, and their own ports
   - the stored mode, which is light unless `dark` is stored and the storage can be read;
   - the contrast of each dark-mode text colour on black, the page and Midnight, read from the tokens in `index.css`;
   - that no frontend file other than `index.css` and the tests holds a colour value or a `dark:` class.
-- **Launcher (Node's test runner):** the command that opens the browser on each system, when the packages need installing, the port settings, and the port-in-use message.
+- **Launcher (Node's test runner):** the command that opens the browser on each system, when the packages need installing, the port settings, and the port-in-use message. The same runner tests Claude Code's hooks: the `.env` guard, the check when Claude stops, and the reviewer's read-only shell, with the commands it lets through and those it refuses.
 - **End to end (Playwright with the installed Google Chrome):** tests that work through the screens as a user would:
   - add, search, sort, page, edit and delete each record, then reload and check the result;
   - the three delete rules;

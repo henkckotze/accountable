@@ -65,6 +65,113 @@ describe('the .env guard (PreToolUse)', () => {
   })
 })
 
+describe("the reviewer's read-only shell (PreToolUse)", () => {
+  function decision(command) {
+    const answer = runHook('claude-read-only-bash.mjs', {
+      hook_event_name: 'PreToolUse',
+      tool_name: 'Bash',
+      tool_input: { command },
+    })
+    return answer?.hookSpecificOutput.permissionDecision ?? 'allowed'
+  }
+
+  function assertAll(commands, expected) {
+    for (const command of commands) assert.equal(decision(command), expected, command)
+  }
+
+  test('lets through the commands a review reads with', () => {
+    assertAll(
+      [
+        'git diff main...HEAD',
+        'git log --oneline main..HEAD',
+        'git show HEAD:docs/spec.md',
+        'git status --short',
+        'git branch --show-current',
+        'git branch',
+        'git --no-pager diff --stat',
+        'git -C /home/me/project log -5 --format=%H',
+        'cd /home/me/project && git diff main...HEAD -- docs/spec.md',
+        'grep -rn "useState" frontend/src | head -20',
+        'find docs -name "*.md"',
+        'wc -l scripts/*.mjs',
+        'ls -la',
+      ],
+      'allowed',
+    )
+  })
+
+  test('lets output be thrown away or sent to the other stream', () => {
+    assertAll(['git diff main 2>/dev/null', 'git log 2>&1 | head', 'git status >/dev/null', 'ls x 2> /dev/null'], 'allowed')
+  })
+
+  test('reads operators inside quotes as text', () => {
+    assertAll(['grep -n "a|b; c > d && e" frontend/src/App.tsx', "git log --format='%h $(not run) `either`'"], 'allowed')
+  })
+
+  test('refuses programs that can change things', () => {
+    assertAll(['rm -rf frontend', 'npm test', 'touch x', "sed -i 's/a/b/' f", 'node -e "1"', '/usr/bin/git diff'], 'deny')
+  })
+
+  test("refuses git's commands that change the repo, and branch with anything but its listing options", () => {
+    assertAll(
+      [
+        'git commit -m x',
+        'git checkout main',
+        'git stash',
+        'git push',
+        'git reset --hard',
+        'git branch -D main',
+        'git branch new-branch',
+        'git -c core.pager=rm log',
+        'git -C',
+        'git',
+      ],
+      'deny',
+    )
+  })
+
+  test('refuses options that write a file or run another program', () => {
+    assertAll(
+      ['git diff --output=out.txt', 'git grep -Ovim foo', 'find . -delete', 'find . -name x -execdir rm {} +'],
+      'deny',
+    )
+  })
+
+  test('refuses redirects to or from a file', () => {
+    assertAll(
+      ['git diff > review.txt', 'git log >>out', 'git diff 2> errors.txt', 'cat x >/dev/nullx', 'wc -l < x', 'ls >& out'],
+      'deny',
+    )
+  })
+
+  test('refuses a command run inside another', () => {
+    assertAll(['git log $(rm x)', 'git log "$(rm x)"', 'cat `rm x`'], 'deny')
+  })
+
+  test('checks every command in a chain, a pipe or a list', () => {
+    assertAll(
+      ['git diff && rm x', 'git diff; rm x', 'git diff || rm x', 'git diff | tee out', 'git diff & rm x', 'git diff\nrm x'],
+      'deny',
+    )
+  })
+
+  test('refuses a variable set for a command, and a quote left open', () => {
+    assertAll(['GIT_EXTERNAL_DIFF=rm git diff', 'grep "abc file'], 'deny')
+  })
+
+  test('says why, and which commands it allows', () => {
+    const answer = runHook('claude-read-only-bash.mjs', { tool_name: 'Bash', tool_input: { command: 'rm x' } })
+    assert.match(
+      answer.hookSpecificOutput.permissionDecisionReason,
+      /^rm isn't one of the programs that only read\. The reviewer only runs commands that read: cat, .*git blame, /,
+    )
+  })
+
+  test('lets a tool call with no command through', () => {
+    assert.equal(runHook('claude-read-only-bash.mjs', { tool_name: 'Read', tool_input: { file_path: 'x' } }), undefined)
+  })
+})
+
 describe('the check when Claude stops (Stop)', () => {
   let project // a git repo, the project folder for the hook
   let fake // the fake check: it prints output.txt, exits with exit-code.txt, and counts its runs in runs.txt
