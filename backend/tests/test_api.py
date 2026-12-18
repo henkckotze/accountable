@@ -2,7 +2,10 @@
 
 from datetime import date, timedelta
 
+from backend.teammates import MAYA
 from backend.tests.conftest import TODAY, local_client
+
+MAYA_SHOWN = {"id": MAYA.id, "email": MAYA.email, "name": "Maya Ortiz"}
 
 
 def test_health(api):
@@ -68,6 +71,8 @@ def test_a_contact_has_their_organization_and_deals(api):
     assert record["organization"]["name"] == "Brightline Logistics"
     assert [d["id"] for d in record["deals"]] == [deal["id"]]
     assert record["status"] == "qualified"
+    assert record["created_by"] == record["updated_by"] == MAYA_SHOWN
+    assert "created_by" not in listed[0]
 
 
 def test_a_deal_has_its_organization_and_main_contact(api):
@@ -81,6 +86,8 @@ def test_a_deal_has_its_organization_and_main_contact(api):
     listed = api.get("/deals")
     assert listed[0]["main_contact"]["name"] == "Sarah Chen"
     assert api.get(f"/deals/{deal['id']}")["id"] == deal["id"]
+    assert deal["created_by"] == deal["updated_by"] == MAYA_SHOWN
+    assert "created_by" not in listed[0]
 
 
 def test_a_deal_added_at_won_or_lost_closes_today(api):

@@ -4,6 +4,7 @@ import pytest
 
 from backend.rules import dashboard as dash
 from backend.rules.stages import change_stage
+from backend.teammates import MAYA
 from backend.tests import builders as b
 from backend.tests.builders import ago
 from backend.tests.conftest import TODAY
@@ -73,10 +74,10 @@ def test_the_funnel_counts_how_far_each_deal_got(conn):
     b.deal(conn, contact_id, stage="proposal", value=12_345, created_at=this_year)
     b.deal(conn, contact_id, stage="won", value=20_000, created_at=this_year)
     lost = b.deal(conn, contact_id, stage="negotiation", value=7_000, created_at=this_year)
-    change_stage(conn, lost, "lost")  # lost from Negotiation
+    change_stage(conn, lost, "lost", by=MAYA.id)  # lost from Negotiation
     b.deal(conn, contact_id, stage="lost", value=3_000, created_at=this_year)  # created at Lost: New only
     moved_back = b.deal(conn, contact_id, stage="negotiation", value=4_000, created_at=this_year)
-    change_stage(conn, moved_back, "qualified")  # counts at its current stage, even though it got further
+    change_stage(conn, moved_back, "qualified", by=MAYA.id)  # counts at its current stage, even though it got further
     b.deal(conn, contact_id, stage="won", value=500_000, created_at=_local(2025, 12, 31, 23, 59))  # too old
     b.deal(conn, contact_id, stage="new", value=1, created_at=_local(2026, 1, 1, 0, 0))  # the first moment counts
 
@@ -94,9 +95,9 @@ def test_the_funnel_counts_how_far_each_deal_got(conn):
 def test_a_deal_lost_twice_counts_from_the_stage_of_its_latest_loss(conn):
     contact_id = b.contact(conn)
     deal_id = b.deal(conn, contact_id, stage="qualified", value=1_000)
-    change_stage(conn, deal_id, "lost")
-    change_stage(conn, deal_id, "proposal")
-    change_stage(conn, deal_id, "lost")
+    change_stage(conn, deal_id, "lost", by=MAYA.id)
+    change_stage(conn, deal_id, "proposal", by=MAYA.id)
+    change_stage(conn, deal_id, "lost", by=MAYA.id)
     funnel = {f["stage"]: f["value"] for f in dash.funnel(conn, TODAY)}
     assert funnel == {"new": 1_000, "qualified": 1_000, "proposal": 1_000, "negotiation": 0, "won": 0}
 
@@ -108,7 +109,7 @@ def test_follow_ups_and_recent_activity(conn):
     soon = b.activity(conn, deal_id=deal_id, follow_up_date=TODAY + timedelta(days=3), occurred_at=ago(days=8))
     for i in range(10):
         b.activity(conn, contact_id=contact_id, occurred_at=ago(days=7, minutes=i))
-    change_stage(conn, deal_id, "won")
+    change_stage(conn, deal_id, "won", by=MAYA.id)
 
     result = dash.dashboard(conn, TODAY)
     assert [f["id"] for f in result["follow_ups"]["overdue"]] == [overdue]

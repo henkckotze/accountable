@@ -1,0 +1,30 @@
+# The team's Accountable on Render's free plan (docs/specs/deploy.md). It's set up by hand, once, in
+# Render's dashboard, from this file. The three Supabase settings are entered there, never here.
+services:
+  - type: web
+    name: accountable
+    runtime: python
+    plan: free
+    # The Render region nearest the team's Supabase project, because every query crosses between the two.
+    # It can't be changed once the service exists.
+    region: frankfurt
+    # No branch line: the service deploys the branch chosen when it's set up, main, once CI passes on it.
+    autoDeployTrigger: checksPass
+    # The frontend is built with SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY, which Render passes to the build.
+    buildCommand: npm ci && npm run build -w frontend && uv sync --frozen --no-dev
+    # The backend brings the tables up to date, loads the sample data into a new database, and serves the
+    # built frontend and the API from the one address.
+    startCommand: uv run --frozen --no-dev uvicorn backend.main:create_app --factory --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    envVars:
+      # pyproject.toml needs Python 3.12, and Render's default is newer.
+      - key: PYTHON_VERSION
+        value: 3.12.12
+      - key: NODE_VERSION
+        value: "24"
+      - key: DATABASE_URL
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_PUBLISHABLE_KEY
+        sync: false

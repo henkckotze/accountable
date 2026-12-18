@@ -1,5 +1,0 @@
-/* Hides the mode button for the light-mode comparison. visibility: hidden keeps its place, so the
-   top bar behind it is still compared. */
-[data-slot='mode-button'] {
-  visibility: hidden !important;
-}

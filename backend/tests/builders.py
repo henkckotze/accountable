@@ -7,19 +7,24 @@ from sqlalchemy import Connection, select
 from backend import clock, db
 from backend.constants import USUAL_PROBABILITY
 from backend.rules import positions
-from backend.tables import activities, contacts, deals, events, organizations
+from backend.tables import activities, contacts, deals, events, organizations, with_name_key
 
 
-def org(conn: Connection, name: str = "Brightline Logistics", **fields) -> int:
+def _who(by: str | None) -> dict:
+    """Who added the record, as a teammate's user id, or no one, as on records from before sign-in."""
+    return {"created_by": by, "updated_by": by}
+
+
+def org(conn: Connection, name: str = "Brightline Logistics", by: str | None = None, **fields) -> int:
     now = clock.now()
-    values = {"name": name, "created_at": now, "updated_at": now, **fields}
-    return db.insert_row(conn, organizations, **values)
+    values = {"name": name, "created_at": now, "updated_at": now, **_who(by), **fields}
+    return db.insert_row(conn, organizations, **with_name_key(values))
 
 
-def contact(conn: Connection, name: str = "Sarah Chen", status: str = "lead", **fields) -> int:
+def contact(conn: Connection, name: str = "Sarah Chen", status: str = "lead", by: str | None = None, **fields) -> int:
     now = clock.now()
-    values = {"name": name, "status": status, "created_at": now, "updated_at": now, **fields}
-    return db.insert_row(conn, contacts, **values)
+    values = {"name": name, "status": status, "created_at": now, "updated_at": now, **_who(by), **fields}
+    return db.insert_row(conn, contacts, **with_name_key(values))
 
 
 def deal(
@@ -32,10 +37,12 @@ def deal(
     close_date: date | None = None,
     position: int | None = None,
     created_at: datetime | None = None,
+    by: str | None = None,
     **fields,
 ) -> int:
     now = clock.now()
     values = {
+        **_who(by),
         "name": name,
         "main_contact_id": main_contact_id,
         "stage": stage,
@@ -47,7 +54,7 @@ def deal(
         "updated_at": now,
         **fields,
     }
-    deal_id = db.insert_row(conn, deals, **values)
+    deal_id = db.insert_row(conn, deals, **with_name_key(values))
     if position is None:
         positions.put_on_top(conn, deal_id, stage, stage)
     return deal_id
@@ -62,9 +69,11 @@ def activity(
     occurred_at: datetime | None = None,
     follow_up_date: date | None = None,
     follow_up_done: bool = False,
+    by: str | None = None,
 ) -> int:
     now = clock.now()
     values = {
+        **_who(by),
         "type": type,
         "contact_id": contact_id,
         "deal_id": deal_id,

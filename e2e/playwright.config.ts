@@ -10,8 +10,16 @@ const root = path.resolve(import.meta.dirname, '..')
 process.env.ACCOUNTABLE_E2E_DIR ??= mkdtempSync(path.join(tmpdir(), 'accountable-e2e-'))
 const dbPath = path.join(process.env.ACCOUNTABLE_E2E_DIR, 'accountable.db')
 
+// The servers never get the settings that reach the team's Supabase project. They sign in through the
+// backend's stand-in for Supabase Auth, which the frontend reaches at /stand-in-auth on its own address.
+const outside = ['DATABASE_URL', 'SUPABASE_URL', 'SUPABASE_PUBLISHABLE_KEY']
+const shell = Object.fromEntries(Object.entries(process.env).filter(([name]) => !outside.includes(name)))
+
 const env = {
-  ...process.env,
+  ...shell,
+  ACCOUNTABLE_STAND_IN_AUTH: '1',
+  SUPABASE_URL: '/stand-in-auth',
+  SUPABASE_PUBLISHABLE_KEY: 'stand-in',
   ACCOUNTABLE_TEST_MODE: '1',
   ACCOUNTABLE_TODAY: TODAY,
   ACCOUNTABLE_DB_PATH: dbPath,

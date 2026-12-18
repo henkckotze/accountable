@@ -6,13 +6,14 @@ The same rules through the edit and move routes are checked at the end of test_a
 from datetime import date
 
 from backend.rules.stages import StageChange, apply_new_deal_rules, change_stage
+from backend.teammates import MAYA, SAM
 from backend.tests import builders as b
 from backend.tests.conftest import TODAY
 
 
 def test_a_stage_change_adds_a_moved_from_entry(conn):
     deal_id = b.deal(conn, b.contact(conn), stage="proposal")
-    change = change_stage(conn, deal_id, "negotiation")
+    change = change_stage(conn, deal_id, "negotiation", by=MAYA.id)
     assert change == StageChange(from_stage="proposal", to_stage="negotiation", contact_became_customer=False)
     [event] = b.events_of(conn, deal_id=deal_id)
     assert (event.kind, event.from_stage, event.to_stage) == ("stage_changed", "proposal", "negotiation")
@@ -20,20 +21,20 @@ def test_a_stage_change_adds_a_moved_from_entry(conn):
 
 def test_the_probability_becomes_the_usual_one(conn):
     deal_id = b.deal(conn, b.contact(conn), stage="new", probability=40)
-    change_stage(conn, deal_id, "proposal")
+    change_stage(conn, deal_id, "proposal", by=MAYA.id)
     assert b.get_deal(conn, deal_id).probability == 50
 
 
 def test_a_probability_in_the_same_save_is_kept(conn):
     deal_id = b.deal(conn, b.contact(conn), stage="new")
-    change_stage(conn, deal_id, "proposal", probability=65)
+    change_stage(conn, deal_id, "proposal", probability=65, by=MAYA.id)
     assert b.get_deal(conn, deal_id).probability == 65
 
 
 def test_moving_to_won_sets_today_and_makes_the_contact_a_customer(conn):
     contact_id = b.contact(conn, status="qualified")
     deal_id = b.deal(conn, contact_id, name="Brightline renewal", stage="negotiation", close_date=date(2027, 2, 1))
-    change = change_stage(conn, deal_id, "won")
+    change = change_stage(conn, deal_id, "won", by=MAYA.id)
     deal = b.get_deal(conn, deal_id)
     assert deal.close_date == TODAY
     assert deal.probability == 100
@@ -48,7 +49,7 @@ def test_moving_to_won_sets_today_and_makes_the_contact_a_customer(conn):
 def test_a_contact_already_a_customer_gets_no_new_entry(conn):
     contact_id = b.contact(conn, status="customer")
     deal_id = b.deal(conn, contact_id, stage="proposal")
-    change = change_stage(conn, deal_id, "won")
+    change = change_stage(conn, deal_id, "won", by=MAYA.id)
     assert change == StageChange(from_stage="proposal", to_stage="won", contact_became_customer=False)
     assert b.events_of(conn, kind="became_customer") == []
 
@@ -56,7 +57,7 @@ def test_a_contact_already_a_customer_gets_no_new_entry(conn):
 def test_moving_to_lost_sets_today(conn):
     contact_id = b.contact(conn, status="qualified")
     deal_id = b.deal(conn, contact_id, stage="qualified", close_date=date(2027, 3, 1))
-    change_stage(conn, deal_id, "lost")
+    change_stage(conn, deal_id, "lost", by=MAYA.id)
     deal = b.get_deal(conn, deal_id)
     assert deal.close_date == TODAY
     assert deal.probability == 0
@@ -67,8 +68,8 @@ def test_won_or_lost_with_a_close_date_in_the_same_save_keeps_it(conn):
     contact_id = b.contact(conn)
     won_id = b.deal(conn, contact_id, stage="negotiation")
     lost_id = b.deal(conn, contact_id, stage="proposal")
-    change_stage(conn, won_id, "won", close_date=date(2026, 12, 10))
-    change_stage(conn, lost_id, "lost", close_date=date(2026, 12, 1))
+    change_stage(conn, won_id, "won", by=MAYA.id, close_date=date(2026, 12, 10))
+    change_stage(conn, lost_id, "lost", by=MAYA.id, close_date=date(2026, 12, 1))
     assert b.get_deal(conn, won_id).close_date == date(2026, 12, 10)
     assert b.get_deal(conn, lost_id).close_date == date(2026, 12, 1)
 
@@ -76,7 +77,7 @@ def test_won_or_lost_with_a_close_date_in_the_same_save_keeps_it(conn):
 def test_moving_out_of_won_keeps_the_close_date_and_the_contacts_status(conn):
     contact_id = b.contact(conn, status="customer")
     deal_id = b.deal(conn, contact_id, stage="won", close_date=date(2026, 11, 3))
-    change = change_stage(conn, deal_id, "proposal")
+    change = change_stage(conn, deal_id, "proposal", by=MAYA.id)
     deal = b.get_deal(conn, deal_id)
     assert deal.close_date == date(2026, 11, 3)
     assert deal.probability == 50
@@ -87,21 +88,21 @@ def test_moving_out_of_won_keeps_the_close_date_and_the_contacts_status(conn):
 
 def test_moving_out_of_lost_keeps_the_close_date(conn):
     deal_id = b.deal(conn, b.contact(conn), stage="lost", close_date=date(2026, 10, 1))
-    change_stage(conn, deal_id, "new")
+    change_stage(conn, deal_id, "new", by=MAYA.id)
     assert b.get_deal(conn, deal_id).close_date == date(2026, 10, 1)
     assert b.get_deal(conn, deal_id).probability == 10
 
 
 def test_saving_the_same_stage_adds_nothing(conn):
     deal_id = b.deal(conn, b.contact(conn), stage="proposal", probability=60)
-    assert change_stage(conn, deal_id, "proposal") is None
+    assert change_stage(conn, deal_id, "proposal", by=MAYA.id) is None
     assert b.events_of(conn) == []
     assert b.get_deal(conn, deal_id).probability == 60
 
 
 def test_on_a_win_the_stage_change_reads_as_newer_than_the_customer_entry(conn):
     deal_id = b.deal(conn, b.contact(conn), stage="negotiation")
-    change_stage(conn, deal_id, "won")
+    change_stage(conn, deal_id, "won", by=MAYA.id)
     became, moved = b.events_of(conn)
     assert (became.kind, moved.kind) == ("became_customer", "stage_changed")
     assert became.occurred_at == moved.occurred_at
@@ -111,7 +112,7 @@ def test_on_a_win_the_stage_change_reads_as_newer_than_the_customer_entry(conn):
 def test_a_deal_created_at_won_makes_its_contact_a_customer_without_a_moved_entry(conn):
     contact_id = b.contact(conn, status="lead")
     deal_id = b.deal(conn, contact_id, name="Walk-in order", stage="won", close_date=TODAY)
-    assert apply_new_deal_rules(conn, deal_id) is True
+    assert apply_new_deal_rules(conn, deal_id, by=MAYA.id) is True
     assert b.get_contact(conn, contact_id).status == "customer"
     [event] = b.events_of(conn)
     assert (event.kind, event.deal_name) == ("became_customer", "Walk-in order")
@@ -120,7 +121,7 @@ def test_a_deal_created_at_won_makes_its_contact_a_customer_without_a_moved_entr
 def test_a_deal_created_at_an_open_stage_or_lost_changes_nothing(conn):
     contact_id = b.contact(conn, status="lead")
     for stage in ("new", "negotiation", "lost"):
-        assert apply_new_deal_rules(conn, b.deal(conn, contact_id, stage=stage)) is False
+        assert apply_new_deal_rules(conn, b.deal(conn, contact_id, stage=stage), by=MAYA.id) is False
     assert b.get_contact(conn, contact_id).status == "lead"
     assert b.events_of(conn) == []
 
@@ -194,3 +195,12 @@ def test_a_move_within_a_column_adds_no_entry_and_keeps_the_probability(api):
     assert moved["deal"]["position"] == 1
     assert moved["from_stage"] == "proposal"
     assert _timeline_kinds(api, a["id"]) == []
+
+
+def test_a_stage_change_is_a_change_by_the_person_making_it(conn):
+    contact_id = b.contact(conn, by=MAYA.id)
+    deal_id = b.deal(conn, contact_id, stage="negotiation", by=MAYA.id)
+    change_stage(conn, deal_id, "won", by=SAM.id)
+    assert (b.get_deal(conn, deal_id).created_by, b.get_deal(conn, deal_id).updated_by) == (MAYA.id, SAM.id)
+    contact = b.get_contact(conn, contact_id)
+    assert (contact.status, contact.created_by, contact.updated_by) == ("customer", MAYA.id, SAM.id)

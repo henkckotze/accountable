@@ -1,5 +1,6 @@
 """The large data set for the speed tests (spec 8): 500 organizations, 2,000 contacts, 1,000 deals
-(about 400 open) and 5,000 activities, following the same rules as the sample data."""
+(about 400 open) and 5,000 activities, following the same rules as the sample data and added by the
+same made-up teammates."""
 
 import random
 from datetime import datetime, timedelta
@@ -15,6 +16,7 @@ from backend.sample_data import (
     Clock,
     Dataset,
     add_history,
+    add_who,
     number_positions,
     stage_path,
 )
@@ -219,4 +221,5 @@ def build_large(now: datetime) -> Dataset:
                 "updated_at": when,
             }
         )
+    add_who(data, now, SEED + 1)
     return data

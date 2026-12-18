@@ -90,6 +90,11 @@ describe('dark mode contrast', () => {
     expect(onMidnight, 'faint, so the edge never competes with the text').toBeLessThan(3)
   })
 
+  it("the top bar's search box: white text 7:1, and its Sea Mist icon and placeholder 4.5:1", () => {
+    expect(contrast('#ffffff', brand['--color-search-fill'])).toBeGreaterThanOrEqual(7)
+    expect(contrast(brand['--color-sea-mist'], brand['--color-search-fill'])).toBeGreaterThanOrEqual(4.5)
+  })
+
   it('the pairs that stay the same still pass: Midnight on Sea Green, and white on the alert colour', () => {
     expect(contrast(brand['--color-midnight'], brand['--color-sea-green'])).toBeGreaterThanOrEqual(4.5)
     expect(contrast('#ffffff', brand['--color-alert'])).toBeGreaterThanOrEqual(4.5)

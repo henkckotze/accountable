@@ -2,6 +2,7 @@ import { Link } from 'react-router'
 import { EntryMark } from '@/components/common/ActivityIcon'
 import { ACTIVITY_NAMES } from '@/lib/activities'
 import { formatDateTime } from '@/lib/format'
+import { personName } from '@/lib/people'
 import { appEntryText } from '@/lib/timelineLabel'
 import type { TimelineEntry } from '@/lib/types'
 import { cn } from '@/lib/utils'
@@ -47,6 +48,12 @@ export function RecentActivityPanel({ entries }: { entries: TimelineEntry[] }) {
                         <Link to={record.href} className="truncate text-cerulean-ink hover:underline">
                           {record.name}
                         </Link>
+                        <span aria-hidden>·</span>
+                      </>
+                    )}
+                    {activity?.created_by && (
+                      <>
+                        <span className="truncate">{personName(activity.created_by)}</span>
                         <span aria-hidden>·</span>
                       </>
                     )}

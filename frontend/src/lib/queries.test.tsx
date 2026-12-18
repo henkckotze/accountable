@@ -9,7 +9,7 @@ import {
 import { act, renderHook, waitFor } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { FieldErrors, NotFoundError, ServerDownError } from './api'
+import { FieldErrors, NotFoundError, ServerDownError, SignedOutError } from './api'
 import {
   keys,
   makeQueryClient,
@@ -125,6 +125,16 @@ describe('reading', () => {
     await waitFor(() => expect(result.current.isError).toBe(true))
     expect(result.current.error).toBeInstanceOf(NotFoundError)
     expect(fetch).toHaveBeenCalledTimes(1)
+  })
+
+  it('asks only once when the session has ended (401), and ends it in the browser', async () => {
+    const fetch = stubFetch(() => answer(401, { detail: 'Sign in to continue' }))
+    const client = makeQueryClient()
+    client.setQueryDefaults(keys.record('deals', 7), { retryDelay: 0 })
+    const { result } = setup(() => useDeal(7), client)
+    await waitFor(() => expect(result.current.isError).toBe(true))
+    expect(result.current.error).toBeInstanceOf(SignedOutError)
+    expect(urls(fetch).filter((url) => url.startsWith('/api/'))).toEqual(['/api/deals/7'])
   })
 
   it('asks once more when the server is down, then gives up', async () => {
@@ -329,7 +339,7 @@ describe('useDeleteRecord', () => {
     const client = loadedClient(...others, ...own)
     const { result } = setup(() => useDeleteRecord('deals'), client)
     await act(() => result.current.mutateAsync(7))
-    expect(fetch).toHaveBeenCalledWith('/api/deals/7', { method: 'DELETE', headers: undefined, body: undefined })
+    expect(fetch).toHaveBeenCalledWith('/api/deals/7', expect.objectContaining({ method: 'DELETE', body: undefined }))
     for (const key of others) expect(outOfDate(client, key)).toBe(true)
     for (const key of own) expect(outOfDate(client, key)).toBe(false)
   })

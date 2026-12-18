@@ -5,6 +5,7 @@ from backend import errors
 from backend.rules import deletes
 from backend.rules.stages import change_stage
 from backend.tables import activities, contacts, deals, events
+from backend.teammates import MAYA
 from backend.tests import builders as b
 
 
@@ -41,7 +42,7 @@ def test_deleting_another_contact_deletes_their_activities_and_customer_entries(
     contact_id = b.contact(conn)
     other = b.contact(conn, name="Dev Sharma")
     deal_id = b.deal(conn, contact_id, stage="negotiation")
-    change_stage(conn, deal_id, "won")  # adds a "Became a customer" entry for contact_id
+    change_stage(conn, deal_id, "won", by=MAYA.id)  # adds a "Became a customer" entry for contact_id
     b.activity(conn, contact_id=contact_id)
     b.activity(conn, contact_id=contact_id)
     kept = b.activity(conn, deal_id=deal_id)
@@ -61,7 +62,7 @@ def test_deleting_another_contact_deletes_their_activities_and_customer_entries(
 def test_deleting_a_deal_deletes_its_activities_and_stage_entries(conn):
     contact_id = b.contact(conn)
     deal_id = b.deal(conn, contact_id, stage="proposal")
-    change_stage(conn, deal_id, "won")
+    change_stage(conn, deal_id, "won", by=MAYA.id)
     b.activity(conn, deal_id=deal_id)
     b.activity(conn, deal_id=deal_id)
     b.activity(conn, deal_id=deal_id)
@@ -109,6 +110,6 @@ def test_missing_records_are_not_found(conn):
 def test_events_table_is_left_clean_after_cascades(conn):
     contact_id = b.contact(conn)
     deal_id = b.deal(conn, contact_id)
-    change_stage(conn, deal_id, "qualified")
+    change_stage(conn, deal_id, "qualified", by=MAYA.id)
     deletes.delete_deal(conn, deal_id)
     assert conn.execute(select(events)).all() == []

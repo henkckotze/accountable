@@ -3,7 +3,7 @@ from datetime import date
 import pytest
 from alembic.autogenerate import compare_metadata
 from alembic.migration import MigrationContext
-from sqlalchemy import insert, inspect
+from sqlalchemy import insert, inspect, select
 from sqlalchemy.exc import IntegrityError
 
 from backend import clock
@@ -17,6 +17,7 @@ def test_the_migration_gives_exactly_the_tables_in_tables_py(engine):
         differences = compare_metadata(MigrationContext.configure(connection), metadata)
     assert differences == []
     assert set(inspect(engine).get_table_names()) == {
+        "users",
         "organizations",
         "contacts",
         "deals",
@@ -107,3 +108,90 @@ def test_a_main_contact_cannot_be_deleted_by_the_database_either(engine):
         b.deal(conn, contact_id)
     with pytest.raises(IntegrityError), write(engine) as conn:
         conn.execute(contacts.delete().where(contacts.c.id == contact_id))
+
+
+def test_upgrading_a_database_with_data_keeps_every_record_and_link(tmp_path):
+    """SQLite changes a table by copying it. Dropping the old copy with foreign keys on would set links
+    to null or fail, so a database from before sign-in must come through the upgrade whole."""
+    from alembic import command
+
+    from backend.db import make_engine
+    from backend.migrate import alembic_config, migrate
+    from backend.sample_data import build_sample
+    from backend.tables import search_key
+
+    engine = make_engine(tmp_path / "old.db")
+    config = alembic_config()
+    with engine.connect() as connection:
+        config.attributes["connection"] = connection
+        command.upgrade(config, "0001")
+        connection.commit()
+    data = build_sample(clock.now())
+    with write(engine) as conn:
+        for table, rows in ((organizations, data.organizations), (contacts, data.contacts), (deals, data.deals)):
+            conn.execute(
+                insert(table), [{k: v for k, v in row.items() if k not in ("created_by", "updated_by")} for row in rows]
+            )
+
+    def links():
+        with engine.connect() as connection:
+            return (
+                connection.execute(select(contacts.c.id, contacts.c.organization_id).order_by(contacts.c.id)).all(),
+                connection.execute(
+                    select(deals.c.id, deals.c.organization_id, deals.c.main_contact_id).order_by(deals.c.id)
+                ).all(),
+            )
+
+    before = links()
+    migrate(engine)
+    assert links() == before
+    assert sum(1 for _, org in before[0] if org is not None) > 70
+    # 0003 fills in the search key for the names already there.
+    with engine.connect() as connection:
+        for table in (organizations, contacts, deals):
+            rows = connection.execute(select(table.c.name, table.c.name_key)).all()
+            assert rows and all(row.name_key == search_key(row.name) for row in rows), table.name
+    engine.dispose()
+
+
+def _at(tmp_path, revision: str | None):
+    from alembic import command
+
+    from backend.db import make_engine
+    from backend.migrate import alembic_config
+
+    engine = make_engine(tmp_path / "status.db")
+    if revision is not None:
+        config = alembic_config()
+        with engine.connect() as connection:
+            config.attributes["connection"] = connection
+            command.upgrade(config, revision)
+            connection.commit()
+    return engine
+
+
+def test_status_says_how_the_tables_stand(tmp_path):
+    from backend.migrate import migrate, status
+
+    engine = _at(tmp_path, None)
+    assert status(engine) == "new"
+    engine.dispose()
+    engine = _at(tmp_path, "0001")
+    assert status(engine) == "behind"
+    migrate(engine)
+    assert status(engine) == "current"
+    with write(engine) as conn:
+        conn.exec_driver_sql("UPDATE alembic_version SET version_num = '9999'")
+    assert status(engine) == "unknown"
+    engine.dispose()
+
+
+def test_the_status_command_prints_it_for_npm_start(tmp_path, monkeypatch, capsys):
+    from backend.migrate import main
+
+    _at(tmp_path, "0001").dispose()
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+    monkeypatch.setenv("ACCOUNTABLE_DB_PATH", str(tmp_path / "status.db"))
+    assert main(["status"]) == 0
+    assert capsys.readouterr().out == "behind\n"
+    assert main([]) == 2

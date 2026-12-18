@@ -8,6 +8,7 @@ from typing import Any
 
 from sqlalchemy import Connection, String, cast, literal, null, or_, select, true, union_all
 
+from backend import people
 from backend.constants import TIMELINE_PAGE
 from backend.tables import activities, contacts, deals, events
 
@@ -26,6 +27,7 @@ def _activity_rows(where):
         cast(null(), String).label("deal_name"),
         activities.c.deal_id,
         activities.c.contact_id,
+        activities.c.created_by,
     ).where(where)
 
 
@@ -43,6 +45,7 @@ def _event_rows(where):
         events.c.deal_name,
         events.c.deal_id,
         events.c.contact_id,
+        cast(null(), String).label("created_by"),
     ).where(where)
 
 
@@ -56,7 +59,8 @@ def _page(conn: Connection, activity_where, event_where, limit: int, offset: int
 
 
 def _describe(conn: Connection, rows) -> list[dict]:
-    """Adds the deal and contact each entry belongs to. An entry on a deal also names its main contact."""
+    """Adds the deal and contact each entry belongs to, and who logged each activity. An entry on a deal
+    also names its main contact."""
     deal_ids = {r.deal_id for r in rows if r.deal_id is not None}
     deal_info = {}
     if deal_ids:
@@ -71,6 +75,8 @@ def _describe(conn: Connection, rows) -> list[dict]:
         contact_names = dict(
             conn.execute(select(contacts.c.id, contacts.c.name).where(contacts.c.id.in_(contact_ids))).all()
         )
+
+    logged_by = people.find(conn, (r.created_by for r in rows))
 
     entries = []
     for r in rows:
@@ -98,6 +104,7 @@ def _describe(conn: Connection, rows) -> list[dict]:
                 "follow_up_done": bool(r.follow_up_done),
                 "deal_id": r.deal_id,
                 "contact_id": r.contact_id,
+                "created_by": logged_by.get(r.created_by) if r.created_by is not None else None,
             }
         entries.append(entry)
     return entries

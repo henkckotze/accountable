@@ -1,4 +1,8 @@
-"""npm run seed: puts back the sample data, after saying what will be lost and getting a typed yes."""
+"""npm run seed: puts back the sample data, after saying what will be lost and getting a typed yes.
+
+It works only on the local database (ACCOUNTABLE_DB_PATH), never on DATABASE_URL, even when that's set,
+so it can't touch the team's database on Supabase. Everyone who has signed in is kept, with their names.
+"""
 
 import sys
 

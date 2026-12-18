@@ -2,9 +2,10 @@ from fastapi import APIRouter, Response
 
 from backend import db, records
 from backend.api import DEFAULT_LIMIT, EngineDep, Limit, Offset
+from backend.auth import CurrentUser
 from backend.errors import NotFound
 from backend.rules import deletes, timelines
-from backend.schemas import DealImpact, DealIn, DealOut, DealPatch, MoveIn, MoveOut, TimelinePage
+from backend.schemas import DealDetail, DealImpact, DealIn, DealOut, DealPatch, MoveIn, MoveOut, TimelinePage
 
 router = APIRouter(prefix="/deals")
 
@@ -15,23 +16,23 @@ def list_deals(engine: EngineDep):
         return records.list_deals(conn)
 
 
-@router.post("", response_model=DealOut, status_code=201)
-def create_deal(body: DealIn, engine: EngineDep):
+@router.post("", response_model=DealDetail, status_code=201)
+def create_deal(body: DealIn, engine: EngineDep, user: CurrentUser):
     with db.write(engine) as conn:
-        deal_id = records.create_deal(conn, body.model_dump())
+        deal_id = records.create_deal(conn, body.model_dump(), user.id)
         return records.get_deal(conn, deal_id)
 
 
-@router.get("/{deal_id}", response_model=DealOut)
+@router.get("/{deal_id}", response_model=DealDetail)
 def get_deal(deal_id: int, engine: EngineDep):
     with db.read(engine) as conn:
         return records.get_deal(conn, deal_id)
 
 
-@router.patch("/{deal_id}", response_model=DealOut)
-def update_deal(deal_id: int, body: DealPatch, engine: EngineDep):
+@router.patch("/{deal_id}", response_model=DealDetail)
+def update_deal(deal_id: int, body: DealPatch, engine: EngineDep, user: CurrentUser):
     with db.write(engine) as conn:
-        records.update_deal(conn, deal_id, body.model_dump(exclude_unset=True))
+        records.update_deal(conn, deal_id, body.model_dump(exclude_unset=True), user.id)
         return records.get_deal(conn, deal_id)
 
 
@@ -43,9 +44,9 @@ def delete_deal(deal_id: int, engine: EngineDep):
 
 
 @router.post("/{deal_id}/move", response_model=MoveOut)
-def move_deal(deal_id: int, body: MoveIn, engine: EngineDep):
+def move_deal(deal_id: int, body: MoveIn, engine: EngineDep, user: CurrentUser):
     with db.write(engine) as conn:
-        return records.move_deal(conn, deal_id, body.stage, body.index)
+        return records.move_deal(conn, deal_id, body.stage, body.index, user.id)
 
 
 @router.get("/{deal_id}/timeline", response_model=TimelinePage)

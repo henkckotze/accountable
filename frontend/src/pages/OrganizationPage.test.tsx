@@ -13,6 +13,8 @@ import {
   seedTimeline,
   stubApi,
   testClient,
+  addedBy,
+  SAM,
 } from '@/test/render'
 import { OrganizationPage } from './OrganizationPage'
 
@@ -30,6 +32,7 @@ const BRIGHTLINE: OrganizationDetail = {
   open_value: 94000,
   expected_revenue: 47000,
   revenue_won: 120500,
+  ...addedBy(),
 }
 
 /** `organization` null: it hasn't loaded yet, so the page asks the server for it. */
@@ -72,6 +75,19 @@ describe('OrganizationPage (spec 5.4)', () => {
     expect(figure('Open value')).toHaveTextContent('$94,000')
     expect(figure('Expected revenue')).toHaveTextContent('$47,000')
     expect(figure('Revenue won (all time)')).toHaveTextContent('$120,500')
+  })
+
+  it('says who added the organization and who last changed it, under the header', () => {
+    setup({ organization: { ...BRIGHTLINE, ...addedBy({ updated_by: SAM }), updated_at: '2026-12-15T09:00:00Z' } })
+    expect(screen.getByText(/^Added by/)).toHaveTextContent(
+      'Added by Maya Ortiz on 1 Jan 2026. Last changed by Sam Patel on 15 Dec 2026.',
+    )
+  })
+
+  it('has no "Added by" line for an organization from before sign-in', () => {
+    setup({ organization: { ...BRIGHTLINE, created_by: null, updated_by: null } })
+    expect(screen.getByRole('heading', { name: 'Brightline Logistics' })).toBeInTheDocument()
+    expect(screen.queryByText(/Added by/)).not.toBeInTheDocument()
   })
 
   it('shows the notes', () => {

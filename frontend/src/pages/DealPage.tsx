@@ -8,6 +8,7 @@ import { DealForm } from '@/components/forms/DealForm'
 import { LoadError } from '@/components/layout/LoadError'
 import { NotFound } from '@/components/layout/NotFound'
 import { RecordSkeleton } from '@/components/layout/Skeletons'
+import { AddedBy } from '@/components/record/AddedBy'
 import { Figure, Figures, RecordHeader, RecordLayout } from '@/components/record/parts'
 import { StageTrack } from '@/components/record/StageTrack'
 import { RecordTimeline } from '@/components/timeline/RecordTimeline'
@@ -39,6 +40,7 @@ export function DealPage() {
         main={
           <RecordHeader
             title={deal.name}
+            addedBy={<AddedBy {...deal} />}
             badges={
               <>
                 <StageBadge stage={deal.stage} />

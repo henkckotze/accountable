@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { STAND_IN_TOKEN } from '@/test/session'
 import {
   api,
   ApiError,
@@ -8,7 +9,15 @@ import {
   onServerTrouble,
   serverIsUp,
   ServerDownError,
+  SignedOutError,
 } from './api'
+import { onSessionChange, STORAGE_KEY, type SessionState } from './auth'
+import { todayString } from './dates'
+
+/** What every request sends besides its body: the session's token and today's date on this device. */
+function signedIn(more: Record<string, string> = {}) {
+  return { Authorization: `Bearer ${STAND_IN_TOKEN}`, 'X-Today': todayString(), ...more }
+}
 
 function answer(status: number, body?: unknown) {
   return new Response(body === undefined ? null : JSON.stringify(body), {
@@ -40,7 +49,7 @@ describe('api requests', () => {
   it('reads from /api and returns the JSON answer', async () => {
     const fetch = stubFetch(() => answer(200, [{ id: 1, name: 'Acme' }]))
     await expect(api.get('/organizations')).resolves.toEqual([{ id: 1, name: 'Acme' }])
-    expect(fetch).toHaveBeenCalledWith('/api/organizations', { method: 'GET', headers: undefined, body: undefined })
+    expect(fetch).toHaveBeenCalledWith('/api/organizations', { method: 'GET', headers: signedIn(), body: undefined })
   })
 
   it('sends changes as JSON, with the method each change needs', async () => {
@@ -48,7 +57,7 @@ describe('api requests', () => {
     await api.post('/contacts', { name: 'Sarah Chen' })
     await api.patch('/contacts/3', { phone: null })
     await api.post('/deals/7/move')
-    const json = { 'Content-Type': 'application/json' }
+    const json = signedIn({ 'Content-Type': 'application/json' })
     expect(fetch.mock.calls).toEqual([
       ['/api/contacts', { method: 'POST', headers: json, body: '{"name":"Sarah Chen"}' }],
       ['/api/contacts/3', { method: 'PATCH', headers: json, body: '{"phone":null}' }],
@@ -60,7 +69,7 @@ describe('api requests', () => {
   it('a delete answered with no content resolves with nothing', async () => {
     const fetch = stubFetch(() => answer(204))
     await expect(api.delete('/deals/7')).resolves.toBeUndefined()
-    expect(fetch).toHaveBeenCalledWith('/api/deals/7', { method: 'DELETE', headers: undefined, body: undefined })
+    expect(fetch).toHaveBeenCalledWith('/api/deals/7', { method: 'DELETE', headers: signedIn(), body: undefined })
   })
 
   it('field errors (422) carry the message for each field', async () => {
@@ -185,5 +194,48 @@ describe('serverIsUp', () => {
     await expect(serverIsUp()).resolves.toBe(false)
     stubFetch(() => Promise.reject(new TypeError('Failed to fetch')))
     await expect(serverIsUp()).resolves.toBe(false)
+  })
+})
+
+describe('signing in to the API', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.useRealTimers()
+  })
+
+  it("sends today's date on this device, not in UTC", async () => {
+    // 00:30 on 16 Dec in Johannesburg, where the tests run, is still 15 Dec in UTC.
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-12-15T22:30:00Z'))
+    const fetch = stubFetch(() => answer(200, []))
+    await api.get('/deals')
+    expect(fetch.mock.calls[0][1]?.headers).toEqual({
+      Authorization: `Bearer ${STAND_IN_TOKEN}`,
+      'X-Today': '2026-12-16',
+    })
+  })
+
+  it('sends nothing without a session', async () => {
+    localStorage.removeItem(STORAGE_KEY)
+    const fetch = stubFetch(() => answer(200, []))
+    expect(await failure(api.get('/deals'))).toBeInstanceOf(SignedOutError)
+    expect(fetch).not.toHaveBeenCalled()
+  })
+
+  it('a 401 ends the session in the browser, and says so', async () => {
+    const states: SessionState[] = []
+    const stop = onSessionChange((state) => states.push(state))
+    await vi.waitFor(() => expect(states).toEqual([{ signedIn: true, ended: false }]))
+    const fetch = stubFetch(() => answer(401, { detail: 'Sign in to continue' }))
+    const error = await failure(api.get('/deals'))
+    expect(error).toBeInstanceOf(SignedOutError)
+    expect(error.status).toBe(401)
+    expect(localStorage.getItem(STORAGE_KEY)).toBeNull()
+    await vi.waitFor(() => expect(states.at(-1)).toEqual({ signedIn: false, ended: true }))
+    // Signing out of this browser only: the server is told to end this session, not every session.
+    expect(fetch.mock.calls.map(([url]) => url).filter((url) => url.includes('/logout'))).toEqual([
+      'http://localhost:3000/stand-in-auth/auth/v1/logout?scope=local',
+    ])
+    stop()
   })
 })

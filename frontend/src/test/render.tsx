@@ -8,7 +8,16 @@ import { MemoryRouter } from 'react-router'
 import { vi } from 'vitest'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { keys, type RecordKind } from '@/lib/queries'
-import type { Activity, Contact, Dashboard, Deal, OrganizationListItem, TimelineEntry } from '@/lib/types'
+import type {
+  Contact,
+  Dashboard,
+  Deal,
+  OrganizationListItem,
+  Person,
+  TimelineActivity,
+  TimelineEntry,
+  WhoAdded,
+} from '@/lib/types'
 
 export function testClient(data: { contacts?: Contact[]; organizations?: OrganizationListItem[] } = {}) {
   const client = new QueryClient({
@@ -30,6 +39,28 @@ export function renderWithApp(ui: ReactNode, client = testClient(), address = '/
 }
 
 const STAMP = '2026-01-01T09:00:00Z'
+
+// Two of the sample data's teammates (backend/teammates.py), and one who hasn't set a name.
+export const MAYA: Person = {
+  id: '00000000-0000-4000-a000-000000000001',
+  email: 'maya@accountable.example',
+  name: 'Maya Ortiz',
+}
+export const SAM: Person = {
+  id: '00000000-0000-4000-a000-000000000002',
+  email: 'sam@accountable.example',
+  name: 'Sam Patel',
+}
+export const JORDAN: Person = {
+  id: '00000000-0000-4000-a000-000000000004',
+  email: 'jordan@accountable.example',
+  name: null,
+}
+
+/** Added by Maya and never changed, unless `over` says otherwise. */
+export function addedBy(over: Partial<WhoAdded> = {}): WhoAdded {
+  return { created_by: MAYA, updated_by: MAYA, ...over }
+}
 
 export function makeOrganization(id: number, name: string): OrganizationListItem {
   return {
@@ -83,9 +114,10 @@ export function makeDashboard(over: Partial<Dashboard> = {}): Dashboard {
   }
 }
 
-/** A note with no follow-up, logged on nothing until `over` says which contact or deal. */
-export function makeActivity(id: number, over: Partial<Activity> = {}): Activity {
+/** A note with no follow-up, logged by Maya on nothing until `over` says which contact or deal. */
+export function makeActivity(id: number, over: Partial<TimelineActivity> = {}): TimelineActivity {
   return {
+    created_by: MAYA,
     id,
     type: 'note',
     contact_id: null,

@@ -101,15 +101,24 @@ describe("the reviewer's read-only shell (PreToolUse)", () => {
   })
 
   test('lets output be thrown away or sent to the other stream', () => {
-    assertAll(['git diff main 2>/dev/null', 'git log 2>&1 | head', 'git status >/dev/null', 'ls x 2> /dev/null'], 'allowed')
+    assertAll(
+      ['git diff main 2>/dev/null', 'git log 2>&1 | head', 'git status >/dev/null', 'ls x 2> /dev/null'],
+      'allowed',
+    )
   })
 
   test('reads operators inside quotes as text', () => {
-    assertAll(['grep -n "a|b; c > d && e" frontend/src/App.tsx', "git log --format='%h $(not run) `either`'"], 'allowed')
+    assertAll(
+      ['grep -n "a|b; c > d && e" frontend/src/App.tsx', "git log --format='%h $(not run) `either`'"],
+      'allowed',
+    )
   })
 
   test('refuses programs that can change things', () => {
-    assertAll(['rm -rf frontend', 'npm test', 'touch x', "sed -i 's/a/b/' f", 'node -e "1"', '/usr/bin/git diff'], 'deny')
+    assertAll(
+      ['rm -rf frontend', 'npm test', 'touch x', "sed -i 's/a/b/' f", 'node -e "1"', '/usr/bin/git diff'],
+      'deny',
+    )
   })
 
   test("refuses git's commands that change the repo, and branch with anything but its listing options", () => {
@@ -139,7 +148,14 @@ describe("the reviewer's read-only shell (PreToolUse)", () => {
 
   test('refuses redirects to or from a file', () => {
     assertAll(
-      ['git diff > review.txt', 'git log >>out', 'git diff 2> errors.txt', 'cat x >/dev/nullx', 'wc -l < x', 'ls >& out'],
+      [
+        'git diff > review.txt',
+        'git log >>out',
+        'git diff 2> errors.txt',
+        'cat x >/dev/nullx',
+        'wc -l < x',
+        'ls >& out',
+      ],
       'deny',
     )
   })
@@ -150,7 +166,14 @@ describe("the reviewer's read-only shell (PreToolUse)", () => {
 
   test('checks every command in a chain, a pipe or a list', () => {
     assertAll(
-      ['git diff && rm x', 'git diff; rm x', 'git diff || rm x', 'git diff | tee out', 'git diff & rm x', 'git diff\nrm x'],
+      [
+        'git diff && rm x',
+        'git diff; rm x',
+        'git diff || rm x',
+        'git diff | tee out',
+        'git diff & rm x',
+        'git diff\nrm x',
+      ],
       'deny',
     )
   })

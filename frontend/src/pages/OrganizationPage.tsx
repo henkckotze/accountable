@@ -10,6 +10,7 @@ import { LoadError } from '@/components/layout/LoadError'
 import { NotFound } from '@/components/layout/NotFound'
 import { RecordSkeleton } from '@/components/layout/Skeletons'
 import { DealRows } from '@/components/record/DealRows'
+import { AddedBy } from '@/components/record/AddedBy'
 import { Figure, Figures, MiniTable, Panel, RecordHeader, RecordLayout } from '@/components/record/parts'
 import { RecordTimeline } from '@/components/timeline/RecordTimeline'
 import { Button } from '@/components/ui/button'
@@ -40,6 +41,7 @@ export function OrganizationPage() {
           <>
             <RecordHeader
               title={org.name}
+              addedBy={<AddedBy {...org} />}
               details={
                 <>
                   {org.industry && <span>{org.industry}</span>}

@@ -1,6 +1,7 @@
 import { act, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterAll, describe, expect, it, vi } from 'vitest'
+import { STORAGE_KEY } from '@/lib/auth'
 
 // The pages have tests of their own. In their place is a stand-in that uses what every page needs
 // from main: the router, loaded data, tooltips and messages.
@@ -27,17 +28,32 @@ vi.mock('./App', async () => {
   }
 })
 
+function makeRoot() {
+  document.getElementById('root')?.remove()
+  const root = document.createElement('div')
+  root.id = 'root'
+  document.body.append(root)
+  return root
+}
+
 describe('main', () => {
   afterAll(() => document.getElementById('root')?.remove())
 
-  it('starts the app in #root, with the router, data, tooltips and messages', async () => {
-    const root = document.createElement('div')
-    root.id = 'root'
-    document.body.append(root)
+  it('starts the app in #root, signed in, with the router, data, tooltips and messages', async () => {
+    const root = makeRoot()
     await act(() => import('./main'))
     expect(root).toHaveTextContent('Page /')
     expect(await screen.findByText('Data loaded')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
     expect(await screen.findByText('Deal saved')).toBeInTheDocument()
+  })
+
+  it('shows the sign-in screen in place of the app without a session', async () => {
+    localStorage.removeItem(STORAGE_KEY)
+    vi.resetModules()
+    const root = makeRoot()
+    await act(() => import('./main'))
+    expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeInTheDocument()
+    expect(root).not.toHaveTextContent('Page /')
   })
 })

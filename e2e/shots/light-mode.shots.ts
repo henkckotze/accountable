@@ -1,6 +1,7 @@
 // Light mode, screen by screen, compared pixel for pixel with the baselines taken on main before dark
-// mode was built (docs/changes/dark-mode/light-compare/). The mode button is hidden with
-// visibility: hidden, so the top bar behind it is still compared. Full page, at 1440 x 900.
+// mode was built (docs/changes/dark-mode/light-compare/). The top bar's search box and your menu's
+// button are hidden with visibility: hidden, so the top bar behind them is still compared. Full page, at
+// 1440 x 900. The fixtures sign in as Maya first.
 //
 // Two comparisons run on each screen. Playwright's toHaveScreenshot gives a diff image when they differ,
 // but doesn't count pixels it takes for anti-aliasing, even at 0 pixels. So each screen is also taken
@@ -17,16 +18,16 @@ import { freezeClock, openBoard, openDashboard, openRecord, openTable, settled }
 type Deal = { id: number; stage: string; close_date: string; organization_id: number | null; main_contact_id: number }
 type Organization = { id: number; name: string; contact_count: number }
 
-const HIDE_MODE_BUTTON = path.join(import.meta.dirname, 'hide-mode-button.css')
+const HIDE_CONTROLS = path.join(import.meta.dirname, 'hide-top-bar-controls.css')
 
 async function shoot(page: Page, name: string) {
   const info = test.info()
   const baselinePath = info.snapshotPath(`${name}.png`, { kind: 'screenshot' })
-  await expect(page).toHaveScreenshot(`${name}.png`, { fullPage: true, stylePath: HIDE_MODE_BUTTON })
+  await expect(page).toHaveScreenshot(`${name}.png`, { fullPage: true, stylePath: HIDE_CONTROLS })
 
   const shot = await page.screenshot({
     fullPage: true,
-    style: readFileSync(HIDE_MODE_BUTTON, 'utf8'),
+    style: readFileSync(HIDE_CONTROLS, 'utf8'),
     animations: 'disabled',
     caret: 'hide',
     scale: 'css',

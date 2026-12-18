@@ -5,15 +5,17 @@ from datetime import timedelta
 from itertools import pairwise
 
 import pytest
-from sqlalchemy import select
+from sqlalchemy import insert, select, update
+from sqlalchemy.dialects import postgresql
 
 from backend import clock, db
 from backend.constants import OPEN_STAGES, STAGES
 from backend.rules.dashboard import last_12_months
 from backend.rules.followups import follow_up_state, is_late
-from backend.sample_data import reset
-from backend.tables import activities, contacts, deals, events, organizations
-from backend.tests.conftest import TODAY, local_client
+from backend.sample_data import reset, sequence_resets
+from backend.tables import activities, contacts, deals, events, organizations, users
+from backend.teammates import JORDAN, MAYA, TEAMMATES
+from backend.tests.conftest import TODAY, local_client, settings_for
 
 
 @pytest.fixture
@@ -149,12 +151,50 @@ def test_two_loads_on_the_same_day_give_the_same_data(engine):
 
 def test_a_new_database_starts_with_the_sample_data_and_an_existing_one_keeps_its_data(tmp_path):
     from backend.main import create_app
-    from backend.settings import Settings
 
-    settings = Settings(db_path=tmp_path / "fresh.db", today=TODAY)
+    settings = settings_for(tmp_path / "fresh.db")
     with local_client(create_app(settings)) as client:
         assert len(client.get("/api/deals").json()) == 75
         org_id = client.get("/api/organizations").json()[0]["id"]
         client.delete(f"/api/organizations/{org_id}")
     with local_client(create_app(settings)) as client:
         assert len(client.get("/api/organizations").json()) == 23
+
+
+def _who_added(rows) -> tuple[set, float]:
+    teammates = {t.id for t in TEAMMATES}
+    assert all(r.created_by in teammates and r.updated_by in teammates for r in rows)
+    changed_by_another = [r for r in rows if r.updated_by != r.created_by]
+    assert all(r.updated_at > r.created_at for r in changed_by_another)
+    return {r.created_by for r in rows}, len(changed_by_another) / len(rows)
+
+
+@pytest.mark.parametrize("kind", ["organizations", "contacts", "deals", "activities"])
+def test_a_teammate_added_every_record_and_about_a_third_were_changed_by_another(sample, kind):
+    added_by, changed_share = _who_added(sample[kind])
+    assert added_by == {t.id for t in TEAMMATES}
+    assert 0.2 <= changed_share <= 0.45
+
+
+def test_the_teammates_are_put_back_and_everyone_else_is_kept(engine):
+    alex = {"id": "7d3b8f8e-5a3c-4c1e-9f5e-2b6a1c0d9e11", "email": "alex@team.example", "name": "Alex"}
+    with db.write(engine) as conn:
+        conn.execute(insert(users).values(**alex, created_at=clock.now(), updated_at=clock.now()))
+        conn.execute(update(users).where(users.c.id == JORDAN.id).values(name="Jordan Lee"))
+    reset(engine, "sample")
+    with db.read(engine) as conn:
+        found = {r.id: (r.email, r.name) for r in conn.execute(select(users))}
+    assert found[alex["id"]] == ("alex@team.example", "Alex")
+    assert found[JORDAN.id] == (JORDAN.email, None)
+    assert found[MAYA.id] == (MAYA.email, "Maya Ortiz")
+
+
+def test_on_postgres_each_id_sequence_moves_past_the_ids_the_data_sets():
+    compiled = [statement.compile(dialect=postgresql.dialect()) for statement in sequence_resets()]
+    tables = [c.params["pg_get_serial_sequence_1"] for c in compiled]
+    assert sorted(tables) == ["activities", "contacts", "deals", "events", "organizations"]
+    for table, sql in zip(tables, compiled, strict=True):
+        text = str(sql)
+        assert text.startswith("SELECT setval(pg_get_serial_sequence(")
+        assert f"coalesce(max({table}.id), " in text and text.endswith(f"false) AS setval_1 \nFROM {table}")
+        assert sorted(map(str, sql.params.values())) == sorted(["0", "1", "id", table])

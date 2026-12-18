@@ -5,6 +5,7 @@ import { EntryMark } from '@/components/common/ActivityIcon'
 import { IconAction } from '@/components/common/IconAction'
 import { ACTIVITY_NAMES } from '@/lib/activities'
 import { formatDateTime } from '@/lib/format'
+import { personName } from '@/lib/people'
 import { appEntryText, timelineLabel, type TimelinePlace } from '@/lib/timelineLabel'
 import type { Activity, TimelineEntry as Entry } from '@/lib/types'
 import { FollowUpChip } from './FollowUpChip'
@@ -17,12 +18,20 @@ type Props = {
   onDelete: (activity: Activity) => void
 }
 
-/** When it happened, and the record it belongs to where that isn't the page's own. */
+/** When it happened, who logged it if it's an activity, and the record it belongs to where that isn't
+ * the page's own. */
 function When({ entry, place }: { entry: Entry; place: TimelinePlace }) {
   const label = timelineLabel(entry, place)
+  const loggedBy = entry.activity?.created_by
   return (
     <>
       <time dateTime={entry.occurred_at}>{formatDateTime(entry.occurred_at)}</time>
+      {loggedBy && (
+        <>
+          <span aria-hidden>·</span>
+          <span>Logged by {personName(loggedBy)}</span>
+        </>
+      )}
       {label && (
         <>
           <span aria-hidden>·</span>

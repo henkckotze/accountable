@@ -2,6 +2,7 @@ from fastapi import APIRouter, Response
 
 from backend import db, records
 from backend.api import EngineDep
+from backend.auth import CurrentUser
 from backend.rules import deletes
 from backend.schemas import ActivityIn, ActivityOut, ActivityPatch
 
@@ -9,16 +10,16 @@ router = APIRouter(prefix="/activities")
 
 
 @router.post("", response_model=ActivityOut, status_code=201)
-def create_activity(body: ActivityIn, engine: EngineDep):
+def create_activity(body: ActivityIn, engine: EngineDep, user: CurrentUser):
     with db.write(engine) as conn:
-        activity_id = records.create_activity(conn, body.model_dump(exclude_unset=True))
+        activity_id = records.create_activity(conn, body.model_dump(exclude_unset=True), user.id)
         return records.get_activity(conn, activity_id)
 
 
 @router.patch("/{activity_id}", response_model=ActivityOut)
-def update_activity(activity_id: int, body: ActivityPatch, engine: EngineDep):
+def update_activity(activity_id: int, body: ActivityPatch, engine: EngineDep, user: CurrentUser):
     with db.write(engine) as conn:
-        records.update_activity(conn, activity_id, body.model_dump(exclude_unset=True))
+        records.update_activity(conn, activity_id, body.model_dump(exclude_unset=True), user.id)
         return records.get_activity(conn, activity_id)
 
 

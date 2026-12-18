@@ -8,6 +8,12 @@ import { defineConfig } from 'vite'
 const here = path.dirname(fileURLToPath(import.meta.url))
 const webPort = Number(process.env.ACCOUNTABLE_WEB_PORT || 5173)
 const apiPort = Number(process.env.ACCOUNTABLE_API_PORT || 8000)
+const backend = `http://127.0.0.1:${apiPort}`
+
+// The browser gets only these two settings, each by name. The unit tests get fixed ones, so they can
+// never reach a real Supabase project, whatever the environment holds.
+const supabaseUrl = process.env.VITEST ? '/stand-in-auth' : (process.env.SUPABASE_URL ?? '')
+const supabaseKey = process.env.VITEST ? 'stand-in-key' : (process.env.SUPABASE_PUBLISHABLE_KEY ?? '')
 
 // 127.0.0.1 everywhere: Node may resolve "localhost" to ::1 first and miss a backend on 127.0.0.1.
 const server = {
@@ -15,11 +21,20 @@ const server = {
   port: webPort,
   strictPort: true,
   open: false, // the launcher opens the browser
-  proxy: { '/api': { target: `http://127.0.0.1:${apiPort}`, changeOrigin: false } },
+  // /stand-in-auth is the backend's stand-in for Supabase Auth, there only with npm run dev:offline and the
+  // end-to-end tests.
+  proxy: {
+    '/api': { target: backend, changeOrigin: false },
+    '/stand-in-auth': { target: backend, changeOrigin: false },
+  },
 }
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  define: {
+    __SUPABASE_URL__: JSON.stringify(supabaseUrl),
+    __SUPABASE_PUBLISHABLE_KEY__: JSON.stringify(supabaseKey),
+  },
   resolve: { alias: { '@': path.resolve(here, 'src') } },
   server,
   preview: server,
@@ -31,6 +46,7 @@ export default defineConfig({
       '@dnd-kit/sortable',
       '@dnd-kit/utilities',
       '@hookform/resolvers/zod',
+      '@supabase/auth-js',
       '@tanstack/react-query',
       '@tanstack/react-table',
       'class-variance-authority',

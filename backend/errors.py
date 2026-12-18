@@ -1,8 +1,17 @@
 """Errors the rules raise, and the responses the API turns them into.
 
-422: {"errors": {"<field>": "<message>"}}, with the messages the forms show (spec 5.8).
-404: {"detail": "Deal not found"}. 409: a blocked contact delete, with the deals that block it.
+401: no valid access token. 422: {"errors": {"<field>": "<message>"}}, with the messages the forms show
+(spec 5.8). 404: {"detail": "Deal not found"}. 409: a blocked contact delete, with the deals that block it.
+503: the sign-in service's keys couldn't be fetched, so no token can be checked.
 """
+
+
+class NotSignedIn(Exception):
+    """The request has no valid access token, so it gets a 401 and nothing else happens."""
+
+
+class SignInServiceDown(Exception):
+    """The project's signing keys couldn't be fetched from Supabase."""
 
 
 class NotFound(Exception):
@@ -71,6 +80,16 @@ def install(app) -> None:
             else:
                 errors[field] = FIELD_MESSAGES.get(field, "Check this field")
         return JSONResponse(status_code=422, content={"errors": errors})
+
+    @app.exception_handler(NotSignedIn)
+    async def _not_signed_in(_request: Request, _exc: NotSignedIn):
+        return JSONResponse(
+            status_code=401, content={"detail": "Sign in to continue"}, headers={"WWW-Authenticate": "Bearer"}
+        )
+
+    @app.exception_handler(SignInServiceDown)
+    async def _sign_in_down(_request: Request, _exc: SignInServiceDown):
+        return JSONResponse(status_code=503, content={"detail": "Couldn't reach the sign-in service"})
 
     @app.exception_handler(FieldErrors)
     async def _fields(_request: Request, exc: FieldErrors):

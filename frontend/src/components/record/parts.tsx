@@ -75,12 +75,15 @@ export function RecordHeader({
   title,
   badges,
   details,
+  addedBy,
   actions,
   children,
 }: {
   title: string
   badges?: ReactNode
   details?: ReactNode
+  /** The "Added by" line (AddedBy). */
+  addedBy?: ReactNode
   actions: ReactNode
   children?: ReactNode
 }) {
@@ -95,6 +98,7 @@ export function RecordHeader({
           {details && (
             <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-ink">{details}</div>
           )}
+          {addedBy && <div className="mt-2">{addedBy}</div>}
         </div>
         <div className="flex shrink-0 items-center gap-2">{actions}</div>
       </div>

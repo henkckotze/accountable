@@ -1,7 +1,7 @@
 import { screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import type { TimelineEntry } from '@/lib/types'
-import { renderWithApp } from '@/test/render'
+import { JORDAN, MAYA, renderWithApp } from '@/test/render'
 import { RecentActivityPanel } from './RecentActivityPanel'
 
 const BRIGHTLINE = { id: 7, name: 'Brightline renewal' }
@@ -36,6 +36,7 @@ const call = entry({
     occurred_at: '2026-12-14T09:30:00Z',
     follow_up_date: null,
     follow_up_done: false,
+    created_by: MAYA,
   },
 })
 const stageChange = entry({
@@ -64,10 +65,11 @@ describe('RecentActivityPanel', () => {
     expect(screen.queryByRole('list')).not.toBeInTheDocument()
   })
 
-  it("shows an activity's type and description, its record as a link, and its date and time", () => {
+  it("shows an activity's type and description, its record as a link, who logged it, and its date and time", () => {
     renderWithApp(<RecentActivityPanel entries={[call]} />)
     const [item] = items()
     expect(item).toHaveTextContent('Call: Talked through the renewal terms')
+    expect(item).toHaveTextContent('Brightline renewal·Maya Ortiz·14 Dec 2026, 11:30')
     expect(within(item).getByRole('link', { name: 'Brightline renewal' })).toHaveAttribute('href', '/deals/7')
     expect(within(item).getByText('14 Dec 2026, 11:30')).toHaveAttribute('datetime', '2026-12-14T09:30:00Z')
   })
@@ -87,5 +89,19 @@ describe('RecentActivityPanel', () => {
     const [item] = items()
     expect(within(item).queryByRole('link')).not.toBeInTheDocument()
     expect(item).toHaveTextContent('12 Dec 2026, 10:00')
+  })
+
+  it('shows a teammate with no name by their email address, and no one on an activity from before sign-in', () => {
+    const byJordan = entry({ ...call, id: 4, key: 'entry-4', activity: { ...call.activity!, created_by: JORDAN } })
+    const older = entry({ ...call, id: 5, key: 'entry-5', activity: { ...call.activity!, created_by: null } })
+    renderWithApp(<RecentActivityPanel entries={[byJordan, older]} />)
+    const [jordan, before] = items()
+    expect(jordan).toHaveTextContent('Brightline renewal·jordan@accountable.example·14 Dec 2026, 11:30')
+    expect(before).toHaveTextContent('Brightline renewal·14 Dec 2026, 11:30')
+  })
+
+  it('names no one on the entries the app recorded', () => {
+    renderWithApp(<RecentActivityPanel entries={[stageChange, newCustomer]} />)
+    for (const item of items()) expect(item).not.toHaveTextContent(/Maya|Logged/)
   })
 })

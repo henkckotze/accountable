@@ -2,7 +2,8 @@ import { Building2, CircleDollarSign, Kanban, LayoutDashboard, Users } from 'luc
 import { Link, NavLink } from 'react-router'
 import { cn } from '@/lib/utils'
 import { Logo } from './Logo'
-import { ModeButton } from './ModeButton'
+import { SearchBox } from './SearchBox'
+import { UserMenu } from './UserMenu'
 
 const SECTIONS = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true },
@@ -42,7 +43,8 @@ export function TopBar() {
           </NavLink>
         ))}
       </nav>
-      <ModeButton />
+      <SearchBox />
+      <UserMenu />
     </header>
   )
 }

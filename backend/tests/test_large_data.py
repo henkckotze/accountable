@@ -9,6 +9,7 @@ from backend import db
 from backend.constants import OPEN_STAGES, STAGES
 from backend.sample_data import reset
 from backend.tables import activities, contacts, deals, events, organizations
+from backend.teammates import TEAMMATES
 
 
 @pytest.fixture(scope="module")
@@ -60,3 +61,13 @@ def test_the_same_rules(large):
     for stage in STAGES:
         positions = sorted(d.position for d in all_deals if d.stage == stage)
         assert positions == list(range(len(positions)))
+
+
+def test_added_by_the_same_teammates(large):
+    teammates = {t.id for t in TEAMMATES}
+    with db.read(large) as conn:
+        for table in (organizations, contacts, deals, activities):
+            rows = conn.execute(select(table.c.created_by, table.c.updated_by)).all()
+            assert {r.created_by for r in rows} == teammates
+            assert {r.updated_by for r in rows} <= teammates
+            assert 0.2 <= sum(r.updated_by != r.created_by for r in rows) / len(rows) <= 0.45

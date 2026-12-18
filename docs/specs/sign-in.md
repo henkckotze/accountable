@@ -46,4 +46,5 @@ The end-to-end tests and ui-check sign in without anyone's real password and nev
 
 - It signs in only the sample data's made-up teammates ([Sample data](sample-data.md)), each with their email address and the password `stand-in`, and refuses everyone else with the same answer Supabase gives a wrong password.
 - The frontend signs in through it exactly as it does through Supabase Auth, and the backend checks its tokens the same way, so the tests go through the real sign-in code.
+- It makes a new signing key each time the backend starts, so the repo holds no key. A session kept in the browser from an earlier run is refused, and ends with "Your session has ended. Sign in again."
 - It's on only with `ACCOUNTABLE_STAND_IN_AUTH=1`, which `npm run dev:offline` and the end-to-end tests set ([Commands](tooling.md#commands)). The backend refuses to start with it on and `DATABASE_URL` set, so it can never run against the team's data.

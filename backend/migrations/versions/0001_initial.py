@@ -100,13 +100,13 @@ def upgrade() -> None:
         sa.Column("description", sa.Text(), nullable=False),
         sa.Column("occurred_at", backend.db.UTCDateTime(), nullable=False),
         sa.Column("follow_up_date", sa.Date(), nullable=True),
-        sa.Column("follow_up_done", sa.Boolean(), server_default=sa.text("0"), nullable=False),
+        sa.Column("follow_up_done", sa.Boolean(), server_default=sa.false(), nullable=False),
         sa.Column("created_at", backend.db.UTCDateTime(), nullable=False),
         sa.Column("updated_at", backend.db.UTCDateTime(), nullable=False),
         sa.CheckConstraint("type IN ('note', 'call', 'email')", name=op.f("ck_activities_type")),
         sa.CheckConstraint("(contact_id IS NULL) <> (deal_id IS NULL)", name=op.f("ck_activities_contact_or_deal")),
         sa.CheckConstraint(
-            "follow_up_date IS NOT NULL OR follow_up_done = 0", name=op.f("ck_activities_done_needs_follow_up")
+            "follow_up_date IS NOT NULL OR NOT follow_up_done", name=op.f("ck_activities_done_needs_follow_up")
         ),
         sa.CheckConstraint(
             "length(trim(description)) > 0 AND length(description) <= 5000",

@@ -2,6 +2,7 @@ from fastapi import APIRouter, Response
 
 from backend import db, records
 from backend.api import DEFAULT_LIMIT, EngineDep, Limit, Offset
+from backend.auth import CurrentUser
 from backend.errors import NotFound
 from backend.rules import deletes, timelines
 from backend.schemas import ContactDetail, ContactImpact, ContactIn, ContactOut, ContactPatch, TimelinePage
@@ -16,9 +17,9 @@ def list_contacts(engine: EngineDep):
 
 
 @router.post("", response_model=ContactDetail, status_code=201)
-def create_contact(body: ContactIn, engine: EngineDep):
+def create_contact(body: ContactIn, engine: EngineDep, user: CurrentUser):
     with db.write(engine) as conn:
-        contact_id = records.create_contact(conn, body.model_dump())
+        contact_id = records.create_contact(conn, body.model_dump(), user.id)
         return records.get_contact(conn, contact_id)
 
 
@@ -29,9 +30,9 @@ def get_contact(contact_id: int, engine: EngineDep):
 
 
 @router.patch("/{contact_id}", response_model=ContactDetail)
-def update_contact(contact_id: int, body: ContactPatch, engine: EngineDep):
+def update_contact(contact_id: int, body: ContactPatch, engine: EngineDep, user: CurrentUser):
     with db.write(engine) as conn:
-        records.update_contact(conn, contact_id, body.model_dump(exclude_unset=True))
+        records.update_contact(conn, contact_id, body.model_dump(exclude_unset=True), user.id)
         return records.get_contact(conn, contact_id)
 
 

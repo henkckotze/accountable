@@ -2,6 +2,7 @@ from fastapi import APIRouter, Response
 
 from backend import db, records
 from backend.api import DEFAULT_LIMIT, EngineDep, Limit, Offset
+from backend.auth import CurrentUser
 from backend.errors import NotFound
 from backend.rules import deletes, timelines
 from backend.schemas import (
@@ -23,9 +24,9 @@ def list_organizations(engine: EngineDep):
 
 
 @router.post("", response_model=OrganizationDetail, status_code=201)
-def create_organization(body: OrganizationIn, engine: EngineDep):
+def create_organization(body: OrganizationIn, engine: EngineDep, user: CurrentUser):
     with db.write(engine) as conn:
-        organization_id = records.create_organization(conn, body.model_dump())
+        organization_id = records.create_organization(conn, body.model_dump(), user.id)
         return records.get_organization(conn, organization_id)
 
 
@@ -36,9 +37,9 @@ def get_organization(organization_id: int, engine: EngineDep):
 
 
 @router.patch("/{organization_id}", response_model=OrganizationDetail)
-def update_organization(organization_id: int, body: OrganizationPatch, engine: EngineDep):
+def update_organization(organization_id: int, body: OrganizationPatch, engine: EngineDep, user: CurrentUser):
     with db.write(engine) as conn:
-        records.update_organization(conn, organization_id, body.model_dump(exclude_unset=True))
+        records.update_organization(conn, organization_id, body.model_dump(exclude_unset=True), user.id)
         return records.get_organization(conn, organization_id)
 
 

@@ -1,0 +1,7 @@
+/* Hides the top bar's search box and your menu's button for the light-mode comparison, since the
+   baselines were taken before they came. visibility: hidden keeps their place, so the top bar behind
+   them is still compared. */
+[cmdk-root]:has(> [aria-label='Search']),
+[data-slot='user-menu-button'] {
+  visibility: hidden !important;
+}

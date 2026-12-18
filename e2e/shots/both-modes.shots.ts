@@ -1,6 +1,7 @@
 // The dashboard and the pipeline in light mode and in dark mode, saved in docs/changes/dark-mode/ for
 // the change's success criterion 3. Framed like the mockups in docs/mockups/: the dashboard full page,
-// the pipeline 1440 x 900. The mode button is in the shots, as the user sees it.
+// the pipeline 1440 x 900. The top bar's search box and your menu's button are in the shots, as the user
+// sees them. The fixtures sign in as Maya first.
 
 import path from 'node:path'
 import type { Page } from '@playwright/test'

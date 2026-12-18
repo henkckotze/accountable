@@ -6,15 +6,14 @@ from collections import Counter
 import pytest
 
 from backend.main import create_app
-from backend.settings import Settings
-from backend.tests.conftest import TODAY, local_client
+from backend.tests.conftest import local_client, settings_for
 
 LIMIT_MS = 200
 
 
 @pytest.fixture(scope="module")
 def client(tmp_path_factory):
-    settings = Settings(db_path=tmp_path_factory.mktemp("speed") / "speed.db", test_mode=True, today=TODAY)
+    settings = settings_for(tmp_path_factory.mktemp("speed") / "speed.db", test_mode=True)
     with local_client(create_app(settings)) as test_client:
         assert test_client.post("/api/test/reset", json={"dataset": "large"}).status_code == 200
         yield test_client
@@ -55,6 +54,9 @@ def test_every_get_route_answers_within_200_ms(client):
         f"/api/deals/{deal}",
         f"/api/deals/{deal}/timeline",
         f"/api/deals/{deal}/delete-impact",
+        # One common letter matches the most names: the slowest search there is.
+        "/api/search?q=a",
+        "/api/me",
     ]
     timings = {path: _timed(client, "GET", path) for path in paths}
     slow = {path: round(ms) for path, ms in timings.items() if ms > LIMIT_MS}

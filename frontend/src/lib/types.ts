@@ -9,6 +9,19 @@ export interface Ref {
   name: string
 }
 
+/** Someone who has signed in. `name` is null until they set one in their menu. */
+export interface Person {
+  id: string
+  email: string
+  name: string | null
+}
+
+/** Who added a single record and who last changed it. Both are null on records from before sign-in. */
+export interface WhoAdded {
+  created_by: Person | null
+  updated_by: Person | null
+}
+
 export interface Organization {
   id: number
   name: string
@@ -54,7 +67,7 @@ export interface Deal {
   updated_at: string
 }
 
-export interface OrganizationDetail extends Organization {
+export interface OrganizationDetail extends Organization, WhoAdded {
   contacts: Contact[]
   deals: Deal[]
   open_value: number
@@ -62,9 +75,11 @@ export interface OrganizationDetail extends Organization {
   revenue_won: number
 }
 
-export interface ContactDetail extends Contact {
+export interface ContactDetail extends Contact, WhoAdded {
   deals: Deal[]
 }
+
+export type DealDetail = Deal & WhoAdded
 
 export interface Activity {
   id: number
@@ -77,6 +92,11 @@ export interface Activity {
   follow_up_done: boolean
 }
 
+/** An activity on a timeline, with who logged it (null on activities from before sign-in). */
+export interface TimelineActivity extends Activity {
+  created_by: Person | null
+}
+
 export interface TimelineEntry {
   key: string
   kind: 'activity' | 'stage_changed' | 'became_customer'
@@ -84,7 +104,7 @@ export interface TimelineEntry {
   occurred_at: string
   deal: Ref | null
   contact: Ref | null
-  activity: Activity | null
+  activity: TimelineActivity | null
   from_stage: Stage | null
   to_stage: Stage | null
   deal_name: string | null

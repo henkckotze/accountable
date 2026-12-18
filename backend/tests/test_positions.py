@@ -1,5 +1,6 @@
 from backend.rules import positions
 from backend.rules.stages import change_stage
+from backend.teammates import MAYA
 from backend.tests import builders as b
 
 
@@ -34,7 +35,7 @@ def test_moving_between_columns_numbers_both_from_zero(conn):
     contact_id = b.contact(conn)
     n0, n1, n2 = _board(conn, contact_id, "new", 3)
     p0, p1 = _board(conn, contact_id, "proposal", 2)
-    change_stage(conn, n1, "proposal")
+    change_stage(conn, n1, "proposal", by=MAYA.id)
     positions.place(conn, n1, "new", "proposal", 1)
     assert _column(conn, "new") == [n0, n2]
     assert _column(conn, "proposal") == [p0, n1, p1]
@@ -44,7 +45,7 @@ def test_moving_between_columns_numbers_both_from_zero(conn):
 
 def test_moving_into_an_empty_column(conn):
     n0, _n1 = _board(conn, b.contact(conn), "new", 2)
-    change_stage(conn, n0, "won")
+    change_stage(conn, n0, "won", by=MAYA.id)
     positions.place(conn, n0, "new", "won", 0)
     assert _column(conn, "won") == [n0]
     assert _numbers(conn, "won") == [0]
@@ -55,7 +56,7 @@ def test_an_index_past_the_end_puts_the_deal_last(conn):
     contact_id = b.contact(conn)
     n0, _n1 = _board(conn, contact_id, "new", 2)
     q0, q1 = _board(conn, contact_id, "qualified", 2)
-    change_stage(conn, n0, "qualified")
+    change_stage(conn, n0, "qualified", by=MAYA.id)
     positions.place(conn, n0, "new", "qualified", 99)
     assert _column(conn, "qualified") == [q0, q1, n0]
     positions.place(conn, q0, "qualified", "qualified", 50)
@@ -75,7 +76,7 @@ def test_a_stage_changed_in_the_edit_form_goes_to_the_top_of_its_new_column(conn
     contact_id = b.contact(conn)
     n0, n1 = _board(conn, contact_id, "new", 2)
     q0, q1 = _board(conn, contact_id, "qualified", 2)
-    change_stage(conn, n1, "qualified")
+    change_stage(conn, n1, "qualified", by=MAYA.id)
     positions.put_on_top(conn, n1, "new", "qualified")
     assert _column(conn, "qualified") == [n1, q0, q1]
     assert _column(conn, "new") == [n0]

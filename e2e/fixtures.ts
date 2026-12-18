@@ -1,9 +1,46 @@
-import { type APIRequestContext, type Locator, type Page, test as base, expect } from '@playwright/test'
-import { API, APP_HOST, TODAY } from './constants'
+import { type APIRequestContext, type Locator, type Page, type PlaywrightWorkerArgs, test as base, expect } from '@playwright/test'
+import { API, APP_HOST, MAYA, PASSWORD, STAND_IN_AUTH, TODAY, type Teammate } from './constants'
 
 export { expect }
 
 type Dataset = 'sample' | 'large'
+type Playwright = PlaywrightWorkerArgs['playwright']
+
+/** A stand-in access token for the teammate, as Supabase Auth would give it after they sign in. */
+export async function standInToken(playwright: Playwright, teammate: Teammate): Promise<string> {
+  const context = await playwright.request.newContext()
+  try {
+    const response = await context.post(`${STAND_IN_AUTH}/token?grant_type=password`, {
+      data: { email: teammate.email, password: PASSWORD },
+    })
+    expect(response.ok(), `sign in as ${teammate.email} through the stand-in`).toBe(true)
+    return ((await response.json()) as { access_token: string }).access_token
+  } finally {
+    await context.dispose()
+  }
+}
+
+/** API requests signed in as the teammate. */
+export async function apiAs(playwright: Playwright, teammate: Teammate): Promise<APIRequestContext> {
+  const token = await standInToken(playwright, teammate)
+  return playwright.request.newContext({ extraHTTPHeaders: { Authorization: `Bearer ${token}` } })
+}
+
+export const signInButton = (page: Page) => page.getByRole('button', { name: 'Sign in', exact: true })
+
+/** Fills in the sign-in screen that's showing, and signs in. */
+export async function fillInSignIn(page: Page, email: string, password = PASSWORD) {
+  await page.getByLabel('Email').fill(email)
+  await page.getByLabel('Password').fill(password)
+  await signInButton(page).click()
+}
+
+/** Signs in through the sign-in screen, and waits for the app. */
+export async function signIn(page: Page, teammate: Teammate) {
+  await page.goto('/')
+  await fillInSignIn(page, teammate.email)
+  await expect(page.getByRole('navigation', { name: 'Sections' })).toBeVisible()
+}
 
 const allowed = new WeakMap<Page, RegExp[]>()
 
@@ -22,10 +59,19 @@ export function pinnedNow(): number {
   return real.getTime() + days * 86_400_000
 }
 
-export const test = base.extend<{ dataset: Dataset }>({
+export const test = base.extend<{ dataset: Dataset; signedInAs: Teammate | null }>({
   dataset: ['sample', { option: true }],
+  /** Who each test signs in as, through the sign-in screen, before it starts. Null: nobody. */
+  signedInAs: [MAYA, { option: true }],
 
-  page: async ({ page, request, dataset }, use) => {
+  // The tests' own API requests are signed in as Maya.
+  request: async ({ playwright }, use) => {
+    const request = await apiAs(playwright, MAYA)
+    await use(request)
+    await request.dispose()
+  },
+
+  page: async ({ page, request, dataset, signedInAs }, use) => {
     const reset = await request.post(`${API}/test/reset`, { data: { dataset }, timeout: 60_000 })
     expect(reset.ok(), `reset to the ${dataset} data`).toBe(true)
 
@@ -47,6 +93,7 @@ export const test = base.extend<{ dataset: Dataset }>({
       if (url.host !== APP_HOST) problems.push(`request left the computer: ${req.url()}`)
     })
 
+    if (signedInAs) await signIn(page, signedInAs)
     await use(page)
 
     expect(problems, 'console errors and warnings, uncaught errors and outside requests').toEqual([])
@@ -138,7 +185,7 @@ export function expectSorted(values: string[], kind: 'text' | 'number' | 'date',
 /** Opens a record picker in a form and picks the option whose text matches. */
 export async function pick(page: Page, field: string, search: string, option: string | RegExp = search) {
   await page.getByRole('combobox', { name: field }).click()
-  await page.locator('[cmdk-input]').fill(search)
+  await page.locator('[data-slot="command-input"]').fill(search) // the picker's, not the top bar's search
   await page.getByRole('option', { name: option }).first().click()
 }
 

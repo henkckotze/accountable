@@ -3,13 +3,15 @@ import userEvent from '@testing-library/user-event'
 import { Route, Routes } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { keys } from '@/lib/queries'
-import type { Deal } from '@/lib/types'
+import type { DealDetail } from '@/lib/types'
 import {
+  addedBy,
   jsonResponse,
   makeContact,
   makeDeal,
   makeOrganization,
   renderWithApp,
+  SAM,
   seedTimeline,
   stubApi,
   testClient,
@@ -18,17 +20,20 @@ import { DealPage } from './DealPage'
 
 const BRIGHTLINE = { id: 1, name: 'Brightline Logistics' }
 
-const RENEWAL = makeDeal(7, 'Brightline renewal', {
-  organization_id: 1,
-  organization: BRIGHTLINE,
-  stage: 'proposal',
-  value: 64000,
-  probability: 50,
-  close_date: '2026-12-01',
-})
+const RENEWAL: DealDetail = {
+  ...makeDeal(7, 'Brightline renewal', {
+    organization_id: 1,
+    organization: BRIGHTLINE,
+    stage: 'proposal',
+    value: 64000,
+    probability: 50,
+    close_date: '2026-12-01',
+  }),
+  ...addedBy(),
+}
 
 /** `deal` null: it hasn't loaded yet, so the page asks the server for it. */
-function setup({ deal = RENEWAL as Deal | null, address = '/deals/7' } = {}) {
+function setup({ deal = RENEWAL as DealDetail | null, address = '/deals/7' } = {}) {
   const user = userEvent.setup()
   const client = testClient({
     contacts: [makeContact(1, 'Sarah Chen', BRIGHTLINE)],
@@ -73,6 +78,18 @@ describe('DealPage (spec 5.6)', () => {
     const title = screen.getByRole('heading', { level: 1 }).parentElement as HTMLElement
     expect(within(title).getByText('Proposal')).toBeInTheDocument()
     expect(within(title).getByText('Late')).toBeInTheDocument()
+  })
+
+  it('says who added the deal and who last changed it, under the header', () => {
+    setup({ deal: { ...RENEWAL, updated_by: SAM, updated_at: '2026-12-15T09:00:00Z' } })
+    expect(screen.getByText(/^Added by/)).toHaveTextContent(
+      'Added by Maya Ortiz on 1 Jan 2026. Last changed by Sam Patel on 15 Dec 2026.',
+    )
+  })
+
+  it('has no "Added by" line for a deal from before sign-in', () => {
+    setup({ deal: { ...RENEWAL, created_by: null, updated_by: null } })
+    expect(screen.queryByText(/Added by/)).not.toBeInTheDocument()
   })
 
   it('marks the current stage on the stage track', () => {

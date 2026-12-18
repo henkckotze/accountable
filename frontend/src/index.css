@@ -17,6 +17,8 @@
   --color-cerulean: #118ab2;
   --color-raspberry: #ef476f;
   --color-sea-mist: #cdd8db;
+  /* The top bar's search box, on Midnight in both modes. */
+  --color-search-fill: #235f73;
   /* The delete button, the Late and Overdue labels and the server banner, with white text. */
   --color-alert: #c8264f;
   --color-alert-hover: #b01f44;

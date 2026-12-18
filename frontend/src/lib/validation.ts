@@ -189,3 +189,27 @@ export function activityToInput(
   if (happenedChanged) input.occurred_at = (combineDateTime(values.date, values.time) as Date).toISOString()
   return input
 }
+
+// ---------- Signing in ----------
+
+export const signInSchema = z.object({
+  email: z
+    .string()
+    .trim()
+    .min(1, 'Enter your email address')
+    .refine((v) => v.length <= 320 && EMAIL.test(v), 'Enter a valid email address'),
+  password: z.string().min(1, 'Enter your password'),
+})
+
+export type SignInValues = z.infer<typeof signInSchema>
+
+// ---------- Your name ----------
+
+export const yourNameSchema = z.object({
+  name: z
+    .string()
+    .refine((v) => v.trim().length > 0, 'Enter your name')
+    .refine((v) => v.trim().length <= MAX_NAME, tooLong(MAX_NAME)),
+})
+
+export type YourNameValues = z.infer<typeof yourNameSchema>

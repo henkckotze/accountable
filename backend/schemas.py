@@ -24,7 +24,7 @@ def refuse(message: LiteralString, context: dict[str, str] | None = None) -> Pyd
     return PydanticCustomError("accountable", message, context)
 
 
-def _text(value: Any) -> str | None:
+def strip_text(value: Any) -> str | None:
     """Strips text; blank text counts as no value."""
     if value is None:
         return None
@@ -34,22 +34,22 @@ def _text(value: Any) -> str | None:
     return value or None
 
 
-def _limit(value: str, limit: int) -> str:
+def limit_text(value: str, limit: int) -> str:
     if len(value) > limit:
         raise refuse("Use {limit} characters or fewer", {"limit": f"{limit:,}"})
     return value
 
 
 def _optional_text(value: Any, limit: int) -> str | None:
-    text = _text(value)
-    return None if text is None else _limit(text, limit)
+    text = strip_text(value)
+    return None if text is None else limit_text(text, limit)
 
 
 def _name(value: Any) -> str:
-    text = _text(value) if isinstance(value, str) or value is None else None
+    text = strip_text(value) if isinstance(value, str) or value is None else None
     if text is None:
         raise refuse("Enter a name")
-    return _limit(text, MAX_NAME)
+    return limit_text(text, MAX_NAME)
 
 
 def _short_text(value: Any) -> str | None:
@@ -61,7 +61,7 @@ def _notes(value: Any) -> str | None:
 
 
 def _email(value: Any) -> str | None:
-    text = _text(value)
+    text = strip_text(value)
     if text is not None and (len(text) > 320 or not EMAIL.match(text)):
         raise refuse("Enter a valid email address")
     return text
@@ -69,12 +69,12 @@ def _email(value: Any) -> str | None:
 
 def _website(value: Any) -> str | None:
     """Adds https:// when the user leaves it out."""
-    text = _text(value)
+    text = strip_text(value)
     if text is None:
         return None
     if not re.match(r"^https?://", text, re.IGNORECASE):
         text = f"https://{text}"
-    return _limit(text, 2000)
+    return limit_text(text, 2000)
 
 
 def _choice(options: tuple[str, ...], message: LiteralString):
@@ -181,10 +181,10 @@ def _index(value: Any) -> int:
 
 
 def _description(value: Any) -> str:
-    text = _text(value) if isinstance(value, str) or value is None else None
+    text = strip_text(value) if isinstance(value, str) or value is None else None
     if text is None:
         raise refuse("Enter a description")
-    return _limit(text, MAX_TEXT)
+    return limit_text(text, MAX_TEXT)
 
 
 def _done(value: Any) -> bool:
@@ -333,6 +333,21 @@ class Ref(BaseModel):
     name: str
 
 
+class PersonOut(BaseModel):
+    """Someone who signed in. Their name is null until they set one, and the app shows their email."""
+
+    id: str
+    email: str
+    name: str | None
+
+
+class WhoAdded(BaseModel):
+    """Who added a single record and who last changed it: null on records from before sign-in came."""
+
+    created_by: PersonOut | None
+    updated_by: PersonOut | None
+
+
 class OrganizationOut(BaseModel):
     id: int
     name: str
@@ -378,7 +393,11 @@ class DealOut(BaseModel):
     updated_at: datetime
 
 
-class OrganizationDetail(OrganizationOut):
+class DealDetail(DealOut, WhoAdded):
+    pass
+
+
+class OrganizationDetail(OrganizationOut, WhoAdded):
     contacts: list[ContactOut]
     deals: list[DealOut]
     open_value: int
@@ -386,7 +405,7 @@ class OrganizationDetail(OrganizationOut):
     revenue_won: int
 
 
-class ContactDetail(ContactOut):
+class ContactDetail(ContactOut, WhoAdded):
     deals: list[DealOut]
 
 
@@ -412,6 +431,7 @@ class TimelineActivity(BaseModel):
     follow_up_done: bool
     contact_id: int | None
     deal_id: int | None
+    created_by: PersonOut | None
 
 
 class TimelineEntry(BaseModel):
@@ -502,3 +522,48 @@ class DashboardOut(BaseModel):
     funnel: list[FunnelStage]
     follow_ups: FollowUps
     recent_activity: list[TimelineEntry]
+
+
+# ---------- The top bar's search (common.md, Search) ----------
+
+
+class OrganizationFound(BaseModel):
+    id: int
+    name: str
+    industry: str | None
+
+
+class ContactFound(BaseModel):
+    id: int
+    name: str
+    organization: str | None
+
+
+class DealFound(BaseModel):
+    id: int
+    name: str
+    organization: str | None
+    stage: str
+
+
+class OrganizationsFound(BaseModel):
+    count: int
+    results: list[OrganizationFound]
+
+
+class ContactsFound(BaseModel):
+    count: int
+    results: list[ContactFound]
+
+
+class DealsFound(BaseModel):
+    count: int
+    results: list[DealFound]
+
+
+class SearchOut(BaseModel):
+    """For each kind, how many names match and the first few, in the order the list shows them."""
+
+    organizations: OrganizationsFound
+    contacts: ContactsFound
+    deals: DealsFound

@@ -13,6 +13,8 @@ import {
   seedTimeline,
   stubApi,
   testClient,
+  addedBy,
+  JORDAN,
 } from '@/test/render'
 import { ContactPage } from './ContactPage'
 
@@ -32,6 +34,7 @@ const SARAH: ContactDetail = {
       value: 64000,
     }),
   ],
+  ...addedBy(),
 }
 
 /** `contact` null: it hasn't loaded yet, so the page asks the server for it. */
@@ -80,6 +83,16 @@ describe('ContactPage (spec 5.5)', () => {
       'href',
       'tel:+15550102345',
     )
+  })
+
+  it('says who added the contact, by email address when they have no name', () => {
+    setup({ contact: { ...SARAH, ...addedBy({ created_by: JORDAN, updated_by: JORDAN }) } })
+    expect(screen.getByText(/^Added by/)).toHaveTextContent(/^Added by jordan@accountable\.example on 1 Jan 2026\.$/)
+  })
+
+  it('has no "Added by" line for a contact from before sign-in', () => {
+    setup({ contact: { ...SARAH, created_by: null, updated_by: null } })
+    expect(screen.queryByText(/Added by/)).not.toBeInTheDocument()
   })
 
   it('leaves out what the contact does not have, and shows a phone with nothing to dial as text', () => {

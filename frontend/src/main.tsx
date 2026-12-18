@@ -12,11 +12,14 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router'
 import { Toaster } from 'sonner'
+import { SessionGate } from '@/components/auth/SessionGate'
 import { TooltipProvider } from '@/components/ui/tooltip'
+import { followDevice } from '@/lib/mode'
 import { makeQueryClient } from '@/lib/queries'
 import App from './App'
 
 const queryClient = makeQueryClient()
+followDevice()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
@@ -25,7 +28,9 @@ createRoot(document.getElementById('root')!).render(
           updated in a transition can lose keystrokes. */}
       <BrowserRouter useTransitions={false}>
         <TooltipProvider delayDuration={300}>
-          <App />
+          <SessionGate>
+            <App />
+          </SessionGate>
           <Toaster
             position="bottom-right"
             offset={24}

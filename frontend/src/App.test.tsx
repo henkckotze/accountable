@@ -11,6 +11,7 @@ import {
   renderWithApp,
   seedTimeline,
   testClient,
+  addedBy,
 } from '@/test/render'
 import { layOutBoard } from '@/test/board'
 import App from './App'
@@ -30,8 +31,9 @@ function loadedClient() {
     deals: [RENEWAL],
     expected_revenue: 0,
     revenue_won: 0,
+    ...addedBy(),
   }
-  const contact: ContactDetail = { ...SARAH, deals: [RENEWAL] }
+  const contact: ContactDetail = { ...SARAH, deals: [RENEWAL], ...addedBy() }
   client.setQueryData(keys.record('organizations', 1), organization)
   client.setQueryData(keys.record('contacts', 1), contact)
   client.setQueryData(keys.record('deals', 7), RENEWAL)

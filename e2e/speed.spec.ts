@@ -179,6 +179,25 @@ test('search, sort, the status filter and page changes show their results within
   expect(api.filter((call) => call.ms >= API_LIMIT), 'API calls slower than 200 ms').toEqual([])
 })
 
+test("the top bar's search shows its results within 300 ms of a key press", async ({ page }) => {
+  const api = recordApiTimes(page)
+  await page.goto('/')
+  const box = page.getByRole('combobox', { name: 'Search' })
+  await box.click()
+  const shown = (text: string) => `document.querySelector('[cmdk-list]:not([hidden])')?.dataset.for === ${JSON.stringify(text)}`
+  const results: string[] = []
+  let typed = ''
+  // Each key press of a name, from the first letter, which matches the most names.
+  for (const key of ['s', 'a', 'r', 'a', 'h']) {
+    typed += key
+    const ms = await timed(page, 'input', shown(typed), () => page.keyboard.press(key))
+    results.push(`Search "${typed}": ${ms.toFixed(0)} ms`)
+    expect.soft(ms, `search for "${typed}" took ${ms.toFixed(0)} ms`).toBeLessThan(CHANGE_LIMIT)
+  }
+  console.log(results.join('\n'))
+  expect(api.filter((call) => call.ms >= API_LIMIT), 'API calls slower than 200 ms').toEqual([])
+})
+
 test('a card dropped on the board updates the figures within 100 ms', async ({ page }) => {
   const api = recordApiTimes(page)
   await openEachScreenOnce(page)

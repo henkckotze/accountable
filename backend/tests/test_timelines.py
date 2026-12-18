@@ -3,6 +3,7 @@ from sqlalchemy import update
 from backend.rules import timelines
 from backend.rules.stages import change_stage
 from backend.tables import deals
+from backend.teammates import MAYA, SAM
 from backend.tests import builders as b
 from backend.tests.builders import ago
 
@@ -37,7 +38,7 @@ def test_a_deals_timeline_has_its_activities_and_stage_changes(conn):
     call = b.activity(conn, deal_id=deal_id, type="call", occurred_at=ago(days=1))
     b.activity(conn, deal_id=other_deal, occurred_at=ago(days=1))
     b.activity(conn, contact_id=contact_id, occurred_at=ago(days=1))
-    change_stage(conn, deal_id, "negotiation")
+    change_stage(conn, deal_id, "negotiation", by=MAYA.id)
 
     entries, _ = timelines.deal_timeline(conn, deal_id)
     assert [e["kind"] for e in entries] == ["stage_changed", "activity"]
@@ -56,7 +57,7 @@ def test_a_contacts_timeline_has_their_activities_their_deals_entries_and_custom
     on_deal = b.activity(conn, deal_id=her_deal, occurred_at=ago(days=4))
     b.activity(conn, deal_id=his_deal, occurred_at=ago(days=3))
     b.activity(conn, contact_id=dev, occurred_at=ago(days=2))
-    change_stage(conn, her_deal, "won")
+    change_stage(conn, her_deal, "won", by=MAYA.id)
 
     entries, _ = timelines.contact_timeline(conn, sarah)
     assert [e["kind"] for e in entries] == ["stage_changed", "became_customer", "activity", "activity"]
@@ -72,7 +73,7 @@ def test_changing_a_deals_main_contact_moves_its_entries_to_the_new_contact(conn
     dev = b.contact(conn, name="Dev Sharma")
     deal_id = b.deal(conn, sarah)
     call = b.activity(conn, deal_id=deal_id, type="call")
-    change_stage(conn, deal_id, "qualified")
+    change_stage(conn, deal_id, "qualified", by=MAYA.id)
 
     assert len(timelines.contact_timeline(conn, sarah)[0]) == 2
     assert timelines.contact_timeline(conn, dev)[0] == []
@@ -140,8 +141,19 @@ def test_recent_entries_cover_every_kind(conn):
     for i in range(12):
         b.activity(conn, contact_id=sarah, occurred_at=ago(days=10 + i))
     newest = b.activity(conn, deal_id=deal_id, type="email", occurred_at=ago(minutes=5))
-    change_stage(conn, deal_id, "won")
+    change_stage(conn, deal_id, "won", by=MAYA.id)
     recent = timelines.recent_entries(conn, 10)
     assert len(recent) == 10
     assert [e["kind"] for e in recent[:3]] == ["stage_changed", "became_customer", "activity"]
     assert recent[2]["activity"]["id"] == newest
+
+
+def test_an_activity_entry_says_who_logged_it_and_an_app_entry_doesnt(conn):
+    contact_id = b.contact(conn)
+    deal_id = b.deal(conn, contact_id)
+    b.activity(conn, deal_id=deal_id, by=SAM.id, occurred_at=b.ago(hours=1))
+    change_stage(conn, deal_id, "qualified", by=MAYA.id)
+    entries, _ = timelines.deal_timeline(conn, deal_id)
+    assert [e["kind"] for e in entries] == ["stage_changed", "activity"]
+    assert entries[1]["activity"]["created_by"] == {"id": SAM.id, "email": SAM.email, "name": "Sam Patel"}
+    assert entries[0]["activity"] is None

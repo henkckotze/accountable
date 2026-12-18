@@ -9,6 +9,7 @@ import { LoadError } from '@/components/layout/LoadError'
 import { NotFound } from '@/components/layout/NotFound'
 import { RecordSkeleton } from '@/components/layout/Skeletons'
 import { DealRows } from '@/components/record/DealRows'
+import { AddedBy } from '@/components/record/AddedBy'
 import { Panel, RecordHeader, RecordLayout } from '@/components/record/parts'
 import { RecordTimeline } from '@/components/timeline/RecordTimeline'
 import { Button } from '@/components/ui/button'
@@ -55,6 +56,7 @@ export function ContactPage() {
           <>
             <RecordHeader
               title={person.name}
+              addedBy={<AddedBy {...person} />}
               badges={<StatusBadge status={person.status} />}
               details={
                 <>

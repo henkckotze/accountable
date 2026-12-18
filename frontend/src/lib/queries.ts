@@ -20,6 +20,7 @@ import type {
   ContactInput,
   Dashboard,
   Deal,
+  DealDetail,
   DealImpact,
   DealInput,
   OrganizationDetail,
@@ -113,7 +114,7 @@ export function useContact(id: number) {
 export function useDeal(id: number) {
   return useQuery({
     queryKey: keys.record('deals', id),
-    queryFn: () => api.get<Deal>(`/deals/${id}`),
+    queryFn: () => api.get<DealDetail>(`/deals/${id}`),
     enabled: Number.isInteger(id),
   })
 }
@@ -164,9 +165,9 @@ export const useCreateContact = () => useChange((input: ContactInput) => api.pos
 export const useUpdateContact = () =>
   useChange(({ id, input }: { id: number; input: ContactInput }) => api.patch<ContactDetail>(`/contacts/${id}`, input))
 
-export const useCreateDeal = () => useChange((input: DealInput) => api.post<Deal>('/deals', input))
+export const useCreateDeal = () => useChange((input: DealInput) => api.post<DealDetail>('/deals', input))
 export const useUpdateDeal = () =>
-  useChange(({ id, input }: { id: number; input: Partial<DealInput> }) => api.patch<Deal>(`/deals/${id}`, input))
+  useChange(({ id, input }: { id: number; input: Partial<DealInput> }) => api.patch<DealDetail>(`/deals/${id}`, input))
 
 export const useCreateActivity = () => useChange((input: ActivityInput) => api.post<Activity>('/activities', input))
 export const useUpdateActivity = () =>

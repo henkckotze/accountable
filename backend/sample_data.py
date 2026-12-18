@@ -12,11 +12,12 @@ from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, time, timedelta
 from itertools import pairwise
 
-from sqlalchemy import Connection, Engine, delete, insert
+from sqlalchemy import Connection, Engine, delete, false, func, insert, select
 
-from backend import clock, db
+from backend import clock, db, people
 from backend.constants import CLOSED_STAGES, OPEN_STAGES, STAGES, USUAL_PROBABILITY
-from backend.tables import activities, contacts, deals, events, organizations
+from backend.tables import activities, contacts, deals, events, organizations, with_name_key
+from backend.teammates import TEAMMATES
 
 SEED = 20261215
 # The mockup's dates are written relative to this day; loading moves them to today.
@@ -132,6 +133,19 @@ def add_history(
         deal["updated_at"] = max(deal["updated_at"], when)
 
 
+def add_who(data: Dataset, now: datetime, seed: int) -> None:
+    """Each record was added by one of the teammates, and about a third were last changed by another,
+    after they were added. It has a random generator of its own, so the rest of the data stays the same."""
+    rng = random.Random(seed)
+    ids = [teammate.id for teammate in TEAMMATES]
+    for row in (*data.organizations, *data.contacts, *data.deals, *data.activities):
+        row["created_by"] = row["updated_by"] = rng.choice(ids)
+        if rng.random() < 1 / 3:
+            row["updated_by"] = rng.choice([i for i in ids if i != row["created_by"]])
+            if row["updated_at"] <= row["created_at"]:
+                row["updated_at"] = row["created_at"] + (now - row["created_at"]) * rng.uniform(0.2, 0.9)
+
+
 def number_positions(data: Dataset) -> None:
     """Board positions 0, 1, 2 ... in each column, in the order the deals were listed."""
     counters = {stage: 0 for stage in STAGES}
@@ -140,10 +154,25 @@ def number_positions(data: Dataset) -> None:
         counters[deal["stage"]] += 1
 
 
+def sequence_resets() -> list:
+    """On Postgres, moves each table's id sequence past the ids the data set gives its rows, so the next
+    record added doesn't clash with one of them."""
+    return [
+        select(
+            func.setval(
+                func.pg_get_serial_sequence(table.name, "id"), func.coalesce(func.max(table.c.id), 0) + 1, false()
+            )
+        )
+        for table in (organizations, contacts, deals, events, activities)
+    ]
+
+
 def write(conn: Connection, data: Dataset) -> None:
-    """Replaces everything in the database with the dataset, in the caller's transaction."""
+    """Replaces every record in the database with the dataset, in the caller's transaction. Everyone who
+    has signed in is kept, and the made-up teammates are put back."""
     for table in (events, activities, deals, contacts, organizations):
         conn.execute(delete(table))
+    people.put_back_teammates(conn)
     data.events.sort(key=lambda e: e["occurred_at"])  # ids in time order; a customer entry before its move
     for i, event in enumerate(data.events, start=1):
         event["id"] = i
@@ -151,14 +180,17 @@ def write(conn: Connection, data: Dataset) -> None:
     for i, activity in enumerate(data.activities, start=1):
         activity["id"] = i
     for table, rows in (
-        (organizations, data.organizations),
-        (contacts, data.contacts),
-        (deals, data.deals),
+        (organizations, [with_name_key(row) for row in data.organizations]),
+        (contacts, [with_name_key(row) for row in data.contacts]),
+        (deals, [with_name_key(row) for row in data.deals]),
         (events, data.events),
         (activities, data.activities),
     ):
         if rows:
             conn.execute(insert(table), rows)
+    if conn.dialect.name == "postgresql":
+        for statement in sequence_resets():
+            conn.execute(statement)
 
 
 def reset(engine: Engine, dataset: str = "sample") -> None:
@@ -769,6 +801,7 @@ def build_sample(now: datetime) -> Dataset:
             contact["updated_at"] = max(contact["updated_at"], customer_since[contact["id"]])
 
     _add_activities(data, rng, t, contact_ids, deal_ids)
+    add_who(data, now, SEED + 1)
     return data
 
 

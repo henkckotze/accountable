@@ -37,7 +37,7 @@ data/accountable.db   the local database, for npm run dev and npm run seed (crea
 | Messages | Sonner |
 | Icons | Lucide |
 | Fonts | Fontsource |
-| Sign-in and sessions | Supabase Auth. The plan decides how the frontend talks to it, and makes the case for any new library. |
+| Sign-in and sessions | Supabase Auth, through `@supabase/auth-js`, the sign-in part of Supabase's client on its own. The app uses no other part of Supabase from the browser, so it doesn't need the whole client. |
 
 The main tables load the whole list once, then search, sort and page it in the browser. That's fast at the sizes in [Who uses it](../spec.md#who-uses-it): 2,000 contacts is about 300 KB of JSON.
 
@@ -52,7 +52,7 @@ After every change, the app reloads the data on screen, and the dashboard is alw
 | For | Library |
 |---|---|
 | API | FastAPI and Uvicorn |
-| Database | SQLite on the developer's computer and in the tests, and Postgres on Supabase for the built app and Render, both through SQLAlchemy Core, with tables defined in Python. There's no raw SQL, except in the migration that turns on row-level security on Postgres. The plan makes the case for the Postgres driver. |
+| Database | SQLite on the developer's computer and in the tests, and Postgres on Supabase for the built app and Render, both through SQLAlchemy Core, with tables defined in Python. There's no raw SQL, except in the migration that turns on row-level security on Postgres. Postgres is reached through psycopg 3, the driver SQLAlchemy recommends. |
 | Schema changes | Alembic, so a later version can change the tables without losing the user's data |
 | Request and response shapes | Pydantic |
 | Tests | pytest and FastAPI's TestClient |
@@ -61,17 +61,21 @@ Uvicorn runs the app from a factory (`backend.main:create_app`), so importing th
 
 **The database.** With `DATABASE_URL` set, the backend uses that Postgres database. Without it, it uses the SQLite database at `ACCOUNTABLE_DB_PATH`. Every query gives the same results on both, search included. When the backend starts, it brings the tables up to date and loads the sample data into a database that's new.
 
+- **Search** compares `name_key`, a copy of each name in Unicode NFC form, case-folded by Python's `casefold`, which every write sets beside the name. So matching upper and lower case, in letters with accents too, doesn't depend on the database's own rules, which differ between SQLite and Postgres. The results are put in order in Python, for the same reason.
+- **Writes one at a time.** SQLite lets in one write at a time, and the board's renumbering relies on that. On Postgres, each write takes a transaction-level advisory lock first, so writes queue there too. With up to 10 people, the wait is negligible.
+- **Connections to Postgres** go through Supabase's session pooler, in a small pool that checks each connection before using it, because the pooler closes idle ones while Render sleeps. Prepared statements are off, so the transaction pooler's address would work too.
+
 The business rules live in the backend, in plain functions that don't depend on the API layer: stage changes, Won and Lost, board positions, the delete rules, timelines, follow-ups and the dashboard's figures. The frontend calculates expected revenue, lateness and the board totals itself, so the screen changes the moment something moves. Unit tests on both sides check these calculations against the same examples, in `shared/calculation-examples.json`.
 
 ### Checking sign-in
 
 - Every request under `/api`, except `GET /api/health`, must carry a valid access token from the project's Supabase Auth: signed by it, for this project, and not expired. Without one, the backend answers 401 and does nothing else.
 - The backend takes the person's user id and email address from the token, never from the body, the query or another header. On each request it adds the person to `users` if they're new, and updates their email address if it has changed.
-- The plan decides how tokens are checked, within the speed limits ([Speed](speed.md)).
+- The backend checks each token itself, with PyJWT: signed by one of the project's public keys (its JWKS, published at `SUPABASE_URL/auth/v1/.well-known/jwks.json`), issued by `SUPABASE_URL/auth/v1`, for the audience `authenticated`, and not expired. It fetches the keys the first time it needs them and caches them, so checking a token costs no trip to Supabase, within the speed limits ([Speed](speed.md)). If Supabase can't be reached for the keys, the API answers 503, and if the project publishes no keys, the backend says so in its log ([The team's Supabase project](deploy.md#the-teams-supabase-project)).
 
 ### Today's date on the server
 
-The backend's today is the date in the request's `X-Today` header, the date on the person's device. `ACCOUNTABLE_TODAY`, which only the tests set, comes before it. A request without a valid `X-Today`, and work outside a request, such as loading the sample data when the backend starts, use the server's own date. Times, such as when an activity was saved, are taken from the server's clock in UTC, as before.
+The backend's today is the date in the request's `X-Today` header, the date on the person's device. `ACCOUNTABLE_TODAY`, which only the tests set, comes before it. A valid `X-Today` is a date no more than two days from the server's date in UTC, since no time zone is further out than that. A request without a valid `X-Today`, and work outside a request, such as loading the sample data when the backend starts, use the server's own date. Times, such as when an activity was saved, are taken from the server's clock in UTC, as before.
 
 ### Addresses the backend answers
 
@@ -86,9 +90,9 @@ In the built app, which `npm start` and Render run, the backend also serves the 
 | Table | Columns |
 |---|---|
 | `users` | `id` (the person's Supabase user id), `email`, `name` (null until they set one), `created_at`, `updated_at` |
-| `organizations` | `id`, `name`, `website`, `industry`, `notes`, `created_by`, `updated_by`, `created_at`, `updated_at` |
-| `contacts` | `id`, `name`, `email`, `phone`, `job_title`, `organization_id` (null when deleted: SET NULL), `status`, `created_by`, `updated_by`, `created_at`, `updated_at` |
-| `deals` | `id`, `name`, `organization_id` (SET NULL), `main_contact_id` (required, RESTRICT), `stage`, `value` (whole dollars), `probability`, `close_date`, `position`, `created_by`, `updated_by`, `created_at`, `updated_at` |
+| `organizations` | `id`, `name`, `name_key`, `website`, `industry`, `notes`, `created_by`, `updated_by`, `created_at`, `updated_at` |
+| `contacts` | `id`, `name`, `name_key`, `email`, `phone`, `job_title`, `organization_id` (null when deleted: SET NULL), `status`, `created_by`, `updated_by`, `created_at`, `updated_at` |
+| `deals` | `id`, `name`, `name_key`, `organization_id` (SET NULL), `main_contact_id` (required, RESTRICT), `stage`, `value` (whole dollars), `probability`, `close_date`, `position`, `created_by`, `updated_by`, `created_at`, `updated_at` |
 | `activities` | `id`, `type`, `contact_id` (CASCADE), `deal_id` (CASCADE), `description`, `occurred_at`, `follow_up_date`, `follow_up_done`, `created_by`, `updated_by`, `created_at`, `updated_at`. Exactly one of `contact_id` and `deal_id` is set. |
 | `events` | `id`, `kind` (`stage_changed` or `became_customer`), `deal_id` (CASCADE), `contact_id` (CASCADE), `from_stage`, `to_stage`, `deal_name`, `occurred_at`. Exactly one of `deal_id` and `contact_id` is set. |
 

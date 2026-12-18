@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { keys, type RecordKind } from '@/lib/queries'
 import type { TimelineEntry } from '@/lib/types'
 import {
+  JORDAN,
   jsonResponse,
   makeActivity,
   makeTimelineEntry,
@@ -84,6 +85,23 @@ describe('Timeline (spec 3, Timelines and 5.9)', () => {
     expect(moved).toHaveTextContent('Moved from Proposal to Negotiation')
     expect(moved).toHaveTextContent('12 Dec 2026, 14:30')
     expect(customer).toHaveTextContent('Became a customer when Brightline renewal was won')
+  })
+
+  it('says who logged each activity, after when, and no one on the entries the app recorded', () => {
+    const byJordan = makeTimelineEntry('activity', 8, {
+      contact: SARAH,
+      activity: makeActivity(8, { contact_id: 3, description: 'Sent the contract', created_by: JORDAN }),
+    })
+    const older = makeTimelineEntry('activity', 9, {
+      contact: SARAH,
+      activity: makeActivity(9, { contact_id: 3, description: 'Met at the expo', created_by: null }),
+    })
+    setup('contacts', 3, [CALL, byJordan, older, MOVED])
+    const [call, jordan, before, moved] = entries()
+    expect(call).toHaveTextContent('14 Dec 2026, 09:15·Logged by Maya Ortiz·on Brightline renewal')
+    expect(jordan).toHaveTextContent('Logged by jordan@accountable.example')
+    expect(before).not.toHaveTextContent('Logged by')
+    expect(moved).not.toHaveTextContent('Logged by')
   })
 
   it("labels an entry from another record with it, as a link, and leaves the page's own unlabelled", () => {

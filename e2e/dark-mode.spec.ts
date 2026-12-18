@@ -9,18 +9,30 @@ const MIDNIGHT = 'rgb(7, 59, 76)' // #073B4C
 const SEA_MIST = 'rgb(205, 216, 219)' // #CDD8DB
 const DARK_MUTED_INK = 'rgb(147, 171, 180)' // #93ABB4
 
-const modeButton = (page: Page) => page.getByRole('banner').locator('[data-slot="mode-button"]')
+type Theme = 'Light' | 'Dark' | 'System'
+
+/** Chooses the theme in your menu (common.md, Your menu). */
+async function chooseTheme(page: Page, theme: Theme) {
+  await page.getByRole('banner').getByRole('button', { name: 'Your menu' }).click()
+  await page.getByRole('menu', { name: 'Your menu' }).getByRole('menuitemradio', { name: theme }).click()
+  await expect(page.getByRole('menu')).toBeHidden()
+}
+
+/** The theme with the tick beside it in your menu. */
+async function expectTicked(page: Page, theme: Theme) {
+  await page.getByRole('banner').getByRole('button', { name: 'Your menu' }).click()
+  await expect(page.getByRole('menuitemradio', { name: theme })).toBeChecked()
+  await page.keyboard.press('Escape')
+}
 
 async function expectDark(page: Page) {
   await expect(page.locator('html')).toHaveClass(/\bdark\b/)
   await expect(page.locator('body')).toHaveCSS('background-color', DARK_PAGE)
-  await expect(modeButton(page)).toHaveAccessibleName('Switch to light mode')
 }
 
 async function expectLight(page: Page) {
   await expect(page.locator('html')).not.toHaveClass(/\bdark\b/)
   await expect(page.locator('body')).toHaveCSS('background-color', LIGHT_PAGE)
-  await expect(modeButton(page)).toHaveAccessibleName('Switch to dark mode')
 }
 
 async function openDashboard(page: Page) {
@@ -28,17 +40,19 @@ async function openDashboard(page: Page) {
   await expect(page.getByRole('region', { name: 'Open pipeline' })).toBeVisible()
 }
 
-test('with nothing stored, the app opens in light mode', async ({ page }) => {
+test('with nothing stored, the app opens in light mode, with Light ticked', async ({ page }) => {
   await openDashboard(page)
   await expectLight(page)
+  await expectTicked(page, 'Light')
 })
 
-test('a click switches to dark mode at once, without a reload: dark page, black panels, Sea Mist text', async ({ page }) => {
+test('choosing Dark switches at once, without a reload: dark page, black panels, Sea Mist text', async ({ page }) => {
   await openDashboard(page)
   await page.evaluate(() => ((window as unknown as { notReloaded: boolean }).notReloaded = true))
 
-  await modeButton(page).click()
+  await chooseTheme(page, 'Dark')
   await expectDark(page)
+  await expectTicked(page, 'Dark')
   await expect(page.getByRole('region', { name: 'Open pipeline' })).toHaveCSS('background-color', BLACK)
   await expect(page.getByRole('heading', { level: 1, name: 'Dashboard' })).toHaveCSS('color', SEA_MIST)
   expect(await page.evaluate(() => (window as unknown as { notReloaded?: boolean }).notReloaded)).toBe(true)
@@ -47,7 +61,7 @@ test('a click switches to dark mode at once, without a reload: dark page, black 
 test('dark mode is kept after a reload, on every section and on a record page', async ({ page, request }) => {
   const [deal] = await apiGet<{ id: number }[]>(request, '/deals')
   await openDashboard(page)
-  await modeButton(page).click()
+  await chooseTheme(page, 'Dark')
   await expectDark(page)
 
   for (const path of ['/', '/organizations', '/contacts', '/deals', '/pipeline', `/deals/${deal.id}`]) {
@@ -57,14 +71,64 @@ test('dark mode is kept after a reload, on every section and on a record page', 
   }
 })
 
-test('switching back to light mode is kept after a reload too', async ({ page }) => {
+test('switching back to Light is kept after a reload too', async ({ page }) => {
   await openDashboard(page)
-  await modeButton(page).click()
+  await chooseTheme(page, 'Dark')
   await expectDark(page)
-  await modeButton(page).click()
+  await chooseTheme(page, 'Light')
   await expectLight(page)
   await page.reload()
   await expectLight(page)
+  await expectTicked(page, 'Light')
+})
+
+test('System follows the colour scheme of the device, at once when it changes, and after a reload', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await openDashboard(page)
+  await expectLight(page)
+  await chooseTheme(page, 'System')
+  await expectDark(page)
+  await expectTicked(page, 'System')
+
+  await page.emulateMedia({ colorScheme: 'light' })
+  await expectLight(page)
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await expectDark(page)
+
+  await page.reload()
+  await expectDark(page)
+  await page.emulateMedia({ colorScheme: 'light' })
+  await page.reload()
+  await expectLight(page)
+  await expectTicked(page, 'System')
+})
+
+test('with Dark chosen, the device changing to light changes nothing', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await openDashboard(page)
+  await chooseTheme(page, 'Dark')
+  await page.emulateMedia({ colorScheme: 'light' })
+  await expectDark(page)
+})
+
+test('a choice stored before System came carries on', async ({ page }) => {
+  await openDashboard(page)
+  await page.evaluate(() => localStorage.setItem('accountable-mode', 'dark'))
+  await page.reload()
+  await expectDark(page)
+  await expectTicked(page, 'Dark')
+})
+
+test('the theme stays after signing out, and the sign-in screen is in it', async ({ page }) => {
+  await openDashboard(page)
+  await chooseTheme(page, 'Dark')
+  await page.getByRole('banner').getByRole('button', { name: 'Your menu' }).click()
+  await page.getByRole('menuitem', { name: 'Sign out' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Sign in' })).toBeVisible()
+  await expectDark(page)
+  await page.reload()
+  await expect(page.getByRole('heading', { level: 1, name: 'Sign in' })).toBeVisible()
+  await expectDark(page)
 })
 
 test('an unexpected stored value opens in light mode', async ({ page }) => {
@@ -96,10 +160,20 @@ test("with dark stored, the page is dark before the app's script has run", async
   await expectDark(page)
 })
 
+test("with system stored and the device dark, the page is dark before the app's script has run", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await openDashboard(page)
+  await page.evaluate(() => localStorage.setItem('accountable-mode', 'system'))
+  await page.route('**/src/main.tsx', () => {}) // never answered, so the app never loads
+  await page.goto('/', { waitUntil: 'commit' })
+  await expect(page.locator('body')).toHaveCSS('background-color', DARK_PAGE)
+  expect(await page.locator('#root').innerHTML(), 'the app has not appeared').toBe('')
+})
+
 test('in dark mode, dialogs and messages are Midnight, and chart labels use the dark secondary text colour', async ({ page, request }) => {
   const [deal] = await apiGet<{ id: number }[]>(request, '/deals')
   await openDashboard(page)
-  await modeButton(page).click()
+  await chooseTheme(page, 'Dark')
   await expectDark(page)
 
   const revenue = page.getByRole('region', { name: 'Revenue won' })
