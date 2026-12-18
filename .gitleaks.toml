@@ -3,5 +3,9 @@
 useDefault = true
 
 [allowlist]
-description = "The local .env, which git ignores, is where secrets belong"
+description = """The local .env, which git ignores, is where secrets belong. A Supabase publishable key \
+is public by design: npm start builds it into the frontend, in frontend/dist. A secret key (sb_secret_) \
+is still caught."""
 paths = ['''^\.env$''']
+regexTarget = "secret"
+regexes = ['''^sb_publishable_[A-Za-z0-9_-]+$''']

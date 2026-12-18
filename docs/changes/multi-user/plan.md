@@ -119,6 +119,7 @@ There are eight parts. Each file belongs to exactly one part, so each part can g
 - `scripts/test.mjs`: gives every part of the tests an environment without the three Supabase settings.
 - `scripts/run-all.mjs`: a step can carry its own environment, which is how `test.mjs` hands its parts theirs.
 - `render.yaml` (new): the service described in `deploy.md`. Its region is Frankfurt, to be checked against the Supabase project's region before the service is set up.
+- `.gitleaks.toml`: allows Supabase publishable keys (`sb_publishable_`), which `npm start` builds into `frontend/dist` and which are public by design. A secret key is still caught.
 - `.claude/agents/ui-check.md`: use `npm run dev:offline`, sign in as a teammate, open the search list and your menu, and choose the theme in the menu.
 - `npm run seed` still runs `python -m backend.seed` directly, not through the launcher. `seed.py` reads only `ACCOUNTABLE_DB_PATH`, and `uv run` doesn't read `.env`, so it can't reach the team's database. `test_seed_command.py` shows a `DATABASE_URL` is ignored.
 - Tests: `scripts/launcher-lib.test.mjs` and `scripts/run-all.test.mjs`.

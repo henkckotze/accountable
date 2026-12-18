@@ -90,12 +90,12 @@ The unit tests (Vitest, pytest with pytest-cov, and `node --test`) must cover at
 - ruff format and ruff check for the backend, with ruff's default rules
 - A cyclomatic complexity of at most 15 per function: ESLint's `complexity` rule and ruff's C901 rule
 - tsc for the frontend's types and ty for the backend's
-- gitleaks for secrets, across the git history and the repo folder. `.gitleaks.toml` allows the git-ignored `.env`.
+- gitleaks for secrets, across the git history and the repo folder. `.gitleaks.toml` allows the git-ignored `.env`, and Supabase publishable keys, which are public by design and which `npm start` builds into `frontend/dist`. A secret key (`sb_secret_`) is still caught.
 - `npm test`, with the coverage above
 
 The frontend is type-checked with TypeScript 7. TypeScript 7 has no JavaScript API, which typescript-eslint needs to read TypeScript, so the root `package.json` also installs TypeScript 6 for ESLint alone.
 
-gitleaks isn't an npm or Python package, so it's installed once by hand, like uv (`docs/STATUS.md`).
+gitleaks isn't an npm or Python package, so it's installed once by hand, like uv (`docs/STATUS.md`), at the version CI pins or later. Older versions, such as Ubuntu 24.04's 8.16, don't skip installed Python packages, and report the example keys in `.venv`.
 
 ## Hooks
 
