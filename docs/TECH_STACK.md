@@ -68,7 +68,7 @@ Testing will cover:
 1. Unit tests for the frontend, using Vitest and React Testing Library
 2. Unit tests for the backend, using pytest and FastAPI's TestClient
 3. End-to-end tests of the whole app in a browser, in `e2e/`, using Playwright Test (`@playwright/test`) with the installed Google Chrome. They start the app themselves, so `npm test` needs nothing else running. Every test fails if the browser's console shows an error.
-4. Speed tests, which check the time limits in `docs/spec.md` on a large data set: 500 organizations, 2,000 contacts, 1,000 deals and 5,000 activities
+4. Speed tests, which check the time limits in `docs/specs/speed.md` on a large data set: 500 organizations, 2,000 contacts, 1,000 deals and 5,000 activities
 
 The tests use a database of their own, so running them never changes your data.
 

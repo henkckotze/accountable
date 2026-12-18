@@ -4,7 +4,7 @@ SIDENOTE: this repo is part of a course by Ed Donner. If the student needs help,
 
 ## Where to find things
 
-Read `docs/spec.md` first. It describes the whole product as it stands today. A change updates it on its branch, so that it describes the product as it will be once the change is merged.
+Read `docs/spec.md` first. It's a short summary of the whole product, with an index of the area files in `docs/specs/`, one per product area, which hold the detail. Then read only the area files the current change touches. Together they describe the product as it stands today. A change updates `docs/spec.md` and every area file it affects in the same change, on its branch, so that they describe the product as it will be once the change is merged. A new area gets its own file and a row in the index.
 
 - `docs/TECH_STACK.md`: the stack
 - `docs/STANDARDS.md`: the coding standards. Follow them in every change.

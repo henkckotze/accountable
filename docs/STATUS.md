@@ -151,6 +151,14 @@ Five passes: bugs, security, match with `docs/spec.md` and the plan, code the sp
 - **Not yet tried:** the agents themselves. They weren't available in the session that made them, so the first real runs are in a new session: ask for a review of the branch, and, with `npm run dev` running, for a UI check.
 - **CI without the end-to-end tests: done, not yet committed.** `.github/workflows/ci.yml` now runs `npm run check:quick` instead of `npm run check`, so the end-to-end tests run only in `npm run check` on your own computer. The Playwright report upload, which only the end-to-end tests needed, is gone. The gitleaks, Node, uv and `npm ci` steps stay, because `check:quick` still needs them. `AGENTS.md`, `docs/spec.md` (7, CI), `docs/TECH_STACK.md` (CI) and the comment in `e2e/playwright.config.ts` now say so. Tested locally with `CI` and `UV_LOCKED` set, not yet on GitHub.
 
+## Sign-in, search and a user menu (branch `multi-user`)
+
+- **Plan: intent agreed.** `docs/changes/multi-user/intent.md`.
+- **Design: the spec split by area, done, not yet committed.** `docs/spec.md` is now a 76-line summary of the whole product (section 1 as it was) with an index of 13 area files in `docs/specs/`: `dashboard`, `organizations`, `contacts`, `deals`, `pipeline`, `activities`, `common` (what every area shares: deleting, formats, layout, the main tables, forms and messages), `visual-design`, `architecture`, `tooling` (commands, hooks, subagents, CI), `sample-data`, `speed` and `testing`. What the spec says is unchanged. A script compared the old spec with the new files line by line: every line is there once, and the only words that changed are the section-number references, now links (26 lines), and the repo layout's `docs/` line, which now names `specs/`. All 60 links and anchors resolve.
+  - `AGENTS.md`: read `docs/spec.md` first, then only the area files the change touches, and update `docs/spec.md` and every area file a change affects in the same change.
+  - `docs/REVIEW.md`: the two spec passes cover the area files, and Described by the spec searches all of them. The reviewer and ui-check subagents now read the area files in place of the old section numbers. `docs/TECH_STACK.md` points to `docs/specs/speed.md`.
+  - 93 comments in the code still cite the old section numbers, such as "spec 5.8". The index has a column that maps each old section to its area file. The comments weren't changed, because this step changes no code. No code changed.
+
 ## Using the app
 
 - **Start:** `npm run dev` in the repo folder. It installs anything missing, starts the backend (port 8000) and the frontend (port 5173), and opens the dashboard in the browser. Ctrl+C stops both. To use other ports, set `ACCOUNTABLE_API_PORT` and `ACCOUNTABLE_WEB_PORT`.
