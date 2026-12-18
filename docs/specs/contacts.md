@@ -19,6 +19,6 @@ A person we deal with. A lead is a contact with the Lead status, so there's no s
 
 - **List:** the main table ([The three main tables](common.md#the-three-main-tables)), with the status filter.
 - **Contact page:**
-  - A header with the name, status badge, job title and organization (as a link), email, phone, Edit and Delete.
+  - A header with the name, status badge, job title and organization (as a link), email, phone, Edit and Delete. Under it, the "Added by" line ([Who added and changed a record](common.md#who-added-and-changed-a-record)).
   - **Deals:** the deals where this contact is the main contact, with each deal's stage, value and close date. An "Add deal" button fills in this contact as the main contact, and their organization.
   - **Timeline:** in a column on the right, with Log activity at the top.

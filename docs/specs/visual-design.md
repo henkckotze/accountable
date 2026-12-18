@@ -10,7 +10,7 @@ The app looks like mockup 2, Midnight, one of the three in `docs/mockups/`. Its 
 
 It was chosen for the board's layout. Each column is headed by a white panel with its total value, its expected revenue and a meter, and each card leads with the deal's value and probability. The rest of the mockup comes with it: the Midnight top bar, a small visual in each figure tile, and the open pipeline first on the dashboard. It has no Instrument Serif accent, which the rule below allows.
 
-The mockup shows the look, not every behaviour. Where it and this spec differ, the spec wins. For example, the app bundles its fonts, saves each move and lets keyboard users move cards, and its sales funnel counts only the deals created in the last 12 months.
+The mockup shows the look, not every behaviour. Where it and this spec differ, the spec wins. For example, the app bundles its fonts, saves each move and lets keyboard users move cards, its sales funnel counts only the deals created in the last 12 months, and its top bar ends with the search box and your menu, which the mockup doesn't have.
 
 ## Fonts
 
@@ -18,7 +18,7 @@ The mockup shows the look, not every behaviour. Where it and this spec differ, t
 - **JetBrains Mono:** money, percentages, counts and figures, with tabular digits so columns of numbers line up. Dashboard tile figures are 32px.
 - **Instrument Serif:** at most one accent per screen, such as a tagline next to the wordmark. It's never used for figures, labels or controls.
 
-All three are bundled with the app (the Fontsource packages, which contain the same files as Google Fonts) and are never fetched from Google, so the app works without an internet connection.
+All three are bundled with the app (the Fontsource packages, which contain the same files as Google Fonts) and are never fetched from Google: the app serves them from its own address.
 
 ## Colours
 
@@ -46,6 +46,10 @@ These are light mode's colours. Dark mode swaps some of them for its own (Dark m
   - Other buttons are white or pale grey with Midnight text.
   - A button that deletes is `#C8264F` with white text.
 - **Focus:** a 2px Cerulean ring on everything that can take keyboard focus.
+- **The top bar's controls**, the same in both modes, like the rest of the top bar:
+  - The search box is 36px tall, with 8px corners, filled with `#235F73`. Its text is white (7.1:1) and its icon and placeholder are Sea Mist (4.9:1).
+  - Your menu's button is a 36px circle in Sea Mist, with your initials in 13px semibold Midnight (8.3:1). It turns white on hover.
+  - Their focus rings sit 2px outside them, on the Midnight bar, where Cerulean measures 3.0:1.
 
 ## Surfaces and shapes
 
@@ -66,15 +70,16 @@ These are light mode's colours. Dark mode swaps some of them for its own (Dark m
 
 ## Dark mode
 
-The app has two modes: light mode, the default, which the rest of this spec describes, and dark mode, for people who prefer a dark screen.
+The app has two modes: light mode, the default, which the rest of this spec describes, and dark mode, for people who prefer a dark screen. The theme chooses between them: Light, Dark, or System, which follows the device.
 
-**Switching**
+**Choosing the theme**
 
-- The mode button is at the right end of the top bar, on every page. In light mode it shows a moon and is labelled "Switch to dark mode". In dark mode it shows a sun and is labelled "Switch to light mode". The label is also its tooltip. Like the section links, it's a 36px round button with a Sea Mist icon that turns white on hover.
-- A click switches the whole app at once, without a reload: every section, chart, dialog, menu, tooltip and message. Colours don't fade from one mode to the other.
-- The choice is kept in the browser's local storage, under `accountable-mode`, as `light` or `dark`. It survives a refresh, closing the browser and restarting the app. Chrome and Edge each keep their own choice. It isn't stored with the data, so `npm run seed` leaves it alone. A tab that's already open keeps its mode until it's reloaded.
-- The app opens in light mode when nothing is stored, when anything other than `dark` is stored, or when the storage can't be read, with no error in the console. It doesn't follow the device's own light or dark setting.
-- A small script in `index.html` reads the choice and sets the mode before the page is first painted, so a page in dark mode never flashes light while it loads.
+- The theme is chosen under Theme in your menu ([Your menu](common.md#your-menu)): Light, Dark or System, with a tick beside the current choice.
+- System uses dark mode when the device is set to dark, and light mode otherwise. When the device's setting changes, for example when it switches to dark in the evening, the app follows at once.
+- A choice switches the whole app at once, without a reload: every section, chart, dialog, menu, tooltip and message. Colours don't fade from one mode to the other.
+- The choice is kept in the browser's local storage, under `accountable-mode`, as `light`, `dark` or `system`. It survives a refresh, closing the browser, restarting the app and signing out. Chrome and Edge each keep their own choice. It isn't stored with the data, so it isn't shared between a person's devices and `npm run seed` leaves it alone. A tab that's already open keeps its choice until it's reloaded.
+- The theme is Light when nothing is stored, when anything other than `dark` or `system` is stored, or when the storage can't be read, with no error in the console. A choice stored before System came, `light` or `dark`, carries on.
+- A small script in `index.html` reads the choice, and for System the device's setting, and sets the mode before the page is first painted, so a page in dark mode never flashes light while it loads. This includes the sign-in screen.
 
 **Colours**
 

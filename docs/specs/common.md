@@ -1,10 +1,21 @@
 # Spec: Common to every area
 
-What every area shares: the fields every record has, deleting, formats, the layout and navigation, the three main tables, forms, and messages, loading and errors. Part of the spec: [docs/spec.md](../spec.md) has the summary of the whole product and the index.
+What every area shares: the fields every record has, who added and changed a record, deleting, formats, the layout and navigation, search, your menu, the three main tables, forms, and messages, loading and errors. Part of the spec: [docs/spec.md](../spec.md) has the summary of the whole product and the index.
 
 ## Fields every record has
 
-Every record also has `id`, `created_at` and `updated_at`, which are set by the server.
+Every record also has `id`, `created_at` and `updated_at`, which are set by the server, and who added it and who last changed it ([below](#who-added-and-changed-a-record)).
+
+## Who added and changed a record
+
+Each organization, contact, deal and activity records who added it and who last changed it. The server takes the person from their sign-in, never from what the request sends ([Checking sign-in](architecture.md#checking-sign-in)).
+
+- Adding a record sets both to the person adding it.
+- These are changes, and set who last changed the record and when: saving its form, moving a deal on the board, marking a follow-up done or not done, and winning a deal that makes its main contact a customer, which counts as a change to the contact by the person who won the deal.
+- These aren't: board positions renumbered because another card moved, and links cleared because a linked record was deleted.
+- A person is shown by the name they set in their menu, or by their email address until they set one ([Names and initials](sign-in.md#names-and-initials)).
+- On an organization's, contact's or deal's page, a line under the header, in 12px muted ink, reads "Added by Maya Ortiz on 3 Dec 2026." Once the record has been changed, it goes on: "Last changed by Sam Patel on 15 Dec 2026." An activity shows who logged it ([Activities and timelines](activities.md#screens)).
+- Records already in a local database before sign-in came to Accountable have no one recorded, and show no "Added by" line.
 
 ## Deleting
 
@@ -25,7 +36,7 @@ When the activity count is zero, the dialog leaves out that sentence. After a re
 | What | Shown as |
 |---|---|
 | Date | 15 Dec 2026 |
-| Date and time | 15 Dec 2026, 14:30, on the 24-hour clock, in the computer's local time |
+| Date and time | 15 Dec 2026, 14:30, on the 24-hour clock, in the device's local time |
 | Month | Dec 2026. Chart axes show "Dec", and add the year on the first tick and on each January. |
 | Money | $12,500. Whole dollars, always with the $ sign. Chart axes can shorten it to $250K or $1.2M. |
 | Percentage | 75% |
@@ -35,10 +46,29 @@ Dates read this way everywhere, including in date fields ([Forms](#forms)). Date
 
 ## Layout and navigation
 
-- A Midnight top bar, 64px tall, holds the wordmark in white on the left and the five sections in Sea Mist: Dashboard, Organizations, Contacts, Deals and Pipeline. The current section is a Sea Green pill with Midnight text. There's no line under the bar. Using a top bar leaves the pipeline the full width of the window for its six columns. At the right end of the bar, the mode button switches between light and dark mode ([Dark mode](visual-design.md#dark-mode)).
+- A Midnight top bar, 64px tall, holds the wordmark in white on the left and the five sections in Sea Mist: Dashboard, Organizations, Contacts, Deals and Pipeline. The current section is a Sea Green pill with Midnight text. There's no line under the bar. Using a top bar leaves the pipeline the full width of the window for its six columns. To the right of the sections is the search box ([Search](#search)), and at the right end of the bar is the button for your menu, showing your initials ([Your menu](#your-menu)).
 - Each page starts with a header: the page title, the number of records where it helps, and the main button, such as "New deal".
-- The app has a light mode, which is the default, and a dark mode ([Dark mode](visual-design.md#dark-mode)). It's designed for a laptop or desktop screen. The screens are designed for 1440 x 900 and work well from 1280 pixels wide. In narrower windows, the board scrolls sideways.
+- The app has a light mode, which is the default, and a dark mode, and it can follow the device's setting ([Dark mode](visual-design.md#dark-mode)). It's designed for a laptop or desktop screen. The screens are designed for 1440 x 900 and work well from 1280 pixels wide. In narrower windows, the board scrolls sideways.
 - Addresses: `/` (dashboard), `/organizations`, `/organizations/:id`, `/contacts`, `/contacts/:id`, `/deals`, `/deals/:id` and `/pipeline`. Opening an address for a record that doesn't exist shows "This deal doesn't exist. It may have been deleted.", with a link back to the list.
+- Signed out, every address shows the sign-in screen instead ([The sign-in screen](sign-in.md#the-sign-in-screen)).
+
+## Search
+
+The search box in the top bar finds any organization, contact or deal by part of its name.
+
+- **The box:** 280px wide, with a magnifier icon and "Search" as its placeholder.
+- **What it matches:** any part of an organization's, contact's or deal's name, and nothing else. It ignores upper and lower case, in letters with accents too, so "é" finds "É". Characters such as `%` and `_` match only themselves. It gives the same results, in the same order, on SQLite and Postgres.
+- **Results** appear in a list below the box as the user types, from the first character, in three groups: Organizations, Contacts and Deals. Each group shows its number of matches and up to 5 of them. Names that start with the typed text come first, then the rest, each A to Z. Each result shows the name and, in muted ink, an organization's industry, a contact's organization, or a deal's organization and stage. A group with no matches is left out. When more than 5 match, the group ends with a link such as "Show all 23 contacts", which opens that table with the same text in its search. When nothing matches, the list says "No organizations, contacts or deals match 'acme'".
+- **Choosing a result:** clicking it, or moving to it with the arrow keys and pressing Enter, opens the record and empties the box. Esc closes the list.
+
+## Your menu
+
+The round button at the right end of the top bar shows your initials ([Names and initials](sign-in.md#names-and-initials)). Its label and tooltip are "Your menu", and it opens a menu that holds, from the top:
+
+1. Your name, in semibold, with your email address under it in muted ink. Until you set a name, only your email address shows.
+2. **Set your name**, or **Change your name** once it's set. It opens a dialog titled "Your name" with one field, Name, and the buttons "Save name" and "Cancel". Saving shows "Name saved", and your initials and the records you added show the new name.
+3. **Theme**, with three choices, Light, Dark and System, and a tick beside the current one ([Dark mode](visual-design.md#dark-mode)).
+4. **Sign out** ([Signing out](sign-in.md#signing-out)).
 
 ## The three main tables
 
@@ -72,13 +102,13 @@ A late deal's row shows its close date in the alert colour, with a "Late" label 
 - The organization and contact pickers can be searched by typing, and they show the first 50 matches. Each picker has a "None" option where the field is optional.
 - Date fields are buttons that show "15 Dec 2026" and open a calendar. The browser's own date field isn't used, because Chrome shows it in the computer's regional format, such as 12/15/2026. The Happened field has a calendar for the date and a text field for the time ("14:30").
 - Value fields have a $ before the number, and the probability field has a % after it.
-- When a field is wrong, a message appears under it when the user tries to save, for example "Enter a name", "Enter a valid email address", "Choose a main contact", "Enter a value of $0 or more", "Enter a probability from 0% to 100%" or "The time can't be in the future". The API returns the same messages.
+- When a field is wrong, a message appears under it when the user tries to save, for example "Enter a name", "Enter a valid email address", "Choose a main contact", "Enter a value of $0 or more", "Enter a probability from 0% to 100%", "The time can't be in the future" or "Enter your name". The API returns the same messages.
 - The buttons are "Add deal" (or "Save changes" when editing) and "Cancel". Enter saves (except in a text box with several lines) and Esc closes the dialog.
 
 ## Messages, loading and errors
 
 - **Messages** appear briefly at the bottom right, for example "Organization added", "Deal deleted" or "Couldn't save the deal. Try again." Messages never use exclamation marks.
-- **Loading:** grey placeholder shapes in the layout of the content, never a blank screen. With the app running locally, they should rarely be seen.
-- **Server not responding:** a banner across the top says "Accountable isn't responding. Check that npm run dev is still running." It goes away once the server answers again.
+- **Loading:** grey placeholder shapes in the layout of the content, never a blank screen. They show while data comes over the internet, usually only for a moment.
+- **Server not responding:** a banner across the top says "Accountable isn't responding. Check your internet connection, or try again in a minute." With `npm run dev`, it says "Accountable isn't responding. Check that npm run dev is still running." It goes away once the server answers again.
 - **Empty states:** a short sentence and the add button, for example "No deals yet." with "New deal".
 - **Browser console:** no errors or warnings in normal use.

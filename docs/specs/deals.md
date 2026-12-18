@@ -62,7 +62,7 @@ A deal's expected revenue is its value times its probability divided by 100. Tot
 
 - **List:** the main table ([The three main tables](common.md#the-three-main-tables)).
 - **Deal page:**
-  - A header with the name, stage badge, "Late" label if the deal is late, Edit and Delete.
+  - A header with the name, stage badge, "Late" label if the deal is late, Edit and Delete. Under it, the "Added by" line ([Who added and changed a record](common.md#who-added-and-changed-a-record)).
   - A stage track showing New, Qualified, Proposal, Negotiation, then Won or Lost, with the current stage marked. It's for display only. The stage is changed on the board or in the edit form.
   - Figures: value, probability, expected revenue and close date.
   - The organization and main contact, as links.
