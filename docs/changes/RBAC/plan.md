@@ -35,6 +35,9 @@ How the change in `intent.md` is built, against `docs/spec.md` and `docs/specs/R
 
 ### Frontend
 
+- `frontend/src/lib/me.ts`: `useMe()` and `useSetName()` use the `Me` type, which has `role`.
+- `frontend/src/test/setup.ts`: after a test that leaves a message closing, waits out Sonner's 200 ms removal timer, which unmounting doesn't cancel, so it can't fire after the test file's window has gone.
+- `scripts/plan-check.mjs` (new) and `scripts/check.mjs`: at Deploy (`docs/IMPROVE.md`), a check in `npm run check` that every file the branch changes is named here.
 - `frontend/src/lib/types.ts`: `Role`, `role` on `Me` (not on `Person`, which is also who added a record, where the server sends no role), and a `User` type for the Users page.
 - `frontend/src/lib/roles.ts` (new): the role names on screen, their badge colours, and `useCanEdit()` and `useIsAdmin()`, both built on `useMe()`.
 - `frontend/src/lib/api.ts`:

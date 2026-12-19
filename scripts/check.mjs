@@ -16,6 +16,7 @@ const CHECKS = [
   // .gitleaks.toml allows the git-ignored .env, where secrets belong.
   { name: 'secrets in the git history', tool: 'gitleaks', command: 'gitleaks detect --redact --no-banner -v' },
   { name: 'secrets in the repo folder', tool: 'gitleaks', command: 'gitleaks detect --no-git --redact --no-banner -v' },
+  { name: 'files named in plan.md', tool: 'plan check', command: 'node scripts/plan-check.mjs' },
   {
     name: quick ? 'tests, without end-to-end' : 'tests',
     tool: 'npm test',
