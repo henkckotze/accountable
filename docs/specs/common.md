@@ -31,6 +31,8 @@ Every delete asks for confirmation first, and the dialog says what will happen t
 
 When the activity count is zero, the dialog leaves out that sentence. After a record is deleted from its own page, the app goes back to that record's list.
 
+Only Admin and Read and write people can delete records. Deleting a user is on the Users page ([Deleting a user](RBAC.md#deleting-a-user)).
+
 ## Formats
 
 | What | Shown as |
@@ -46,10 +48,10 @@ Dates read this way everywhere, including in date fields ([Forms](#forms)). Date
 
 ## Layout and navigation
 
-- A Midnight top bar, 64px tall, holds the wordmark in white on the left and the five sections in Sea Mist: Dashboard, Organizations, Contacts, Deals and Pipeline. The current section is a Sea Green pill with Midnight text. There's no line under the bar. Using a top bar leaves the pipeline the full width of the window for its six columns. To the right of the sections is the search box ([Search](#search)), and at the right end of the bar is the button for your menu, showing your initials ([Your menu](#your-menu)).
-- Each page starts with a header: the page title, the number of records where it helps, and the main button, such as "New deal".
+- A Midnight top bar, 64px tall, holds the wordmark in white on the left and the five sections in Sea Mist: Dashboard, Organizations, Contacts, Deals and Pipeline. The current section is a Sea Green pill with Midnight text. There's no line under the bar. Using a top bar leaves the pipeline the full width of the window for its six columns. Admins see a sixth link after Pipeline, Users, which opens the Users page and looks like the sections ([The Users page](RBAC.md#the-users-page)). Nobody else sees it. To the right of the sections is the search box ([Search](#search)), and at the right end of the bar is the button for your menu, showing your initials ([Your menu](#your-menu)).
+- Each page starts with a header: the page title, the number of records where it helps, and the main button, such as "New deal". Read only people don't see buttons that add, change or delete ([What each role sees](RBAC.md#what-each-role-sees)).
 - The app has a light mode, which is the default, and a dark mode, and it can follow the device's setting ([Dark mode](visual-design.md#dark-mode)). It's designed for a laptop or desktop screen. The screens are designed for 1440 x 900 and work well from 1280 pixels wide. In narrower windows, the board scrolls sideways.
-- Addresses: `/` (dashboard), `/organizations`, `/organizations/:id`, `/contacts`, `/contacts/:id`, `/deals`, `/deals/:id` and `/pipeline`. Opening an address for a record that doesn't exist shows "This deal doesn't exist. It may have been deleted.", with a link back to the list.
+- Addresses: `/` (dashboard), `/organizations`, `/organizations/:id`, `/contacts`, `/contacts/:id`, `/deals`, `/deals/:id`, `/pipeline` and, for admins, `/admin/users`. Opening an address for a record that doesn't exist shows "This deal doesn't exist. It may have been deleted.", with a link back to the list.
 - Signed out, every address shows the sign-in screen instead ([The sign-in screen](sign-in.md#the-sign-in-screen)).
 
 ## Search
@@ -65,7 +67,7 @@ The search box in the top bar finds any organization, contact or deal by part of
 
 The round button at the right end of the top bar shows your initials ([Names and initials](sign-in.md#names-and-initials)). Its label and tooltip are "Your menu", and it opens a menu that holds, from the top:
 
-1. Your name, in semibold, with your email address under it in muted ink. Until you set a name, only your email address shows.
+1. Your name, in semibold, with your email address and then your role under it in muted ink, such as "Read only". Until you set a name, your email address takes its place.
 2. **Set your name**, or **Change your name** once it's set. It opens a dialog titled "Your name" with one field, Name, and the buttons "Save name" and "Cancel". Saving shows "Name saved", and your initials and the records you added show the new name.
 3. **Theme**, with three choices, Light, Dark and System, and a tick beside the current one ([Dark mode](visual-design.md#dark-mode)).
 4. **Sign out** ([Signing out](sign-in.md#signing-out)).
@@ -79,6 +81,7 @@ Organizations, Contacts and Deals are the app's tables, and they all work the sa
 - **Pages:** 25 rows per page, with "1–25 of 312" and previous, next and page-number buttons. Changing the search or the filter goes back to page 1.
 - **Rows:** clicking a row opens the record. Each row ends with Edit (pencil) and Delete (bin) icon buttons, which have tooltips. Links inside a row, such as an email address, work without opening the record.
 - **New:** a button at the top right opens the add form. That's how a new deal, a new lead or a new customer is added.
+- **Read only:** the New button and the Edit and Delete icons are hidden ([What each role sees](RBAC.md#what-each-role-sees)).
 - **Kept in the address:** the search, sort, page and filter are kept in the page's address, so Back and a refresh return to the same view.
 
 | Table | Columns | Searches | Default sort |
@@ -108,6 +111,7 @@ A late deal's row shows its close date in the alert colour, with a "Late" label 
 ## Messages, loading and errors
 
 - **Messages** appear briefly at the bottom right, for example "Organization added", "Deal deleted" or "Couldn't save the deal. Try again." Messages never use exclamation marks.
+- **Not allowed:** when the server refuses something the person's role doesn't allow, the message is "Your role doesn't allow this. Ask an admin if you need it." ([When a role changes or a person is deleted](RBAC.md#when-a-role-changes-or-a-person-is-deleted)).
 - **Loading:** grey placeholder shapes in the layout of the content, never a blank screen. They show while data comes over the internet, usually only for a moment.
 - **Server not responding:** a banner across the top says "Accountable isn't responding. Check your internet connection, or try again in a minute." With `npm run dev`, it says "Accountable isn't responding. Check that npm run dev is still running." It goes away once the server answers again.
 - **Empty states:** a short sentence and the add button, for example "No deals yet." with "New deal".

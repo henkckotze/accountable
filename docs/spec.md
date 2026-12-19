@@ -22,18 +22,20 @@ It has five sections, each with its own area file:
 - **[Deals](specs/deals.md)**: the potential sales.
 - **[Pipeline](specs/pipeline.md)**: the deals as cards on a board, one column per stage.
 
-Everyone signs in first, with an email address and a password ([Sign-in and people](specs/sign-in.md)). The top bar has a search box that finds any organization, contact or deal, and a menu under your initials that holds your name, the theme and signing out ([Layout and navigation](specs/common.md#layout-and-navigation)).
+Everyone signs in first, with an email address and a password ([Sign-in and people](specs/sign-in.md)). The top bar has a search box that finds any organization, contact or deal, and a menu under your initials that holds your name, your role, the theme and signing out ([Layout and navigation](specs/common.md#layout-and-navigation)).
+
+Each person has one of three roles: Admin, Read and write or Read only. Everyone sees every record, Read only people change nothing, and admins also manage people and their roles on the Users page, which only they see in the top bar ([Roles and users](specs/RBAC.md)).
 
 It keeps four kinds of record: [organizations](specs/organizations.md), [contacts](specs/contacts.md), [deals](specs/deals.md) and [activities](specs/activities.md). Each one shows who added it ([Who added and changed a record](specs/common.md#who-added-and-changed-a-record)). It comes with [sample data](specs/sample-data.md), so every screen looks alive the first time it starts.
 
 ### Who uses it
 
-A small sales team, up to about 10 people who aren't technical, uses one Accountable every day, each from their own computer. They all see and change the same records. After a year or two they'll have hundreds of records: up to about 500 organizations, 2,000 contacts and 1,000 deals. Two services run it, Supabase for the data and the sign-ins and Render for the app, and no other systems are involved.
+A small sales team, up to about 10 people who aren't technical, uses one Accountable every day, each from their own computer. They all see the same records, and their role decides whether they can change them. One or two of them are admins, who look after who can use it. After a year or two they'll have hundreds of records: up to about 500 organizations, 2,000 contacts and 1,000 deals. Two services run it, Supabase for the data and the sign-ins and Render for the app, and no other systems are involved.
 
 ### How it runs
 
 - The team uses it in the browser, at its `onrender.com` address. It runs on Render's free plan as one web service, and its data lives in Postgres on Supabase ([Deploying](specs/deploy.md)). On the free plan the app sleeps after 15 minutes without visits, and the first visit after that takes about a minute while it wakes.
-- People sign in through Supabase Auth. There's no sign-up page: people are added in Supabase's dashboard.
+- People sign in through Supabase Auth. There's no sign-up page: accounts are made in Supabase's dashboard, and an admin gives each person a role on the Users page. Someone no admin has added starts as Read only.
 - Accountable needs an internet connection, for Supabase. Its fonts and icons are bundled, and it fetches nothing from any host but its own and Supabase.
 - On a developer's computer, `npm run dev` runs it with a local database, `data/accountable.db`, and signs in through Supabase Auth. It works on Mac, Linux and Windows and opens the dashboard in the browser by itself ([Commands](specs/tooling.md#commands)). It never touches the team's database on Supabase, so working on a branch can't change the team's data. `npm start` runs the built app on the computer the way Render runs it, against Supabase.
 - Node.js 24 or later and uv are installed once by hand. The first `npm run dev` downloads the app's packages and Python 3.12.
@@ -45,7 +47,8 @@ A small sales team, up to about 10 people who aren't technical, uses one Account
 
 ### Not in the product
 
-- Roles and permissions: everyone who can sign in can see and change everything, including other people's records.
+- Roles beyond the three, permissions on single records, and hiding records from anyone: every role sees everything, and Read and write people can change other people's records.
+- Making, inviting or deleting Supabase accounts from Accountable, or setting anyone's password. Accounts are made and removed in Supabase's dashboard.
 - Signing up in the app, signing in with Google or a magic link, and resetting a password.
 - A history of who did what. Each record keeps only who added it and who last changed it.
 - Live updates: other people's changes show when the page next loads its data.
@@ -75,6 +78,7 @@ One file per area, in `docs/specs/`. A new area gets its own file and a row here
 | [pipeline.md](specs/pipeline.md) | The board: its header, columns and cards, dragging, and the messages after a move | 5.7 |
 | [activities.md](specs/activities.md) | The activity record, the timeline entries the app records, follow-ups, timelines, Log activity and how entries look | 2 (Activity, Timeline entries recorded by the app), 3 (the follow-ups in Late deals and follow-ups, Timelines), 5.9 |
 | [sign-in.md](specs/sign-in.md) | Who can sign in, the sign-in screen, staying signed in, signing out, names and initials, and the stand-in for Supabase Auth that the tests use | New |
+| [RBAC.md](specs/RBAC.md) | Roles and users: the three roles, who gets which, what each role sees, how the server enforces them, keeping an admin, and the Users page | New |
 | [common.md](specs/common.md) | What every area shares: the fields every record has, who added and changed a record, deleting, formats, the layout and navigation, search, your menu, the three main tables, forms, and messages, loading and errors | 2 (the fields every record has), 3 (Deleting), 4, 5.1, 5.2, 5.8, 5.10 |
 | [visual-design.md](specs/visual-design.md) | The mockup, fonts, colours, surfaces and shapes, charts, dark mode and the theme, and writing | 6 |
 | [architecture.md](specs/architecture.md) | The repo's layout, the frontend, the backend, signing in and today's date on the server, the database tables, the API and the settings | 7 (Layout of the repo, Frontend, Backend, Database tables, API, Settings) |

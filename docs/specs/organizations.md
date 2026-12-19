@@ -22,3 +22,4 @@ A company we do business with. An organization has many contacts and many deals.
   - **Contacts:** each contact's name, job title, status and email, sorted by name, with an "Add contact" button that fills in this organization.
   - **Deals:** each deal's name, stage, value and close date, with open deals first and then by close date. An "Add deal" button fills in this organization.
   - **Timeline:** in a column on the right, newest first, across the organization's contacts and deals. There's no Log activity button here, because activities are logged on a contact or a deal.
+- Read only people don't see Edit, Delete, "Add contact" or "Add deal" ([What each role sees](RBAC.md#what-each-role-sees)).

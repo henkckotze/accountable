@@ -4,10 +4,11 @@ Part of the spec: [docs/spec.md](../spec.md) has the summary of the whole produc
 
 ## Who can sign in
 
-- Everyone on the team signs in with an email address and a password, through Supabase Auth. There's no sign-up page. People are added and removed in Supabase's dashboard, where sign-ups are turned off ([The team's Supabase project](deploy.md#the-teams-supabase-project)).
-- Everyone who can sign in can do everything. There are no roles.
-- The first time someone signs in, Accountable records them as a person, with their Supabase user id and email address. They have no name until they set one ([Names and initials](#names-and-initials)).
+- Everyone on the team signs in with an email address and a password, through Supabase Auth. There's no sign-up page. Accounts are made and removed in Supabase's dashboard, where sign-ups are turned off ([The team's Supabase project](deploy.md#the-teams-supabase-project)).
+- What each person can do depends on their role: Admin, Read and write or Read only ([Roles and users](RBAC.md)).
+- The first time someone signs in, Accountable records them as a person, with their Supabase user id, email address and role. Their role is the one an admin chose when adding them on the Users page, or Read only if nobody added them ([Who gets which role](RBAC.md#who-gets-which-role)). They have no name until they set one ([Names and initials](#names-and-initials)).
 - Someone removed in Supabase's dashboard can't sign in again, and their session ends within the hour. The records they added keep showing their name.
+- Someone deleted on the Users page can still sign in to Supabase until their account is removed there too, but Accountable refuses them at once ([When a role changes or a person is deleted](RBAC.md#when-a-role-changes-or-a-person-is-deleted)). The records they added keep showing their name.
 
 ## The sign-in screen
 
@@ -29,6 +30,7 @@ Signed out, every address shows the sign-in screen, and once the person signs in
 - The browser holds Supabase's publishable key and the person's session, and nothing else of Supabase's.
 - Every request to the API carries the session's token. The server checks it on every request and takes the person from it, never from anything else the request sends. Without a valid token, every API route refuses, except the health check ([Checking sign-in](architecture.md#checking-sign-in)).
 - If the session ends while the app is open, for example because the person was removed, the next request shows the sign-in screen with "Your session has ended. Sign in again." above the fields.
+- If the person has been deleted on the Users page, their next request ends the session and shows the sign-in screen with "You no longer have access to Accountable. Ask the person who looks after Accountable for your team." above the fields. Signing in again shows the same.
 
 ## Signing out
 
@@ -44,7 +46,7 @@ Sign out, in your menu ([Your menu](common.md#your-menu)), ends the session and 
 
 The end-to-end tests and ui-check sign in without anyone's real password and never reach Supabase. For them, the backend can serve a stand-in for Supabase Auth on the same computer.
 
-- It signs in only the sample data's made-up teammates ([Sample data](sample-data.md)), each with their email address and the password `stand-in`, and refuses everyone else with the same answer Supabase gives a wrong password.
+- It signs in only the sample data's made-up teammates ([Sample data](sample-data.md)), each with their email address and the password `stand-in`, and refuses everyone else with the same answer Supabase gives a wrong password. Each teammate has the role the sample data gives them, so the tests can sign in as each role.
 - The frontend signs in through it exactly as it does through Supabase Auth, and the backend checks its tokens the same way, so the tests go through the real sign-in code.
 - It makes a new signing key each time the backend starts, so the repo holds no key. A session kept in the browser from an earlier run is refused, and ends with "Your session has ended. Sign in again."
 - It's on only with `ACCOUNTABLE_STAND_IN_AUTH=1`, which `npm run dev:offline` and the end-to-end tests set ([Commands](tooling.md#commands)). The backend refuses to start with it on and `DATABASE_URL` set, so it can never run against the team's data.

@@ -43,7 +43,7 @@ The main tables load the whole list once, then search, sort and page it in the b
 
 After every change, the app reloads the data on screen, and the dashboard is always included. Moves on the board are shown immediately, before the server has saved them, and are put back if saving fails.
 
-**Signing in.** The frontend signs in, renews the session and signs out through Supabase Auth, using `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`, which it's given as Vite settings when it's started or built. It never sees `DATABASE_URL`. Until there's a session it shows only the sign-in screen and sends no API requests. Every API request carries the session's access token, as `Authorization: Bearer <token>`, and today's date on the device, as `X-Today: 2026-12-15`. A 401 from the API ends the session in the browser and shows the sign-in screen. Signing out also empties TanStack Query's cache ([Sign-in and people](sign-in.md)).
+**Signing in.** The frontend signs in, renews the session and signs out through Supabase Auth, using `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`, which it's given as Vite settings when it's started or built. It never sees `DATABASE_URL`. Until there's a session it shows only the sign-in screen and sends no API requests. Every API request carries the session's access token, as `Authorization: Bearer <token>`, and today's date on the device, as `X-Today: 2026-12-15`. A 401 from the API ends the session in the browser and shows the sign-in screen. So does a 403 for a deleted person, with its own message. A 403 for a role reloads `GET /me`, so the controls follow the person's current role ([Roles and users](RBAC.md)). Signing out also empties TanStack Query's cache ([Sign-in and people](sign-in.md)).
 
 **Colours and modes.** Every colour is a token in `frontend/src/index.css`, defined once with its light value and its dark value. Dark mode is a `dark` class on the `<html>` element, which switches every token to its dark value. Components, charts and messages name tokens: as Tailwind classes, as CSS variables such as `var(--grid)` in Recharts props, and, for the messages, in `index.css`, which sets Sonner's own colour variables from the tokens. No other file holds a colour value or a `dark:` class of its own. The script in `index.html` sets the class before the first paint, from local storage and, for System, from the device's `prefers-color-scheme`. Choosing a theme in your menu changes both the class and the stored choice. With System, the app listens for changes to the device's setting and switches the class when it changes. None of this needs another library.
 
@@ -71,6 +71,8 @@ The business rules live in the backend, in plain functions that don't depend on 
 
 - Every request under `/api`, except `GET /api/health`, must carry a valid access token from the project's Supabase Auth: signed by it, for this project, and not expired. Without one, the backend answers 401 and does nothing else.
 - The backend takes the person's user id and email address from the token, never from the body, the query or another header. On each request it adds the person to `users` if they're new, and updates their email address if it has changed.
+- A new person takes the role from their entry in `pending_users`, matched by email address, and that entry is removed. With no entry, they're Read only ([Who gets which role](RBAC.md#who-gets-which-role)).
+- In the same lookup, the backend reads the person's role and whether they've been deleted. A deleted person gets 403 on every route, and so does anyone whose role doesn't allow the route ([On the server](RBAC.md#on-the-server)). Each route declares the role it needs, and a route that declares none is refused, so a new route can't be left open.
 - The backend checks each token itself, with PyJWT: signed by one of the project's public keys (its JWKS, published at `SUPABASE_URL/auth/v1/.well-known/jwks.json`), issued by `SUPABASE_URL/auth/v1`, for the audience `authenticated`, and not expired. It fetches the keys the first time it needs them and caches them, so checking a token costs no trip to Supabase, within the speed limits ([Speed](speed.md)). If Supabase can't be reached for the keys, the API answers 503, and if the project publishes no keys, the backend says so in its log ([The team's Supabase project](deploy.md#the-teams-supabase-project)).
 
 ### Today's date on the server
@@ -89,19 +91,21 @@ In the built app, which `npm start` and Render run, the backend also serves the 
 
 | Table | Columns |
 |---|---|
-| `users` | `id` (the person's Supabase user id), `email`, `name` (null until they set one), `created_at`, `updated_at` |
+| `users` | `id` (the person's Supabase user id), `email`, `name` (null until they set one), `role` (`admin`, `read_write` or `read_only`), `removed_at` (null unless they were deleted on the Users page), `created_at`, `updated_at` |
+| `pending_users` | `id`, `email`, `email_key` (the email address in lower case, unique), `role`, `created_by` (RESTRICT), `created_at`. People an admin has added who haven't signed in yet. |
 | `organizations` | `id`, `name`, `name_key`, `website`, `industry`, `notes`, `created_by`, `updated_by`, `created_at`, `updated_at` |
 | `contacts` | `id`, `name`, `name_key`, `email`, `phone`, `job_title`, `organization_id` (null when deleted: SET NULL), `status`, `created_by`, `updated_by`, `created_at`, `updated_at` |
 | `deals` | `id`, `name`, `name_key`, `organization_id` (SET NULL), `main_contact_id` (required, RESTRICT), `stage`, `value` (whole dollars), `probability`, `close_date`, `position`, `created_by`, `updated_by`, `created_at`, `updated_at` |
 | `activities` | `id`, `type`, `contact_id` (CASCADE), `deal_id` (CASCADE), `description`, `occurred_at`, `follow_up_date`, `follow_up_done`, `created_by`, `updated_by`, `created_at`, `updated_at`. Exactly one of `contact_id` and `deal_id` is set. |
 | `events` | `id`, `kind` (`stage_changed` or `became_customer`), `deal_id` (CASCADE), `contact_id` (CASCADE), `from_stage`, `to_stage`, `deal_name`, `occurred_at`. Exactly one of `deal_id` and `contact_id` is set. |
 
-- `created_by` and `updated_by` point to `users` (RESTRICT). The app always sets them. They're null only on records that were already in a local database before sign-in came to Accountable. Accountable never deletes a row in `users`, so a person removed in Supabase's dashboard keeps their name on their records.
+- `created_by` and `updated_by` point to `users` (RESTRICT). The app always sets them. They're null only on records that were already in a local database before sign-in came to Accountable. Accountable never deletes a row in `users`, so a person removed in Supabase's dashboard keeps their name on their records. Deleting a person on the Users page sets `removed_at`, and adding their email address again sets their role and clears it.
+- The migration that adds `role` makes everyone already in `users` an admin, except the made-up teammates, who get their fixed roles ([Sample data](sample-data.md)).
 - Check constraints guard the fixed lists (stages, statuses, types), the value and probability ranges, and the "exactly one of" rules.
 - There are indexes on every foreign key, on `(stage, position)`, on `follow_up_date` and on `occurred_at`.
 - Dates are stored as plain dates. Times are stored in UTC and shown in the device's local time.
 - SQLite runs with foreign keys turned on (they're off by default in SQLite), write-ahead logging and a busy timeout, so a reset while the app is running doesn't fail.
-- On Postgres, row-level security is turned on for every table, `alembic_version` included, with no policies, so Supabase's Data API gives the publishable key nothing. Each new table turns it on in its own migration. The backend connects as the tables' owner, which row-level security doesn't limit.
+- On Postgres, row-level security is turned on for every table, `alembic_version` and `pending_users` included, with no policies, so Supabase's Data API gives the publishable key nothing. Each new table turns it on in its own migration. The backend connects as the tables' owner, which row-level security doesn't limit.
 
 ## API
 
@@ -110,7 +114,7 @@ All addresses start with `/api`, and all bodies are JSON. Field names are `snake
 | Method and path | Does |
 |---|---|
 | `GET /health` | Answers `{"status": "ok"}`, signed in or not |
-| `GET /me` | The signed-in person: `id`, `email` and `name` |
+| `GET /me` | The signed-in person: `id`, `email`, `name` and `role` |
 | `PATCH /me` | `{"name": "Maya Ortiz"}` sets the signed-in person's name |
 | `GET /search?q=acme` | The top bar's search: for organizations, contacts and deals, the number that match and the first 5 ([Search](common.md#search)) |
 | `GET /dashboard` | Everything the dashboard shows, in one response |
@@ -129,9 +133,13 @@ All addresses start with `/api`, and all bodies are JSON. Field names are `snake
 | `POST /activities` | Adds an activity on a contact or a deal. Sent without a time, it's timed at the moment it's saved. |
 | `PATCH /activities/{id}` | Edits one, including marking its follow-up done or not done |
 | `DELETE /activities/{id}` | Deletes one |
+| `GET /users` | Admins only. Everyone who can use Accountable and everyone added who hasn't signed in yet, each with `id`, `email`, `name`, `role`, `signed_in` and `added_on`. Someone who hasn't signed in yet has an `id` of `pending-` and a number. |
+| `POST /users` | Admins only. `{"email": "jo@example.com", "role": "read_only"}` adds a person, or gives a deleted person access back |
+| `PATCH /users/{id}` | Admins only. `{"role": "read_write"}` changes a person's role |
+| `DELETE /users/{id}` | Admins only. Takes a person's access away, or takes someone who hasn't signed in yet off the list |
 
 - **Who added and changed a record:** a single organization, contact or deal includes `created_by` and `updated_by`, each with the person's `id`, `email` and `name`, which is null until they set one, and both are null on records from before sign-in. A timeline's activity entries include `created_by`. The lists leave them out. A request can't set them: the server sets them from the token.
-- **Errors:** field errors return 422 as `{"errors": {"name": "Enter a name"}}`, with the same messages the forms show. A missing or invalid token returns 401. A missing record returns 404. A blocked contact delete returns 409 with the deals that block it.
+- **Errors:** field errors return 422 as `{"errors": {"name": "Enter a name"}}`, with the same messages the forms show. A missing or invalid token returns 401. A request the person's role doesn't allow returns 403 as `{"reason": "role"}`, and any request from a deleted person returns 403 as `{"reason": "removed"}`. A missing record returns 404. A blocked contact delete returns 409 with the deals that block it. An admin deleting themselves, or changing their own role while they're the only admin, returns 409 with the message the Users page shows ([Keeping an admin](RBAC.md#keeping-an-admin)).
 - **Timelines in pages:** `GET .../timeline?limit=50&offset=0` returns `{"entries": [...], "has_more": true}`. Each entry says which deal and contact it belongs to.
 - **Positions on the board:** each deal has a whole-number `position` within its stage's column. A move's `index` is the card's place in its new column after the move, counted from 0, and an index past the end puts the card last. A move takes the card out of its old column, puts it at `index` in the new one, and renumbers both columns from 0, all in one transaction. With at most about 1,000 deals, renumbering is quick. Cards with the same position are ordered oldest first, on the board and on the server.
 - **Test endpoint:** in test mode only (`ACCOUNTABLE_TEST_MODE=1`), `POST /test/reset` with `{"dataset": "sample"}` or `{"dataset": "large"}` loads the sample data or the large data set. The endpoint doesn't exist otherwise.

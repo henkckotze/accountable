@@ -183,6 +183,11 @@ Five passes: bugs, security, match with `docs/spec.md` and the plan, code the sp
   - The reviewer subagent, the review, and Deploy (`docs/IMPROVE.md`, then the merge).
   - Seen earlier, not checked again with gitleaks 8.30.1: the folder scan also reads `test-results/`, so while end-to-end tests are running it can find the dev server's token in Playwright's half-written traces. That's what the Stop hook hit when it ran during a full check. A single `npm run check` scans before the tests start, so it isn't affected.
 
+## Roles and users (branch `RBAC`)
+
+- **Plan: intent agreed.** `docs/changes/RBAC/intent.md`, with the answers on adding users (role only, accounts still made in Supabase), deleting them (access taken away, name kept on their records) and the first admins (everyone already in `users`, with fixed roles for the made-up teammates).
+- **Design: the spec, updated, not yet agreed.** `docs/spec.md` and the area files describe the product with roles. New area file `docs/specs/RBAC.md`: the three roles (Admin, Read and write, Read only), who gets which, what Read only people see, how the server enforces roles with 403, keeping an admin, and the Users page at `/admin/users`. Also changed: `sign-in.md`, `common.md`, `architecture.md` (`role` and `removed_at` on `users`, the `pending_users` table, the `/users` routes, 403 and 409), `sample-data.md`, `deploy.md`, `tooling.md`, `testing.md`, `visual-design.md` (role badge colours), and a line each in `pipeline.md`, `organizations.md`, `contacts.md`, `deals.md`, `activities.md` and `dashboard.md`. The concerns listed with the design are open. No code changed.
+
 ## Using the app
 
 - **Settings:** `npm run dev` and `npm start` read `.env` in the repo folder, which you write and git ignores. `npm run dev` needs `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`, and `npm start` also `DATABASE_URL` (`docs/specs/deploy.md` says where each comes from).

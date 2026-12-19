@@ -67,3 +67,4 @@ A deal's expected revenue is its value times its probability divided by 100. Tot
   - Figures: value, probability, expected revenue and close date.
   - The organization and main contact, as links.
   - **Timeline:** with Log activity at the top.
+- Read only people don't see Edit, Delete or Log activity ([What each role sees](RBAC.md#what-each-role-sees)).

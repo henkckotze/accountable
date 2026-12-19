@@ -16,7 +16,12 @@ The tests use a database of their own in a temporary folder, and their own ports
   - every route under `/api` except `/api/health` refusing a request with no token, an expired token, a token signed by another key and a token for another project. The test walks every route the app has, so a new route can't be left open;
   - the person coming from the token: a request that sends `created_by` or `updated_by` changes nothing, a new person is added to `users`, and a changed email address is kept up to date;
   - who added and changed a record: adding, editing, moving a deal, marking a follow-up done, and a win that makes a contact a customer, while renumbered positions and cleared links leave it alone;
-  - setting a name through `/me`, including an empty name and one of 200 characters;
+  - setting a name through `/me`, including an empty name and one of 200 characters, with every role;
+  - roles: every route walked for each role, so each route that changes a record refuses Read only with 403 and changes nothing, each `/users` route refuses Read and write and Read only, and every route refuses a deleted person. A route that declares no role is refused;
+  - who gets which role: a new person with a `pending_users` entry takes its role, matched by email address in any case, and the entry goes; a new person without one is Read only; adding a deleted person's email address gives them access back;
+  - keeping an admin: an admin can't delete themselves or change their own role while they're the only admin, and can once there's another admin;
+  - adding a user: a missing or invalid email address, and one that's already a user;
+  - the migration that adds roles making the people already in `users` admins and giving the teammates their fixed roles;
   - search: part of a name in any case, accented letters, `%` and `_`, the counts and the first 5 of each kind, their order, and an empty search;
   - today's date from `X-Today`, a day ahead of the server's date and a day behind it: late deals, overdue follow-ups, the close date Won sets and the dashboard's months follow it. `ACCOUNTABLE_TODAY` comes first, and a missing or invalid `X-Today` uses the server's date;
   - the backend refusing to start in test mode, or with the stand-in on, when `DATABASE_URL` is set;
@@ -32,6 +37,7 @@ The tests use a database of their own in a temporary folder, and their own ports
   - the sign-in screen's messages;
   - the search list: its groups and counts, "Show all", no matches, and the arrow keys, Enter and Esc;
   - the "Added by" line, with and without a change;
+  - which controls each role sees, and a 403 for a role reloading the role, and one for a deleted person showing the sign-in screen with its message;
   - the contrast of each dark-mode text colour on black, the page and Midnight, read from the tokens in `index.css`;
   - that no frontend file other than `index.css` and the tests holds a colour value or a `dark:` class.
 - **Launcher (Node's test runner):** the command that opens the browser on each system, when the packages need installing, the port settings, and the port-in-use message. The settings each command needs from `.env`, and the message when one is missing. `npm run dev` and `npm run seed` never passing `DATABASE_URL` on, `npm start` asking before it updates the team's database, and the test runner taking the Supabase settings out of the environment. The same runner tests Claude Code's hooks: the `.env` guard, the check when Claude stops, and the reviewer's read-only shell, with the commands it lets through and those it refuses.
@@ -47,7 +53,8 @@ The tests use a database of their own in a temporary folder, and their own ports
   - the top bar's search finding an organization, a contact and a deal by part of a name, in any case, and opening each one;
   - setting a name in the menu, and seeing the initials and the "Added by" lines change; a teammate with no name shown by email address;
   - who added and changed a record, with one teammate adding it and another changing it;
-  - the theme: the app opens in Light, Dark in the menu switches it and is kept after a reload, System follows the device's setting as Playwright sets it, and Light is kept too.
+  - the theme: the app opens in Light, Dark in the menu switches it and is kept after a reload, System follows the device's setting as Playwright sets it, and Light is kept too;
+  - roles: Maya, an Admin, sees the Users link, adds a user, changes Sam's role and back, and can't delete herself; Sam, Read and write, edits a record and moves a deal, has no Users link, and is taken to the dashboard from `/admin/users`; Priya, Read only, sees every page with no New, Edit, Delete or Log activity, can't drag a card and can still set her name; after Maya deletes Jordan, Jordan's next request shows the sign-in screen with "You no longer have access to Accountable."
 
   Every test fails on an error or warning in the browser's console, an uncaught error in the page, or any request that leaves the computer.
 - **Speed:** the checks in [Speed](speed.md), run against the large data set.

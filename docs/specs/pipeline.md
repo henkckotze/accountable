@@ -13,3 +13,4 @@ Part of the spec: [docs/spec.md](../spec.md) has the summary of the whole produc
 
   A stage changed in the edit form shows "Deal updated", as any other edit does.
 - **New deals** go to the top of their column.
+- **Read only:** no "New deal" button and no "+" in the headers, and cards can't be dragged. Clicking a card, or Enter, still opens the deal ([What each role sees](RBAC.md#what-each-role-sees)).
