@@ -19,10 +19,12 @@ import { expectedRevenue, isLate } from '@/lib/deals'
 import { parseId } from '@/lib/display'
 import { formatMoney, formatPercent } from '@/lib/format'
 import { useDeal } from '@/lib/queries'
+import { useCanEdit } from '@/lib/roles'
 
 export function DealPage() {
   const id = parseId(useParams().id)
   const query = useDeal(id)
+  const canEdit = useCanEdit()
   const navigate = useNavigate()
   const [editing, setEditing] = useState(false)
   const [deleting, setDeleting] = useState(false)
@@ -63,14 +65,16 @@ export function DealPage() {
               </>
             }
             actions={
-              <>
-                <Button variant="quiet" onClick={() => setEditing(true)}>
-                  <Pencil /> Edit
-                </Button>
-                <Button variant="quiet" onClick={() => setDeleting(true)}>
-                  <Trash2 /> Delete
-                </Button>
-              </>
+              canEdit && (
+                <>
+                  <Button variant="quiet" onClick={() => setEditing(true)}>
+                    <Pencil /> Edit
+                  </Button>
+                  <Button variant="quiet" onClick={() => setDeleting(true)}>
+                    <Trash2 /> Delete
+                  </Button>
+                </>
+              )
             }
           >
             <StageTrack stage={deal.stage} />
@@ -86,15 +90,19 @@ export function DealPage() {
         }
         aside={<RecordTimeline kind="deals" id={deal.id} canLog />}
       />
-      <DealForm open={editing} onOpenChange={setEditing} deal={deal} />
-      <DeleteRecordDialog
-        kind="deal"
-        id={deal.id}
-        name={deal.name}
-        open={deleting}
-        onOpenChange={setDeleting}
-        onDeleted={() => navigate('/deals')}
-      />
+      {canEdit && (
+        <>
+          <DealForm open={editing} onOpenChange={setEditing} deal={deal} />
+          <DeleteRecordDialog
+            kind="deal"
+            id={deal.id}
+            name={deal.name}
+            open={deleting}
+            onOpenChange={setDeleting}
+            onDeleted={() => navigate('/deals')}
+          />
+        </>
+      )}
     </>
   )
 }

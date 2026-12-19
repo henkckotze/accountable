@@ -24,12 +24,20 @@ const DEALS: Deal[] = [
   makeDeal(5, 'Office move', { stage: 'lost', value: 5000, probability: 0, close_date: '2026-10-01' }),
 ]
 
-function setup(deals = DEALS) {
+function setup(deals = DEALS, { readOnly = false } = {}) {
   const onMove = vi.fn()
   const onAdd = vi.fn()
   const onOpen = vi.fn()
   renderWithApp(
-    <Board deals={deals} columns={buildColumns(deals)} today={TODAY} onMove={onMove} onAdd={onAdd} onOpen={onOpen} />,
+    <Board
+      deals={deals}
+      columns={buildColumns(deals)}
+      today={TODAY}
+      readOnly={readOnly}
+      onMove={onMove}
+      onAdd={onAdd}
+      onOpen={onOpen}
+    />,
   )
   return { onMove, onAdd, onOpen }
 }
@@ -307,6 +315,51 @@ describe('Board', () => {
       await pickUpTablets()
       await pointer('pointerUp', card('Fleet tablets'), 110, 355)
       expect(onMove).not.toHaveBeenCalled()
+    })
+
+    it('on a read-only board, a card pressed and dragged to another column stays where it is', async () => {
+      const { onMove } = setup(DEALS, { readOnly: true })
+      const tablets = card('Fleet tablets')
+      await pointer('pointerMove', tablets, 110, 345)
+      await pointer('pointerDown', tablets, 110, 345)
+      await pointer('pointerMove', tablets, 110, 355)
+      await pointer('pointerMove', card('Site network'), 350, 230)
+      await pointer('pointerUp', card('Site network'), 350, 230)
+      expect(announcement()).toBe('')
+      expect(cardNames('New')).toEqual(['Dock scanners', 'Fleet tablets'])
+      expect(onMove).not.toHaveBeenCalled()
+    })
+  })
+
+  describe('for Read only (RBAC.md, What each role sees)', () => {
+    it('has no + in any column', () => {
+      setup(DEALS, { readOnly: true })
+      expect(screen.queryByRole('button', { name: /^New deal in/ })).not.toBeInTheDocument()
+      expect(cardNames('New')).toEqual(['Dock scanners', 'Fleet tablets'])
+    })
+
+    it('a card says nothing about moving it, and Space picks nothing up', async () => {
+      const { onMove } = setup(DEALS, { readOnly: true })
+      const scanners = card('Dock scanners')
+      expect(scanners).not.toHaveAttribute('aria-roledescription')
+      expect(scanners).not.toHaveAccessibleDescription()
+      act(() => scanners.focus())
+      await press(scanners, 'Space')
+      await press(scanners, 'ArrowDown')
+      await press(scanners, 'Space')
+      expect(scanners).not.toHaveAttribute('aria-pressed')
+      expect(announcement()).toBe('')
+      expect(onMove).not.toHaveBeenCalled()
+    })
+
+    it('a click or Enter on a card still opens its deal', async () => {
+      const { onOpen } = setup(DEALS, { readOnly: true })
+      await userEvent.click(card('Site network'))
+      expect(onOpen).toHaveBeenCalledWith(3)
+      const tablets = card('Fleet tablets')
+      act(() => tablets.focus())
+      await press(tablets, 'Enter')
+      expect(onOpen).toHaveBeenLastCalledWith(2)
     })
   })
 })

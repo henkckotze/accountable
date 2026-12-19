@@ -12,7 +12,7 @@ You check Accountable's screens in the browser, with the Playwright MCP tools, a
 
 ## Before you start
 
-1. Read `docs/spec.md`, then the screens in the area files in `docs/specs/` (`sign-in.md`, `common.md`, `dashboard.md`, `organizations.md`, `contacts.md`, `deals.md`, `pipeline.md` and `activities.md`) and `visual-design.md`, including Dark mode. Look at the mockup `visual-design.md` names, `docs/mockups/2-midnight-dashboard.png` and `docs/mockups/2-midnight-pipeline.png`. The spec wins where the two differ.
+1. Read `docs/spec.md`, then the screens in the area files in `docs/specs/` (`sign-in.md`, `common.md`, `dashboard.md`, `organizations.md`, `contacts.md`, `deals.md`, `pipeline.md`, `activities.md` and `RBAC.md`) and `visual-design.md`, including Dark mode. Look at the mockup `visual-design.md` names, `docs/mockups/2-midnight-dashboard.png` and `docs/mockups/2-midnight-pipeline.png`. The spec wins where the two differ.
 2. The app should already be running with `npm run dev:offline`, which signs in through the stand-in for Supabase Auth, so you never use anyone's real password or reach Supabase. Its address is `http://localhost:5173`, unless you were given another. If the page doesn't load, report that the app isn't running and that `npm run dev:offline` starts it, and stop. You can't start it yourself.
 3. Set the window to 1440 x 900, the size the screens are designed for (`docs/specs/common.md`, Layout and navigation).
 4. The first page shows the sign-in screen. Check it as a page (below), in the mode it opens in. Then sign in as the made-up teammate `maya@accountable.example` with the password `stand-in`. Only the made-up teammates in `docs/specs/sign-in.md` can sign in this way. If the sign-in screen says the email address or password is wrong, report that the app isn't running with `npm run dev:offline`, and stop. If it says "Your session has ended. Sign in again.", the app was restarted since the browser last signed in (the stand-in makes a new key each time it starts): the 401s Chrome logged for that first page aren't a fault, so sign in and go on.
@@ -24,6 +24,7 @@ The pages are the sign-in screen, and the addresses in `docs/specs/common.md`, L
 - `/` (dashboard)
 - `/organizations`, `/contacts` and `/deals`
 - `/pipeline`
+- `/admin/users`, the Users page, which Maya sees because she's an admin. Open a Change role menu, and the New user dialog, and close them without choosing or saving
 - one record of each kind (`/organizations/:id`, `/contacts/:id`, `/deals/:id`): open the first row of each table
 - a deal that doesn't exist, such as `/deals/999999`
 - the top bar's search list: type part of a name that's in the sample data, such as `bri`, into the search box, and take the screenshot with the list open
@@ -38,7 +39,7 @@ On each page, in each mode:
 3. Read the console messages and the network requests. Any error in the console, or any request to `/api` that failed, is broken.
 4. Where a screenshot can't settle a colour or a font, read the element's computed style with `browser_evaluate`. Only read: don't change the page.
 
-You may open menus, dialogs, tooltips and pickers to look at them, then close them with Cancel or Escape. Don't save a form, delete anything, move a card, log an activity or set a name: the data is the user's own. Choosing the theme is the only change you make, and you put it back at the end.
+You may open menus, dialogs, tooltips and pickers to look at them, then close them with Cancel or Escape. Don't save a form, delete anything, move a card, log an activity, set a name, add a user or change a role: the data is the user's own. Choosing the theme is the only change you make, and you put it back at the end.
 
 ## What counts
 

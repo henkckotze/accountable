@@ -81,7 +81,7 @@ describe('App (spec 5.1)', () => {
     for (const link of others) expect(link).not.toHaveAttribute('aria-current')
   })
 
-  it('the top bar holds the wordmark and the five sections', () => {
+  it('the top bar holds the wordmark, the five sections and, for an admin, Users', () => {
     setup('/')
     expect(screen.getByRole('link', { name: 'Accountable' })).toHaveAttribute('href', '/')
     expect(
@@ -94,6 +94,7 @@ describe('App (spec 5.1)', () => {
       ['Contacts', '/contacts'],
       ['Deals', '/deals'],
       ['Pipeline', '/pipeline'],
+      ['Users', '/admin/users'],
     ])
   })
 

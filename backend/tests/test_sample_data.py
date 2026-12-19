@@ -13,8 +13,8 @@ from backend.constants import OPEN_STAGES, STAGES
 from backend.rules.dashboard import last_12_months
 from backend.rules.followups import follow_up_state, is_late
 from backend.sample_data import reset, sequence_resets
-from backend.tables import activities, contacts, deals, events, organizations, users
-from backend.teammates import JORDAN, MAYA, TEAMMATES
+from backend.tables import activities, contacts, deals, events, organizations, pending_users, users
+from backend.teammates import JORDAN, MAYA, SAM, TEAMMATES
 from backend.tests.conftest import TODAY, local_client, settings_for
 
 
@@ -176,17 +176,27 @@ def test_a_teammate_added_every_record_and_about_a_third_were_changed_by_another
     assert 0.2 <= changed_share <= 0.45
 
 
-def test_the_teammates_are_put_back_and_everyone_else_is_kept(engine):
+def test_the_teammates_are_put_back_with_their_roles_and_everyone_else_is_kept(engine):
     alex = {"id": "7d3b8f8e-5a3c-4c1e-9f5e-2b6a1c0d9e11", "email": "alex@team.example", "name": "Alex"}
+    now = clock.now()
     with db.write(engine) as conn:
-        conn.execute(insert(users).values(**alex, created_at=clock.now(), updated_at=clock.now()))
-        conn.execute(update(users).where(users.c.id == JORDAN.id).values(name="Jordan Lee"))
+        conn.execute(insert(users).values(**alex, role="read_write", removed_at=now, created_at=now, updated_at=now))
+        conn.execute(
+            update(users).where(users.c.id == JORDAN.id).values(name="Jordan Lee", role="admin", removed_at=now)
+        )
+        conn.execute(update(users).where(users.c.id == SAM.id).values(role="read_only"))
+        conn.execute(
+            insert(pending_users).values(
+                email="Jo@Example.com", email_key="jo@example.com", role="admin", created_by=MAYA.id, created_at=now
+            )
+        )
     reset(engine, "sample")
     with db.read(engine) as conn:
-        found = {r.id: (r.email, r.name) for r in conn.execute(select(users))}
-    assert found[alex["id"]] == ("alex@team.example", "Alex")
-    assert found[JORDAN.id] == (JORDAN.email, None)
-    assert found[MAYA.id] == (MAYA.email, "Maya Ortiz")
+        found = {r.id: (r.email, r.name, r.role, r.removed_at is not None) for r in conn.execute(select(users))}
+        pending = [(r.email, r.role) for r in conn.execute(select(pending_users))]
+    assert found[alex["id"]] == ("alex@team.example", "Alex", "read_write", True)
+    assert {t.id: (t.email, t.name, t.role, False) for t in TEAMMATES}.items() <= found.items()
+    assert pending == [("Jo@Example.com", "admin")]
 
 
 def test_on_postgres_each_id_sequence_moves_past_the_ids_the_data_sets():

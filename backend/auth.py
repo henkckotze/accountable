@@ -17,8 +17,8 @@ from jwt import PyJWK, PyJWKClient
 from jwt.exceptions import PyJWKClientConnectionError, PyJWKClientError
 
 from backend import people
-from backend.errors import NotSignedIn, SignInServiceDown
-from backend.people import Person
+from backend.errors import Forbidden, NotSignedIn, SignInServiceDown
+from backend.people import Member, Person
 
 AUDIENCE = "authenticated"
 # Supabase's JWT signing keys are ES256 (the default) or RS256.
@@ -98,12 +98,15 @@ def _bearer_token(header: str | None) -> str:
     return token.strip()
 
 
-def current_user(request: Request) -> Person:
-    """The signed-in person, recorded in users. Every route under /api except health depends on it."""
+def current_user(request: Request) -> Member:
+    """The signed-in person, recorded in users, with their role. Every route under /api except health
+    depends on it. A person an admin has deleted is refused on every route (RBAC.md)."""
     state = request.app.state
     person = state.token_checker.person(_bearer_token(request.headers.get("authorization")))
-    people.record(state.engine, person, state.people_recorded)
-    return person
+    member = people.sign_in(state.engine, person)
+    if member.removed:
+        raise Forbidden("removed")
+    return member
 
 
-CurrentUser = Annotated[Person, Depends(current_user)]
+CurrentUser = Annotated[Member, Depends(current_user)]

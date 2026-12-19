@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { toast, Toaster } from 'sonner'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { keys, useDashboard } from '@/lib/queries'
-import type { Dashboard, FollowUp } from '@/lib/types'
+import type { Dashboard, FollowUp, Role } from '@/lib/types'
 import { makeDashboard, renderWithApp, testClient } from '@/test/render'
 import { FollowUpsPanel } from './FollowUpsPanel'
 
@@ -47,7 +47,12 @@ function DashboardFollowUps() {
  * Shows the panel with `dashboard` loaded. The server answers each save with the status in `saves`,
  * in turn, and a reload with what `serverDashboard` says it holds by then.
  */
-function setup(dashboard: Dashboard, saves: (number | Promise<number>)[] = [200], serverDashboard = () => dashboard) {
+function setup(
+  dashboard: Dashboard,
+  saves: (number | Promise<number>)[] = [200],
+  serverDashboard = () => dashboard,
+  role: Role = 'admin',
+) {
   const answers = [...saves]
   const fetch = vi.fn(async (url: string, init?: RequestInit) => {
     if (init?.method === 'PATCH') return new Response('{}', { status: await (answers.shift() ?? 200) })
@@ -55,7 +60,7 @@ function setup(dashboard: Dashboard, saves: (number | Promise<number>)[] = [200]
     throw new Error(`Unexpected request: ${url}`)
   })
   vi.stubGlobal('fetch', fetch)
-  const client = testClient()
+  const client = testClient({ role })
   client.setQueryData(keys.dashboard, dashboard)
   renderWithApp(
     <>
@@ -165,5 +170,19 @@ describe('FollowUpsPanel', () => {
     await user.click(markDone('Call Sarah about the renewal'))
     await user.click(await screen.findByRole('button', { name: 'Undo' }))
     expect(await screen.findByText("Couldn't undo. Try again.")).toBeInTheDocument()
+  })
+
+  it('Read only sees the follow-ups with no checkboxes', () => {
+    const dashboard = withFollowUps([callSarah], [checkOrder])
+    setup(dashboard, [], () => dashboard, 'read_only')
+    expect(within(group('Overdue')).getByText('Call Sarah about the renewal')).toBeInTheDocument()
+    expect(within(group('Next 7 days')).getByText('Check the signed order')).toBeInTheDocument()
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument()
+  })
+
+  it('Read and write can tick a follow-up done', () => {
+    const dashboard = withFollowUps([callSarah], [])
+    setup(dashboard, [], () => dashboard, 'read_write')
+    expect(markDone('Call Sarah about the renewal')).toBeInTheDocument()
   })
 })

@@ -58,7 +58,7 @@ Dates read this way everywhere, including in date fields ([Forms](#forms)). Date
 
 The search box in the top bar finds any organization, contact or deal by part of its name.
 
-- **The box:** 280px wide, with a magnifier icon and "Search" as its placeholder.
+- **The box:** 280px wide, with a magnifier icon and "Search" as its placeholder. When the top bar runs short of room it narrows, down to 200px, so an admin's top bar, with Users, still fits at 1280 pixels wide.
 - **What it matches:** any part of an organization's, contact's or deal's name, and nothing else. It ignores upper and lower case, in letters with accents too, so "é" finds "É". Characters such as `%` and `_` match only themselves. It gives the same results, in the same order, on SQLite and Postgres.
 - **Results** appear in a list below the box as the user types, from the first character, in three groups: Organizations, Contacts and Deals. Each group shows its number of matches and up to 5 of them. Names that start with the typed text come first, then the rest, each A to Z. Each result shows the name and, in muted ink, an organization's industry, a contact's organization, or a deal's organization and stage. A group with no matches is left out. When more than 5 match, the group ends with a link such as "Show all 23 contacts", which opens that table with the same text in its search. When nothing matches, the list says "No organizations, contacts or deals match 'acme'".
 - **Choosing a result:** clicking it, or moving to it with the arrow keys and pressing Enter, opens the record and empties the box. Esc closes the list.

@@ -1,12 +1,18 @@
+import { toast } from 'sonner'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { STAND_IN_TOKEN } from '@/test/session'
 import {
   api,
   ApiError,
+  alreadyShown,
   BlockedError,
+  ConflictError,
   FieldErrors,
+  ForbiddenError,
   NotFoundError,
+  onRoleRefused,
   onServerTrouble,
+  ROLE_REFUSED,
   serverIsUp,
   ServerDownError,
   SignedOutError,
@@ -115,11 +121,21 @@ describe('api requests', () => {
     expect((error as BlockedError).deals).toEqual(deals)
   })
 
-  it('a 409 with an empty answer is blocked by no named deals', async () => {
-    stubFetch(() => answer(409, {}))
+  it('a blocked delete with no deals left is still a BlockedError', async () => {
+    stubFetch(() => answer(409, { detail: 'Sarah Chen is the main contact on these deals', deals: [] }))
     const error = await failure(api.delete('/contacts/3'))
     expect(error).toBeInstanceOf(BlockedError)
     expect((error as BlockedError).deals).toEqual([])
+  })
+
+  it("a 409 without deals is a ConflictError with the server's message", async () => {
+    stubFetch(() => answer(409, { detail: "You can't delete yourself." }))
+    const error = await failure(api.delete('/users/1'))
+    expect(error).toBeInstanceOf(ConflictError)
+    expect(error).not.toBeInstanceOf(BlockedError)
+    expect(error.status).toBe(409)
+    expect(error.message).toBe("You can't delete yourself.")
+    expect(alreadyShown(error)).toBe(false)
   })
 
   it('another refusal is a request error with its status', async () => {
@@ -225,17 +241,59 @@ describe('signing in to the API', () => {
   it('a 401 ends the session in the browser, and says so', async () => {
     const states: SessionState[] = []
     const stop = onSessionChange((state) => states.push(state))
-    await vi.waitFor(() => expect(states).toEqual([{ signedIn: true, ended: false }]))
+    await vi.waitFor(() => expect(states).toEqual([{ signedIn: true, ended: null }]))
     const fetch = stubFetch(() => answer(401, { detail: 'Sign in to continue' }))
     const error = await failure(api.get('/deals'))
     expect(error).toBeInstanceOf(SignedOutError)
     expect(error.status).toBe(401)
     expect(localStorage.getItem(STORAGE_KEY)).toBeNull()
-    await vi.waitFor(() => expect(states.at(-1)).toEqual({ signedIn: false, ended: true }))
+    await vi.waitFor(() => expect(states.at(-1)).toEqual({ signedIn: false, ended: 'ended' }))
     // Signing out of this browser only: the server is told to end this session, not every session.
     expect(fetch.mock.calls.map(([url]) => url).filter((url) => url.includes('/logout'))).toEqual([
       'http://localhost:3000/stand-in-auth/auth/v1/logout?scope=local',
     ])
     stop()
+  })
+})
+
+describe('refused for a role or a deleted person (403)', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+  })
+
+  it("a 403 for a role says the role doesn't allow it and has the role reloaded", async () => {
+    const shown = vi.spyOn(toast, 'error')
+    const reload = vi.fn()
+    const stop = onRoleRefused(reload)
+    stubFetch(() => answer(403, { reason: 'role' }))
+    const error = await failure(api.post('/organizations', { name: 'Acme' }))
+    expect(error).toBeInstanceOf(ForbiddenError)
+    expect((error as ForbiddenError).reason).toBe('role')
+    expect(error.status).toBe(403)
+    expect(shown).toHaveBeenCalledWith("Your role doesn't allow this. Ask an admin if you need it.")
+    expect(ROLE_REFUSED).toBe("Your role doesn't allow this. Ask an admin if you need it.")
+    expect(reload).toHaveBeenCalledTimes(1)
+    expect(alreadyShown(error)).toBe(true)
+    expect(localStorage.getItem(STORAGE_KEY)).not.toBeNull()
+    stop()
+  })
+
+  it('a 403 for a deleted person ends the session with its own reason', async () => {
+    const reload = vi.fn()
+    const stop = onRoleRefused(reload)
+    const states: SessionState[] = []
+    const stopWatching = onSessionChange((state) => states.push(state))
+    await vi.waitFor(() => expect(states).toEqual([{ signedIn: true, ended: null }]))
+    stubFetch(() => answer(403, { reason: 'removed' }))
+    const error = await failure(api.get('/deals'))
+    expect(error).toBeInstanceOf(ForbiddenError)
+    expect((error as ForbiddenError).reason).toBe('removed')
+    expect(alreadyShown(error)).toBe(true)
+    expect(localStorage.getItem(STORAGE_KEY)).toBeNull()
+    await vi.waitFor(() => expect(states.at(-1)).toEqual({ signedIn: false, ended: 'removed' }))
+    expect(reload).not.toHaveBeenCalled()
+    stop()
+    stopWatching()
   })
 })

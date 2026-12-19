@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button'
 import { websiteLabel } from '@/lib/display'
 import { formatCount, formatMoney } from '@/lib/format'
 import { useOrganizations } from '@/lib/queries'
+import { useCanEdit } from '@/lib/roles'
 import type { OrganizationListItem } from '@/lib/types'
 
 const DEFAULT_SORT: Sort = { id: 'name', desc: false }
@@ -62,6 +63,7 @@ const rowLabel = (o: OrganizationListItem) => o.name
 
 export function OrganizationsPage() {
   const organizations = useOrganizations()
+  const canEdit = useCanEdit()
   const state = useTableUrlState(DEFAULT_SORT)
   const [adding, setAdding] = useState(false)
   const [editing, setEditing] = useState<OrganizationListItem | null>(null)
@@ -77,11 +79,11 @@ export function OrganizationsPage() {
   }
   if (organizations.isError) return <LoadError what="the organizations" onRetry={() => organizations.refetch()} />
 
-  const newButton = (
+  const newButton = canEdit ? (
     <Button onClick={() => setAdding(true)}>
       <Plus /> New organization
     </Button>
-  )
+  ) : undefined
 
   return (
     <>
@@ -95,24 +97,28 @@ export function OrganizationsPage() {
         rowId={rowId}
         rowHref={rowHref}
         rowLabel={rowLabel}
-        onEdit={setEditing}
-        onDelete={setDeleting}
+        onEdit={canEdit ? setEditing : undefined}
+        onDelete={canEdit ? setDeleting : undefined}
         empty={<EmptyState message="No organizations yet." action={newButton} />}
       />
-      <OrganizationForm open={adding} onOpenChange={setAdding} />
-      <OrganizationForm
-        open={editing !== null}
-        onOpenChange={(open) => !open && setEditing(null)}
-        organization={editing ?? undefined}
-      />
-      {deleting && (
-        <DeleteRecordDialog
-          kind="organization"
-          id={deleting.id}
-          name={deleting.name}
-          open
-          onOpenChange={(open) => !open && setDeleting(null)}
-        />
+      {canEdit && (
+        <>
+          <OrganizationForm open={adding} onOpenChange={setAdding} />
+          <OrganizationForm
+            open={editing !== null}
+            onOpenChange={(open) => !open && setEditing(null)}
+            organization={editing ?? undefined}
+          />
+          {deleting && (
+            <DeleteRecordDialog
+              kind="organization"
+              id={deleting.id}
+              name={deleting.name}
+              open
+              onOpenChange={(open) => !open && setDeleting(null)}
+            />
+          )}
+        </>
       )}
     </>
   )

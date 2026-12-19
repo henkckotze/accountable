@@ -1,4 +1,5 @@
-// The three main tables (spec 5.2): search, sort, 25-row pages, row click, and Edit and Delete icons.
+// The three main tables (spec 5.2): search, sort, 25-row pages, row click, and Edit and Delete icons,
+// which show only when the page passes their handlers, so Read only people don't see them (RBAC.md).
 // The whole list is loaded once; searching, sorting and paging happen here, in the browser.
 
 import {
@@ -49,8 +50,10 @@ type Props<T> = {
   rowHref: (row: T) => string
   /** Its name, for the Edit and Delete buttons' labels. */
   rowLabel: (row: T) => string
-  onEdit: (row: T) => void
-  onDelete: (row: T) => void
+  /** Left out, the rows have no Edit icon. */
+  onEdit?: (row: T) => void
+  /** Left out, the rows have no Delete icon. */
+  onDelete?: (row: T) => void
   /** Controls placed beside the search box, such as the status filter. */
   toolbar?: ReactNode
   /** Shown instead of the table when there are no records at all. */
@@ -210,9 +213,11 @@ export function DataTable<T>({
                     </th>
                   )
                 })}
-                <th scope="col" className="w-[72px] pb-3">
-                  <span className="sr-only">Actions</span>
-                </th>
+                {(onEdit || onDelete) && (
+                  <th scope="col" className="w-[72px] pb-3">
+                    <span className="sr-only">Actions</span>
+                  </th>
+                )}
               </tr>
             ))}
           </thead>
@@ -258,8 +263,8 @@ type RowProps<T> = {
   href: string
   label: string
   onOpen: (event: MouseEvent, href: string) => void
-  onEdit: (row: T) => void
-  onDelete: (row: T) => void
+  onEdit?: (row: T) => void
+  onDelete?: (row: T) => void
 }
 
 function TableRowInner<T>({ item, values, columns, href, label, onOpen, onEdit, onDelete }: RowProps<T>) {
@@ -284,14 +289,20 @@ function TableRowInner<T>({ item, values, columns, href, label, onOpen, onEdit, 
           )}
         </td>
       ))}
-      <td className="py-1.5 pr-0 text-right whitespace-nowrap">
-        <IconAction label={`Edit ${label}`} tip="Edit" onClick={() => onEdit(item)}>
-          <Pencil />
-        </IconAction>
-        <IconAction label={`Delete ${label}`} tip="Delete" onClick={() => onDelete(item)}>
-          <Trash2 />
-        </IconAction>
-      </td>
+      {(onEdit || onDelete) && (
+        <td className="py-1.5 pr-0 text-right whitespace-nowrap">
+          {onEdit && (
+            <IconAction label={`Edit ${label}`} tip="Edit" onClick={() => onEdit(item)}>
+              <Pencil />
+            </IconAction>
+          )}
+          {onDelete && (
+            <IconAction label={`Delete ${label}`} tip="Delete" onClick={() => onDelete(item)}>
+              <Trash2 />
+            </IconAction>
+          )}
+        </td>
+      )}
     </tr>
   )
 }

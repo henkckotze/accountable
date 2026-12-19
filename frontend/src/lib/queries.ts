@@ -1,5 +1,6 @@
 // Query keys, hooks for each endpoint, and the changes. After every change, all loaded data is marked
-// out of date, so whatever is on screen (the dashboard included) reloads.
+// out of date, so whatever is on screen (the dashboard included) reloads. Who you are (/me) isn't: a
+// record changes neither your name nor your role, and a refused change reloads your role itself.
 
 import {
   notifyManager,
@@ -11,6 +12,7 @@ import {
   type QueryKey,
 } from '@tanstack/react-query'
 import { api, ApiError } from './api'
+import { ME_KEY } from './me'
 import type {
   Activity,
   ActivityInput,
@@ -145,12 +147,19 @@ export function useDeleteImpact<T extends OrganizationImpact | ContactImpact | D
 
 // ---------- Changing ----------
 
+const isRecords = (key: QueryKey) => key[0] !== ME_KEY[0]
+
+/** Marks everything loaded as out of date, apart from who you are, so what's on screen reloads. */
+export function reloadRecords(client: QueryClient) {
+  return client.invalidateQueries({ predicate: (q) => isRecords(q.queryKey) })
+}
+
 /** A change that marks everything loaded as out of date once it's saved. */
 function useChange<TVars, TResult>(fn: (vars: TVars) => Promise<TResult>) {
   const client = useQueryClient()
   return useMutation({
     mutationFn: fn,
-    onSuccess: () => client.invalidateQueries(),
+    onSuccess: () => reloadRecords(client),
   })
 }
 
@@ -193,7 +202,7 @@ export function useDeleteRecord(kind: RecordKind) {
         () => client.removeQueries({ predicate: (q) => belongsTo(q.queryKey, kind, id), type: 'inactive' }),
         1000,
       )
-      return client.invalidateQueries({ predicate: (q) => !belongsTo(q.queryKey, kind, id) })
+      return client.invalidateQueries({ predicate: (q) => isRecords(q.queryKey) && !belongsTo(q.queryKey, kind, id) })
     },
   })
 }

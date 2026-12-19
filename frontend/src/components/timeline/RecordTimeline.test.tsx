@@ -2,12 +2,13 @@ import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { RecordKind } from '@/lib/queries'
+import type { Role } from '@/lib/types'
 import { jsonResponse, makeActivity, renderWithApp, seedTimeline, stubApi, testClient } from '@/test/render'
 import { RecordTimeline } from './RecordTimeline'
 
-function setup(kind: RecordKind, id: number, canLog?: boolean) {
+function setup(kind: RecordKind, id: number, canLog?: boolean, role: Role = 'admin') {
   const user = userEvent.setup()
-  const client = testClient()
+  const client = testClient({ role })
   seedTimeline(client, kind, id)
   renderWithApp(<RecordTimeline kind={kind} id={id} canLog={canLog} />, client)
   return user
@@ -54,5 +55,11 @@ describe('RecordTimeline (spec 5.4 to 5.6)', () => {
     setup('organizations', 1)
     expect(within(panel()).queryByRole('form', { name: 'Log activity' })).not.toBeInTheDocument()
     expect(within(panel()).getByText('No activity yet.')).toBeInTheDocument()
+  })
+
+  it.each<RecordKind>(['contacts', 'deals'])('Read only sees the %s timeline without Log activity', (kind) => {
+    setup(kind, 3, true, 'read_only')
+    expect(within(panel()).getByText('No activity yet.')).toBeInTheDocument()
+    expect(within(panel()).queryByRole('form', { name: 'Log activity' })).not.toBeInTheDocument()
   })
 })

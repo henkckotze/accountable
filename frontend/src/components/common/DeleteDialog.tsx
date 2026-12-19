@@ -2,7 +2,7 @@
 
 import { Link } from 'react-router'
 import { toast } from 'sonner'
-import { BlockedError } from '@/lib/api'
+import { alreadyShown, BlockedError } from '@/lib/api'
 import { useDeleteImpact, useDeleteRecord, type RecordKind } from '@/lib/queries'
 import type { ActivityType, ContactImpact, DealImpact, OrganizationImpact, Ref } from '@/lib/types'
 import {
@@ -26,21 +26,29 @@ export type DeleteTarget =
   | { kind: 'contact'; name: string; impact?: ContactImpact }
   | { kind: 'deal'; name: string; impact?: DealImpact }
   | { kind: 'activity'; type: ActivityType }
+  | { kind: 'user'; name: string; signedIn: boolean }
+
+/** What happens to an organization's contacts and deals, or null when it has none. */
+function organizationConsequence(impact: OrganizationImpact | undefined): string | null {
+  const { contacts = 0, deals = 0 } = impact ?? {}
+  const parts = [
+    contacts ? plural(contacts, 'contact', 'contacts') : null,
+    deals ? plural(deals, 'deal', 'deals') : null,
+  ].filter(Boolean)
+  return parts.length ? `Its ${parts.join(' and ')} will be kept, with no organization.` : null
+}
+
+const USER_CONSEQUENCE = {
+  signedIn:
+    "They won't be able to use Accountable any more. Their name stays on the records they added. Remove their account in Supabase's dashboard too.",
+  notYet: "They haven't signed in yet. If they have an account in Supabase, they'll start as Read only when they do.",
+}
 
 /** The question and what happens to linked records. Null consequence: there's nothing linked to mention. */
 export function deleteText(target: DeleteTarget): { question: string; consequence: string | null } {
   switch (target.kind) {
-    case 'organization': {
-      const { contacts = 0, deals = 0 } = target.impact ?? {}
-      const parts = [
-        contacts ? plural(contacts, 'contact', 'contacts') : null,
-        deals ? plural(deals, 'deal', 'deals') : null,
-      ].filter(Boolean)
-      return {
-        question: `Delete ${target.name}?`,
-        consequence: parts.length ? `Its ${parts.join(' and ')} will be kept, with no organization.` : null,
-      }
-    }
+    case 'organization':
+      return { question: `Delete ${target.name}?`, consequence: organizationConsequence(target.impact) }
     case 'contact':
     case 'deal': {
       const count = target.impact?.activities ?? 0
@@ -53,8 +61,16 @@ export function deleteText(target: DeleteTarget): { question: string; consequenc
     }
     case 'activity':
       return { question: `Delete this ${target.type}?`, consequence: null }
+    case 'user':
+      return {
+        question: `Delete ${target.name}?`,
+        consequence: target.signedIn ? USER_CONSEQUENCE.signedIn : USER_CONSEQUENCE.notYet,
+      }
   }
 }
+
+/** A deleted user can be added back (RBAC.md, Adding a user), so only a record's delete is for good. */
+const forGood = (target: DeleteTarget) => target.kind !== 'user'
 
 type ViewProps = {
   open: boolean
@@ -104,13 +120,13 @@ export function DeleteDialogView({ open, onOpenChange, target, blockedBy, loadin
               <AlertDialogDescription>
                 {loading
                   ? 'Checking what else this affects.'
-                  : [consequence, "This can't be undone."].filter(Boolean).join(' ')}
+                  : [consequence, forGood(target) && "This can't be undone."].filter(Boolean).join(' ')}
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
               <AlertDialogCancel variant="quiet">Cancel</AlertDialogCancel>
               <Button variant="destructive" disabled={loading || pending} onClick={onConfirm}>
-                Delete
+                {target.kind === 'user' ? 'Delete user' : 'Delete'}
               </Button>
             </AlertDialogFooter>
           </>
@@ -166,7 +182,7 @@ export function DeleteRecordDialog({ kind, id, name, open, onOpenChange, onDelet
       },
       onError: (error) => {
         if (error instanceof BlockedError) setBlockedLate(error.deals)
-        else toast.error(`Couldn't delete the ${kind}. Try again.`)
+        else if (!alreadyShown(error)) toast.error(`Couldn't delete the ${kind}. Try again.`)
       },
     })
   }

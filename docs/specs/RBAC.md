@@ -80,7 +80,7 @@ At `/admin/users`, for admins only. Anyone else who opens the address is taken t
 "New user" opens a dialog titled "New user", with two fields and a note:
 
 - **Email**, required.
-- **Role**, a select with Admin, Read and write and Read only, starting at Read only.
+- **Role**, a switch with three choices side by side, Admin, Read and write and Read only, starting at Read only.
 - A note in muted ink: "Make their account in Supabase's dashboard too, with the same email address. They'll get this role the first time they sign in."
 
 The buttons are "Add user" and "Cancel". Saving shows "User added", and the person appears in the table, marked "Not signed in yet". The field messages are "Enter an email address", "Enter a valid email address" and "This person is already a user". Adding the email address of a deleted person gives them access back, with the chosen role, and they appear in the table as before.

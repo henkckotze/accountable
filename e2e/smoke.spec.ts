@@ -1,9 +1,10 @@
 import { expect, test } from './fixtures'
 
-test('the app opens at / with the five sections in the top bar', async ({ page }) => {
+// Maya, whom the tests sign in as, is an admin, so the top bar ends with Users (RBAC.md).
+test('the app opens at / with the five sections and, for an admin, Users in the top bar', async ({ page }) => {
   await page.goto('/')
   const nav = page.getByRole('navigation', { name: 'Sections' })
-  await expect(nav.getByRole('link')).toHaveText(['Dashboard', 'Organizations', 'Contacts', 'Deals', 'Pipeline'])
+  await expect(nav.getByRole('link')).toHaveText(['Dashboard', 'Organizations', 'Contacts', 'Deals', 'Pipeline', 'Users'])
   await expect(nav.getByRole('link', { name: 'Dashboard' })).toHaveAttribute('aria-current', 'page')
   await expect(page.getByRole('heading', { level: 1, name: 'Dashboard' })).toBeVisible()
 

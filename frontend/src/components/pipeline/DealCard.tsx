@@ -127,6 +127,8 @@ type CardProps = {
   today: string
   /** The column is in play: the pointer or the keyboard focus is in it, or a drag is using it. */
   hot: boolean
+  /** False for Read only people: the card opens with a click or Enter, and never becomes sortable. */
+  movable: boolean
   /** Keeps the column in play while a card is pressed, and brings it into play if it wasn't yet. */
   onArm: () => void
   onOpen: (id: number) => void
@@ -134,12 +136,13 @@ type CardProps = {
 
 /** A card on the board. It opens with a click or Enter, and moves with the mouse, or Space and the arrow keys. */
 export const DealCard = memo(
-  function DealCard({ deal, today, hot, onArm, onOpen }: CardProps) {
+  function DealCard({ deal, today, hot, movable, onArm, onOpen }: CardProps) {
     const nodeRef = useRef<HTMLDivElement | null>(null)
     const bindingRef = useRef<Binding | null>(null)
     const pendingRef = useRef<PointerEvent | null>(null)
     // Sortable only near the visible part of the column; the card being dragged stays sortable.
-    const sortable = useNearInPlay(nodeRef, hot, () => bindingRef.current?.isDragging === true)
+    const near = useNearInPlay(nodeRef, hot && movable, () => bindingRef.current?.isDragging === true)
+    const sortable = movable && near
 
     function keyDown(event: KeyboardEvent<HTMLDivElement>) {
       bindingRef.current?.onKeyDown?.(event)
@@ -152,8 +155,8 @@ export const DealCard = memo(
         data-deal-id={deal.id}
         role="button"
         tabIndex={0}
-        aria-roledescription="sortable"
-        aria-describedby={INSTRUCTIONS_ID}
+        aria-roledescription={movable ? 'sortable' : undefined}
+        aria-describedby={movable ? INSTRUCTIONS_ID : undefined}
         aria-label={`${deal.name}, ${formatMoney(deal.value)}`}
         onPointerDown={(event) => {
           onArm()
@@ -165,7 +168,10 @@ export const DealCard = memo(
         }}
         onKeyDown={keyDown}
         onClick={() => onOpen(deal.id)}
-        className="cursor-grab touch-none rounded-card select-none outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus data-dragging:opacity-40"
+        className={cn(
+          'rounded-card select-none outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus data-dragging:opacity-40',
+          movable ? 'cursor-grab touch-none' : 'cursor-pointer',
+        )}
       >
         {sortable && <SortableBinding id={deal.id} nodeRef={nodeRef} bindingRef={bindingRef} pendingRef={pendingRef} />}
         <DealCardView deal={deal} today={today} />
@@ -174,6 +180,7 @@ export const DealCard = memo(
   },
   (a, b) =>
     a.hot === b.hot &&
+    a.movable === b.movable &&
     a.today === b.today &&
     a.onArm === b.onArm &&
     a.onOpen === b.onOpen &&

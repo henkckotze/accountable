@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { Route, Routes } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { keys } from '@/lib/queries'
-import type { Deal } from '@/lib/types'
+import type { Deal, Role } from '@/lib/types'
 import {
   jsonResponse,
   makeContact,
@@ -43,11 +43,12 @@ const TABLETS = makeDeal(9, 'Fleet tablets', {
 const DEALS = [RENEWAL, SCANNERS, TABLETS]
 
 /** `deals` null: the list hasn't loaded yet, so the page asks the server for it. */
-function setup({ deals = DEALS as Deal[] | null } = {}) {
+function setup({ deals = DEALS as Deal[] | null, role = 'admin' as Role } = {}) {
   const user = userEvent.setup()
   const client = testClient({
     contacts: [makeContact(1, 'Sarah Chen', BRIGHTLINE), makeContact(2, 'Sam Whitaker', null)],
     organizations: [makeOrganization(1, 'Brightline Logistics'), makeOrganization(2, 'Quillsoft')],
+    role,
   })
   if (deals) client.setQueryData(keys.list('deals'), deals)
   renderWithApp(
@@ -189,5 +190,28 @@ describe('DealsPage (spec 5.6)', () => {
     expect(await screen.findByText("Couldn't load the deals.")).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Try again' }))
     expect(await screen.findByRole('link', { name: 'Fleet tablets' })).toBeInTheDocument()
+  })
+})
+
+describe('Deals for each role (RBAC.md, What each role sees)', () => {
+  it('Read only sees the deals with no New button and no Edit or Delete icons', () => {
+    setup({ role: 'read_only' })
+    expect(names()).toEqual(['Fleet tablets', 'Brightline renewal', 'Depot scanners'])
+    expect(screen.queryByRole('button', { name: 'New deal' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^(Edit|Delete) / })).not.toBeInTheDocument()
+    expect(screen.queryByRole('columnheader', { name: 'Actions' })).not.toBeInTheDocument()
+  })
+
+  it('Read only sees an empty list as its sentence alone', () => {
+    setup({ deals: [], role: 'read_only' })
+    expect(screen.getByText('No deals yet.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /New/ })).not.toBeInTheDocument()
+  })
+
+  it('Read and write sees New, and Edit and Delete on each row', () => {
+    setup({ role: 'read_write' })
+    expect(screen.getByRole('button', { name: 'New deal' })).toBeInTheDocument()
+    expect(screen.getAllByRole('button', { name: /^Edit / })).toHaveLength(3)
+    expect(screen.getAllByRole('button', { name: /^Delete / })).toHaveLength(3)
   })
 })

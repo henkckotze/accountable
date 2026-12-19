@@ -7,7 +7,7 @@ import { ME_KEY, useMe, useSetName } from './me'
 
 afterEach(() => vi.unstubAllGlobals())
 
-function wrapper(client = testClient()) {
+function wrapper(client = testClient({ role: null })) {
   return ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={client}>{children}</QueryClientProvider>
   )

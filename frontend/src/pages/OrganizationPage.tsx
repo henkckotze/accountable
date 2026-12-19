@@ -18,10 +18,12 @@ import { NotFoundError } from '@/lib/api'
 import { parseId, websiteLabel } from '@/lib/display'
 import { formatMoney } from '@/lib/format'
 import { useOrganization } from '@/lib/queries'
+import { useCanEdit } from '@/lib/roles'
 
 export function OrganizationPage() {
   const id = parseId(useParams().id)
   const organization = useOrganization(id)
+  const canEdit = useCanEdit()
   const navigate = useNavigate()
   const [editing, setEditing] = useState(false)
   const [deleting, setDeleting] = useState(false)
@@ -59,14 +61,16 @@ export function OrganizationPage() {
                 </>
               }
               actions={
-                <>
-                  <Button variant="quiet" onClick={() => setEditing(true)}>
-                    <Pencil /> Edit
-                  </Button>
-                  <Button variant="quiet" onClick={() => setDeleting(true)}>
-                    <Trash2 /> Delete
-                  </Button>
-                </>
+                canEdit && (
+                  <>
+                    <Button variant="quiet" onClick={() => setEditing(true)}>
+                      <Pencil /> Edit
+                    </Button>
+                    <Button variant="quiet" onClick={() => setDeleting(true)}>
+                      <Trash2 /> Delete
+                    </Button>
+                  </>
+                )
               }
             >
               <Figures>
@@ -87,9 +91,11 @@ export function OrganizationPage() {
               count={org.contacts.length}
               labelledBy="org-contacts"
               action={
-                <Button variant="quiet" size="sm" onClick={() => setAddingContact(true)}>
-                  <Plus /> Add contact
-                </Button>
+                canEdit && (
+                  <Button variant="quiet" size="sm" onClick={() => setAddingContact(true)}>
+                    <Plus /> Add contact
+                  </Button>
+                )
               }
             >
               {org.contacts.length === 0 ? (
@@ -121,9 +127,11 @@ export function OrganizationPage() {
               count={org.deals.length}
               labelledBy="org-deals"
               action={
-                <Button variant="quiet" size="sm" onClick={() => setAddingDeal(true)}>
-                  <Plus /> Add deal
-                </Button>
+                canEdit && (
+                  <Button variant="quiet" size="sm" onClick={() => setAddingDeal(true)}>
+                    <Plus /> Add deal
+                  </Button>
+                )
               }
             >
               {org.deals.length === 0 ? (
@@ -136,17 +144,21 @@ export function OrganizationPage() {
         }
         aside={<RecordTimeline kind="organizations" id={org.id} />}
       />
-      <OrganizationForm open={editing} onOpenChange={setEditing} organization={org} />
-      <ContactForm open={addingContact} onOpenChange={setAddingContact} defaults={{ organizationId: org.id }} />
-      <DealForm open={addingDeal} onOpenChange={setAddingDeal} defaults={{ organizationId: org.id }} />
-      <DeleteRecordDialog
-        kind="organization"
-        id={org.id}
-        name={org.name}
-        open={deleting}
-        onOpenChange={setDeleting}
-        onDeleted={() => navigate('/organizations')}
-      />
+      {canEdit && (
+        <>
+          <OrganizationForm open={editing} onOpenChange={setEditing} organization={org} />
+          <ContactForm open={addingContact} onOpenChange={setAddingContact} defaults={{ organizationId: org.id }} />
+          <DealForm open={addingDeal} onOpenChange={setAddingDeal} defaults={{ organizationId: org.id }} />
+          <DeleteRecordDialog
+            kind="organization"
+            id={org.id}
+            name={org.name}
+            open={deleting}
+            onOpenChange={setDeleting}
+            onDeleted={() => navigate('/organizations')}
+          />
+        </>
+      )}
     </>
   )
 }

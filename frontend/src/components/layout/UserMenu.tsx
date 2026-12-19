@@ -15,13 +15,14 @@ import { signOut } from '@/lib/auth'
 import { useMe } from '@/lib/me'
 import { chooseTheme, THEMES, useTheme, type Theme } from '@/lib/mode'
 import { initials } from '@/lib/people'
+import { ROLE_NAMES } from '@/lib/roles'
 import { NameDialog } from './NameDialog'
 
 const THEME_LABELS: Record<Theme, string> = { light: 'Light', dark: 'Dark', system: 'System' }
 
 /**
  * The round button at the right end of the top bar, with your initials, and the menu it opens: who you
- * are, your name, the theme and signing out (common.md, Your menu).
+ * are and your role, your name, the theme and signing out (common.md, Your menu).
  */
 export function UserMenu() {
   const me = useMe().data
@@ -48,6 +49,7 @@ export function UserMenu() {
             <div className="px-2.5 pt-1.5 pb-2">
               {me.name && <p className="truncate text-sm font-semibold">{me.name}</p>}
               <p className="truncate text-sm text-muted-ink">{me.email}</p>
+              {me.role && <p className="truncate text-sm text-muted-ink">{ROLE_NAMES[me.role]}</p>}
             </div>
           )}
           <DropdownMenuSeparator />

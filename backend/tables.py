@@ -24,6 +24,7 @@ from backend.constants import (
     MAX_NAME,
     MAX_TEXT,
     MAX_VALUE,
+    ROLES,
     STAGES,
 )
 from backend.db import UTCDateTime
@@ -36,6 +37,12 @@ def search_key(text: str) -> str:
     """What the top bar's search matches against: the text in Unicode NFC form, case-folded, so "é" finds
     "É" and any letter matches the same on SQLite and Postgres (common.md, Search)."""
     return unicodedata.normalize("NFC", text).casefold()
+
+
+def email_key(email: str) -> str:
+    """What email addresses are matched by: lower case, without spaces at either end, so "Jo@Example.com "
+    finds jo@example.com (RBAC.md, Who gets which role)."""
+    return email.strip().lower()
 
 
 def with_name_key(values: dict) -> dict:
@@ -85,13 +92,35 @@ def _who_added() -> list:
     ]
 
 
+EMAIL_LENGTH = 320
+ROLE_LENGTH = 20
+
 users = Table(
     "users",
     metadata,
     Column("id", String(USER_ID_LENGTH), primary_key=True),
-    Column("email", String(320), nullable=False),
+    Column("email", String(EMAIL_LENGTH), nullable=False),
     Column("name", String(MAX_NAME)),
+    Column("role", String(ROLE_LENGTH), nullable=False),
+    # Set when an admin deletes the person on the Users page. The row stays, so their name stays on their records.
+    Column("removed_at", UTCDateTime()),
     *_timestamps(),
+    CheckConstraint(_one_of("role", ROLES), name="role"),
+)
+
+# People an admin has added on the Users page who haven't signed in yet (RBAC.md, Who gets which role).
+pending_users = Table(
+    "pending_users",
+    metadata,
+    Column("id", Integer, primary_key=True),
+    Column("email", String(EMAIL_LENGTH), nullable=False),
+    # The address in lower case, without spaces at either end, which a first sign-in is matched by.
+    Column("email_key", String(EMAIL_LENGTH), nullable=False, unique=True),
+    Column("role", String(ROLE_LENGTH), nullable=False),
+    Column("created_by", String(USER_ID_LENGTH), ForeignKey("users.id", ondelete="RESTRICT"), nullable=False),
+    Column("created_at", UTCDateTime(), nullable=False),
+    CheckConstraint(_one_of("role", ROLES), name="role"),
+    Index(None, "created_by"),
 )
 
 organizations = Table(

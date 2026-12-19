@@ -1,13 +1,33 @@
 """Errors the rules raise, and the responses the API turns them into.
 
-401: no valid access token. 422: {"errors": {"<field>": "<message>"}}, with the messages the forms show
-(spec 5.8). 404: {"detail": "Deal not found"}. 409: a blocked contact delete, with the deals that block it.
-503: the sign-in service's keys couldn't be fetched, so no token can be checked.
+401: no valid access token. 403: {"reason": "role"} for a request the person's role doesn't allow, and
+{"reason": "removed"} for any request from a person an admin has deleted. 422: {"errors": {"<field>":
+"<message>"}}, with the messages the forms show (spec 5.8). 404: {"detail": "Deal not found"}. 409: a
+blocked contact delete, with the deals that block it, or {"detail": "<message>"} for a change that would
+leave no admin. 503: the sign-in service's keys couldn't be fetched, so no token can be checked.
 """
+
+from typing import Literal
 
 
 class NotSignedIn(Exception):
     """The request has no valid access token, so it gets a 401 and nothing else happens."""
+
+
+class Forbidden(Exception):
+    """The person may not do this: their role doesn't allow it, or an admin has deleted them."""
+
+    def __init__(self, reason: Literal["role", "removed"]):
+        super().__init__(f"Forbidden: {reason}")
+        self.reason = reason
+
+
+class Conflict(Exception):
+    """A change refused for a reason the person can read, such as deleting yourself on the Users page."""
+
+    def __init__(self, message: str):
+        super().__init__(message)
+        self.message = message
 
 
 class SignInServiceDown(Exception):
@@ -86,6 +106,14 @@ def install(app) -> None:
         return JSONResponse(
             status_code=401, content={"detail": "Sign in to continue"}, headers={"WWW-Authenticate": "Bearer"}
         )
+
+    @app.exception_handler(Forbidden)
+    async def _forbidden(_request: Request, exc: Forbidden):
+        return JSONResponse(status_code=403, content={"reason": exc.reason})
+
+    @app.exception_handler(Conflict)
+    async def _conflict(_request: Request, exc: Conflict):
+        return JSONResponse(status_code=409, content={"detail": exc.message})
 
     @app.exception_handler(SignInServiceDown)
     async def _sign_in_down(_request: Request, _exc: SignInServiceDown):

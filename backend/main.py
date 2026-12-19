@@ -8,6 +8,7 @@ from backend.api.routes import ROUTERS
 from backend.auth import current_user, supabase_checker
 from backend.db import make_engine
 from backend.migrate import migrate
+from backend.roles import check_routes
 from backend.sample_data import reset
 from backend.settings import Settings, load_settings, refuse_unsafe
 
@@ -26,7 +27,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.token_checker = (
         stand_in_auth.checker() if settings.stand_in_auth else supabase_checker(settings.supabase_url or "")
     )
-    app.state.people_recorded = set()
     app.add_middleware(clock.DeviceToday)
     app.add_middleware(hosts.HostCheck, hosts=hosts.allowed_hosts(settings.render_hostname))
     errors.install(app)
@@ -41,5 +41,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     if settings.test_mode:
         signed_in.include_router(testing.router)
     app.include_router(signed_in)
+    check_routes(app)
     built_frontend.install(app, settings.frontend_dist)
     return app

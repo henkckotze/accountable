@@ -10,6 +10,11 @@ export function formatDate(value: string): string {
   return format(parseDate(value), 'd MMM yyyy')
 }
 
+/** "15 Dec 2026", the day in local time of an ISO time such as '2026-12-15T12:30:00Z'. */
+export function formatDayOf(value: string): string {
+  return format(new Date(value), 'd MMM yyyy')
+}
+
 /** "15 Dec 2026, 14:30" in local time, from an ISO time such as '2026-12-15T12:30:00Z'. */
 export function formatDateTime(value: string): string {
   return format(new Date(value), 'd MMM yyyy, HH:mm')

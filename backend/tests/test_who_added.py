@@ -77,14 +77,14 @@ def test_moving_a_deal_is_a_change_but_renumbering_the_others_isnt(api, sam):
     assert api.get(f"/deals/{third['id']}")["updated_by"] == _person(MAYA)
 
 
-def test_marking_a_follow_up_done_or_not_done_is_a_change(api, sam, api_as, engine):
+def test_marking_a_follow_up_done_or_not_done_is_a_change(api, sam, engine):
     ann = api.contact("Ann Avery")
     activity = api.activity(contact_id=ann["id"], follow_up_date=TODAY.isoformat())
     assert _who(engine, activities, activity["id"]) == (MAYA.id, MAYA.id)
     sam.patch(f"/activities/{activity['id']}", {"follow_up_done": True})
     assert _who(engine, activities, activity["id"]) == (MAYA.id, SAM.id)
-    api_as(JORDAN).patch(f"/activities/{activity['id']}", {"follow_up_done": False})
-    assert _who(engine, activities, activity["id"]) == (MAYA.id, JORDAN.id)
+    api.patch(f"/activities/{activity['id']}", {"follow_up_done": False})
+    assert _who(engine, activities, activity["id"]) == (MAYA.id, MAYA.id)
 
 
 def test_a_win_that_makes_the_contact_a_customer_is_their_change_too(api, sam):
@@ -150,8 +150,10 @@ def test_activity_entries_say_who_logged_them(api, sam):
     assert next(e for e in recent if e["kind"] == "activity")["activity"]["created_by"] == _person(SAM)
 
 
-def test_a_person_with_no_name_has_name_null(api_as):
-    record = api_as(JORDAN).org()
+def test_a_person_with_no_name_has_name_null(api, engine):
+    with db.write(engine) as conn:
+        org_id = b.org(conn, "Zephyr Analytics", by=JORDAN.id)
+    record = api.get(f"/organizations/{org_id}")
     assert record["created_by"] == {"id": JORDAN.id, "email": JORDAN.email, "name": None}
 
 

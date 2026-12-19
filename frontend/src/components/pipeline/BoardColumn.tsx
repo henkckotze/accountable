@@ -48,6 +48,8 @@ type Props = {
   value: number
   expected: number
   today: string
+  /** No "+", and cards that can't be dragged. */
+  readOnly: boolean
   onAdd: (stage: Stage) => void
   onOpen: (id: number) => void
   /** In play: the pointer or the keyboard focus is in it, or a drag started in it or passed through it. */
@@ -72,6 +74,7 @@ export const BoardColumn = memo(function BoardColumn({
   value,
   expected,
   today,
+  readOnly,
   onAdd,
   onOpen,
   hot,
@@ -107,25 +110,28 @@ export const BoardColumn = memo(function BoardColumn({
       }}
     >
       <header className="mb-3 rounded-card bg-surface px-3.5 pt-3 pb-3.5">
-        <div className="flex items-center gap-2 font-semibold">
+        {/* As tall as the "+", so the headers are the same height when Read only people have none. */}
+        <div className="flex min-h-7 items-center gap-2 font-semibold">
           <StageDot stage={stage} />
           <h2>{name}</h2>
           <span className="num text-xs leading-[normal] font-medium text-muted-ink" data-figure="count">
             {formatCount(count)}
           </span>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <button
-                type="button"
-                aria-label={`New deal in ${name}`}
-                onClick={() => onAdd(stage)}
-                className="-mr-1.5 ml-auto grid size-7 cursor-pointer place-items-center rounded-control text-muted-ink transition-colors duration-150 hover:bg-ink/7 hover:text-ink focus-visible:outline-2 focus-visible:outline-focus"
-              >
-                <Plus className="size-4" aria-hidden />
-              </button>
-            </TooltipTrigger>
-            <TooltipContent>New deal in {name}</TooltipContent>
-          </Tooltip>
+          {!readOnly && (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <button
+                  type="button"
+                  aria-label={`New deal in ${name}`}
+                  onClick={() => onAdd(stage)}
+                  className="-mr-1.5 ml-auto grid size-7 cursor-pointer place-items-center rounded-control text-muted-ink transition-colors duration-150 hover:bg-ink/7 hover:text-ink focus-visible:outline-2 focus-visible:outline-focus"
+                >
+                  <Plus className="size-4" aria-hidden />
+                </button>
+              </TooltipTrigger>
+              <TooltipContent>New deal in {name}</TooltipContent>
+            </Tooltip>
+          )}
         </div>
         <div className="num mt-1.5 text-lg leading-[normal] font-semibold tracking-[-0.02em]" data-figure="value">
           {formatMoney(value)}
@@ -156,7 +162,15 @@ export const BoardColumn = memo(function BoardColumn({
       <ColumnBody stage={stage}>
         <SortableContext id={columnId(stage)} items={ids} strategy={verticalListSortingStrategy}>
           {shown.map((deal) => (
-            <DealCard key={deal.id} deal={deal} today={today} hot={hot} onArm={arm} onOpen={onOpen} />
+            <DealCard
+              key={deal.id}
+              deal={deal}
+              today={today}
+              hot={hot}
+              movable={!readOnly}
+              onArm={arm}
+              onOpen={onOpen}
+            />
           ))}
         </SortableContext>
       </ColumnBody>

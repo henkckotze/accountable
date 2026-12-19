@@ -4,6 +4,7 @@ The test client signs in as Maya, one of the made-up teammates, with a token fro
 Supabase Auth, and sends the device's date as the browser does. api_as(teammate) signs in someone else.
 """
 
+import re
 from contextlib import ExitStack
 from dataclasses import replace
 from datetime import date
@@ -18,8 +19,19 @@ from backend.settings import Settings
 from backend.teammates import MAYA, Teammate
 
 TODAY = date(2026, 12, 15)
+OPEN_ROUTES = {"/api/health"}
 # The tests never serve a built frontend, even when frontend/dist exists on this computer.
 NO_FRONTEND = Path("/no-built-frontend")
+
+
+def api_routes(app) -> list[tuple[str, str]]:
+    """Every method and path under /api, except the health check, with 1 for each id in the path. The
+    OpenAPI schema lists every route the app has, however its routers are nested."""
+    found = []
+    for path, operations in app.openapi()["paths"].items():
+        if path.startswith("/api") and path not in OPEN_ROUTES:
+            found += [(method.upper(), re.sub(r"\{[^}]+\}", "1", path)) for method in operations]
+    return found
 
 
 def signed_in_headers(teammate: Teammate = MAYA) -> dict[str, str]:
@@ -35,6 +47,15 @@ def local_client(app, teammate: Teammate | None = MAYA):
 
     headers = signed_in_headers(teammate) if teammate else {}
     return TestClient(app, base_url="http://localhost", headers=headers)
+
+
+def client_for(app, user_id: str, email: str):
+    """A test client signed in as someone who isn't one of the teammates, such as a person signing in for
+    the first time, with a token the stand-in signs."""
+    client = local_client(app, None)
+    client.headers["Authorization"] = f"Bearer {stand_in_auth.access_token(user_id, email)}"
+    client.headers["X-Today"] = TODAY.isoformat()
+    return client
 
 
 def settings_for(db_path: Path, **overrides) -> Settings:

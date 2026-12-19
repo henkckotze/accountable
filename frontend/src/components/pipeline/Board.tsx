@@ -82,12 +82,14 @@ type Props = {
   /** The deals by stage, in board order (buildColumns). */
   columns: Columns
   today: string
+  /** For Read only people: no "+" in the headers, and cards open but can't be dragged (RBAC.md). */
+  readOnly?: boolean
   onMove: (move: Move) => void
   onAdd: (stage: Stage) => void
   onOpen: (id: number) => void
 }
 
-export function Board({ deals, columns, today, onMove, onAdd, onOpen }: Props) {
+export function Board({ deals, columns, today, readOnly = false, onMove, onAdd, onOpen }: Props) {
   const ids = useMemo(() => columnIds(columns), [columns])
   const byId = useMemo(() => new Map(deals.map((deal) => [deal.id, deal])), [deals])
   const totals = useMemo(
@@ -289,6 +291,7 @@ export function Board({ deals, columns, today, onMove, onAdd, onOpen }: Props) {
             value={totals[stage].value}
             expected={totals[stage].expected}
             today={today}
+            readOnly={readOnly}
             onAdd={onAdd}
             onOpen={onOpen}
             hot={isHot(stage)}

@@ -15,6 +15,7 @@ import { Button } from '@/components/ui/button'
 import { expectedRevenue, STAGE_NAMES, STAGES } from '@/lib/deals'
 import { formatCount, formatMoney, formatPercent } from '@/lib/format'
 import { useDeals } from '@/lib/queries'
+import { useCanEdit } from '@/lib/roles'
 import type { Deal } from '@/lib/types'
 
 const DEFAULT_SORT: Sort = { id: 'close_date', desc: true }
@@ -62,6 +63,7 @@ const rowLabel = (d: Deal) => d.name
 
 export function DealsPage() {
   const deals = useDeals()
+  const canEdit = useCanEdit()
   const state = useTableUrlState(DEFAULT_SORT)
   const [adding, setAdding] = useState(false)
   const [editing, setEditing] = useState<Deal | null>(null)
@@ -77,11 +79,11 @@ export function DealsPage() {
   }
   if (deals.isError) return <LoadError what="the deals" onRetry={() => deals.refetch()} />
 
-  const newButton = (
+  const newButton = canEdit ? (
     <Button onClick={() => setAdding(true)}>
       <Plus /> New deal
     </Button>
-  )
+  ) : undefined
 
   return (
     <>
@@ -95,24 +97,28 @@ export function DealsPage() {
         rowId={rowId}
         rowHref={rowHref}
         rowLabel={rowLabel}
-        onEdit={setEditing}
-        onDelete={setDeleting}
+        onEdit={canEdit ? setEditing : undefined}
+        onDelete={canEdit ? setDeleting : undefined}
         empty={<EmptyState message="No deals yet." action={newButton} />}
       />
-      <DealForm open={adding} onOpenChange={setAdding} />
-      <DealForm
-        open={editing !== null}
-        onOpenChange={(open) => !open && setEditing(null)}
-        deal={editing ?? undefined}
-      />
-      {deleting && (
-        <DeleteRecordDialog
-          kind="deal"
-          id={deleting.id}
-          name={deleting.name}
-          open
-          onOpenChange={(open) => !open && setDeleting(null)}
-        />
+      {canEdit && (
+        <>
+          <DealForm open={adding} onOpenChange={setAdding} />
+          <DealForm
+            open={editing !== null}
+            onOpenChange={(open) => !open && setEditing(null)}
+            deal={editing ?? undefined}
+          />
+          {deleting && (
+            <DeleteRecordDialog
+              kind="deal"
+              id={deleting.id}
+              name={deleting.name}
+              open
+              onOpenChange={(open) => !open && setDeleting(null)}
+            />
+          )}
+        </>
       )}
     </>
   )

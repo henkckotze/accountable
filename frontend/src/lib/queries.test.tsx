@@ -10,6 +10,7 @@ import { act, renderHook, waitFor } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { FieldErrors, NotFoundError, ServerDownError, SignedOutError } from './api'
+import { ME_KEY } from './me'
 import {
   keys,
   makeQueryClient,
@@ -304,9 +305,9 @@ describe('changes', () => {
       { follow_up_done: true },
     ],
     ['deleting an activity', (c) => c.deleteActivity.mutateAsync(5), 'DELETE', '/api/activities/5', undefined],
-  ])('%s is saved, then everything on screen reloads', async (_name, change, method, url, body) => {
+  ])('%s is saved, then everything on screen but who you are reloads', async (_name, change, method, url, body) => {
     const fetch = stubFetch(() => answer(200, { id: 1 }))
-    const client = loadedClient(keys.dashboard, keys.list('deals'), keys.record('contacts', 3))
+    const client = loadedClient(keys.dashboard, keys.list('deals'), keys.record('contacts', 3), ME_KEY)
     const { result } = setup(useChanges, client)
     await act(() => change(result.current))
     const [sentUrl, init] = fetch.mock.calls[0]
@@ -316,6 +317,7 @@ describe('changes', () => {
     expect(outOfDate(client, keys.dashboard)).toBe(true)
     expect(outOfDate(client, keys.list('deals'))).toBe(true)
     expect(outOfDate(client, keys.record('contacts', 3))).toBe(true)
+    expect(outOfDate(client, ME_KEY)).toBe(false)
   })
 
   it('a change the server refuses gives its field errors, and leaves the screen as it was', async () => {
@@ -334,14 +336,15 @@ describe('useDeleteRecord', () => {
   const others = [keys.dashboard, keys.list('deals'), keys.record('deals', 8), keys.record('contacts', 3)]
   const own = [keys.record('deals', 7), keys.timeline('deals', 7), keys.impact('deals', 7)]
 
-  it("deletes the record, and reloads everything but the record's own data", async () => {
+  it("deletes the record, and reloads everything but the record's own data and who you are", async () => {
     const fetch = stubFetch(() => answer(204))
-    const client = loadedClient(...others, ...own)
+    const client = loadedClient(...others, ...own, ME_KEY)
     const { result } = setup(() => useDeleteRecord('deals'), client)
     await act(() => result.current.mutateAsync(7))
     expect(fetch).toHaveBeenCalledWith('/api/deals/7', expect.objectContaining({ method: 'DELETE', body: undefined }))
     for (const key of others) expect(outOfDate(client, key)).toBe(true)
     for (const key of own) expect(outOfDate(client, key)).toBe(false)
+    expect(outOfDate(client, ME_KEY)).toBe(false)
   })
 
   it("drops the record's own data a second later, once nothing shows it", async () => {

@@ -4,15 +4,15 @@ import { Toaster } from 'sonner'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { accessToken } from '@/lib/auth'
 import { MODE_KEY, pageMode, reloadTheme } from '@/lib/mode'
-import type { Person } from '@/lib/types'
+import type { Me, Person, Role } from '@/lib/types'
 import { setDeviceDark } from '@/test/device'
-import { JORDAN, jsonResponse, MAYA, renderWithApp, stubApi } from '@/test/render'
+import { JORDAN, jsonResponse, MAYA, renderWithApp, stubApi, testClient } from '@/test/render'
 import { UserMenu } from './UserMenu'
 
 const root = document.documentElement
 
-function setup(me: Person = MAYA) {
-  let current = me
+function setup(person: Person = MAYA, role: Role = 'admin') {
+  let current: Me = { ...person, role }
   const requests = stubApi(({ method, path, body }) => {
     if (path.includes('/logout')) return new Response(null, { status: 204 })
     if (method === 'PATCH' && path === '/me') current = { ...current, name: (body as { name: string }).name }
@@ -24,6 +24,7 @@ function setup(me: Person = MAYA) {
       <UserMenu />
       <Toaster />
     </>,
+    testClient({ role: null }),
   )
   return { user, requests, button: screen.getByRole('button', { name: 'Your menu' }) }
 }
@@ -54,15 +55,30 @@ describe('UserMenu (common.md, Your menu)', () => {
     await waitFor(() => expect(button).toHaveTextContent('J'))
   })
 
-  it('holds, from the top, your name and email, your name, the theme and Sign out', async () => {
+  it('holds, from the top, your name, email and role, your name, the theme and Sign out', async () => {
     const { user } = setup()
     await waitFor(() => expect(screen.getByRole('button', { name: 'Your menu' })).toHaveTextContent('MO'))
     const menu = await openMenu(user)
     expect(within(menu).getByText('Maya Ortiz')).toHaveClass('font-semibold')
     expect(within(menu).getByText(MAYA.email)).toHaveClass('text-muted-ink')
+    const role = within(menu).getByText('Admin')
+    expect(role).toHaveClass('text-muted-ink')
+    expect(
+      within(menu).getByText(MAYA.email).compareDocumentPosition(role) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
     const items = [...menu.querySelectorAll('[role="menuitem"], [role="menuitemradio"]')]
     expect(items.map((item) => item.textContent)).toEqual(['Change your name', 'Light', 'Dark', 'System', 'Sign out'])
     expect(within(menu).getByRole('group', { name: 'Theme' })).toBeInTheDocument()
+  })
+
+  it.each<[Role, string]>([
+    ['read_write', 'Read and write'],
+    ['read_only', 'Read only'],
+  ])('names a %s role as "%s", with no badge', async (role, name) => {
+    const { user, button } = setup(MAYA, role)
+    await waitFor(() => expect(button).toHaveTextContent('MO'))
+    const menu = await openMenu(user)
+    expect(within(menu).getByText(name)).toHaveClass('text-muted-ink')
   })
 
   it('until a name is set, shows only your email address and offers "Set your name"', async () => {

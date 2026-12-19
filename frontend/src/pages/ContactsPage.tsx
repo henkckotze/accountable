@@ -14,6 +14,7 @@ import { Button } from '@/components/ui/button'
 import { telHref } from '@/lib/display'
 import { formatCount } from '@/lib/format'
 import { useContacts } from '@/lib/queries'
+import { useCanEdit } from '@/lib/roles'
 import type { Contact, ContactStatus } from '@/lib/types'
 import { cn } from '@/lib/utils'
 
@@ -74,6 +75,7 @@ function readStatus(value: string | null): ContactStatus | null {
 
 export function ContactsPage() {
   const contacts = useContacts()
+  const canEdit = useCanEdit()
   const state = useTableUrlState(DEFAULT_SORT)
   const status = readStatus(state.status)
   const [adding, setAdding] = useState(false)
@@ -100,11 +102,11 @@ export function ContactsPage() {
   }
   if (contacts.isError) return <LoadError what="the contacts" onRetry={() => contacts.refetch()} />
 
-  const newButton = (
+  const newButton = canEdit ? (
     <Button onClick={() => setAdding(true)}>
       <Plus /> New contact
     </Button>
-  )
+  ) : undefined
 
   const filter = (
     <div role="group" aria-label="Status" className="inline-flex gap-1 rounded-control bg-page p-1">
@@ -142,26 +144,30 @@ export function ContactsPage() {
         rowId={rowId}
         rowHref={rowHref}
         rowLabel={rowLabel}
-        onEdit={setEditing}
-        onDelete={setDeleting}
+        onEdit={canEdit ? setEditing : undefined}
+        onDelete={canEdit ? setDeleting : undefined}
         toolbar={filter}
         empty={contacts.data.length === 0 ? <EmptyState message="No contacts yet." action={newButton} /> : undefined}
         noFilterMatches={`No contacts with this status yet.`}
       />
-      <ContactForm open={adding} onOpenChange={setAdding} defaults={{ status: status ?? 'lead' }} />
-      <ContactForm
-        open={editing !== null}
-        onOpenChange={(open) => !open && setEditing(null)}
-        contact={editing ?? undefined}
-      />
-      {deleting && (
-        <DeleteRecordDialog
-          kind="contact"
-          id={deleting.id}
-          name={deleting.name}
-          open
-          onOpenChange={(open) => !open && setDeleting(null)}
-        />
+      {canEdit && (
+        <>
+          <ContactForm open={adding} onOpenChange={setAdding} defaults={{ status: status ?? 'lead' }} />
+          <ContactForm
+            open={editing !== null}
+            onOpenChange={(open) => !open && setEditing(null)}
+            contact={editing ?? undefined}
+          />
+          {deleting && (
+            <DeleteRecordDialog
+              kind="contact"
+              id={deleting.id}
+              name={deleting.name}
+              open
+              onOpenChange={(open) => !open && setDeleting(null)}
+            />
+          )}
+        </>
       )}
     </>
   )

@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import { LateLabel, StageBadge, StageDot, StatusBadge } from './badges'
+import { LateLabel, RoleBadge, StageBadge, StageDot, StatusBadge } from './badges'
 
 describe('badges (spec 6)', () => {
   it("a stage badge shows the stage's name", () => {
@@ -11,6 +11,15 @@ describe('badges (spec 6)', () => {
   it("a status badge shows the contact's status", () => {
     render(<StatusBadge status="customer" />)
     expect(screen.getByText('Customer')).toBeInTheDocument()
+  })
+
+  it.each([
+    ['admin', 'Admin'],
+    ['read_write', 'Read and write'],
+    ['read_only', 'Read only'],
+  ] as const)("a role badge shows the role's name: %s is %s", (role, name) => {
+    render(<RoleBadge role={role} />)
+    expect(screen.getByText(name)).toBeInTheDocument()
   })
 
   it('a stage dot is only decoration, hidden from screen readers', () => {

@@ -18,6 +18,7 @@ def test_the_migration_gives_exactly_the_tables_in_tables_py(engine):
     assert differences == []
     assert set(inspect(engine).get_table_names()) == {
         "users",
+        "pending_users",
         "organizations",
         "contacts",
         "deals",
@@ -195,3 +196,46 @@ def test_the_status_command_prints_it_for_npm_start(tmp_path, monkeypatch, capsy
     assert main(["status"]) == 0
     assert capsys.readouterr().out == "behind\n"
     assert main([]) == 2
+
+
+def test_upgrading_to_roles_makes_the_people_already_there_admins_and_gives_the_teammates_their_roles(tmp_path):
+    """0004, on a database made at 0003 with a real person and the four teammates in users. The real person's
+    address is on the teammates' domain, to show they're matched by user id, not by domain."""
+    from sqlalchemy import table
+
+    from backend.migrate import migrate
+    from backend.tables import pending_users, users
+    from backend.teammates import TEAMMATES
+
+    engine = _at(tmp_path, "0003")
+    real_person = "7d3b8f8e-5a3c-4c1e-9f5e-2b6a1c0d9e11"
+    users_at_0003 = table(
+        "users", *(users.c[name]._copy() for name in ("id", "email", "name", "created_at", "updated_at"))
+    )
+    now = clock.now()
+    with write(engine) as conn:
+        conn.execute(
+            insert(users_at_0003),
+            [
+                {
+                    "id": real_person,
+                    "email": "real@accountable.example",
+                    "name": None,
+                    "created_at": now,
+                    "updated_at": now,
+                },
+                *(
+                    {"id": t.id, "email": t.email, "name": t.name, "created_at": now, "updated_at": now}
+                    for t in TEAMMATES
+                ),
+            ],
+        )
+    migrate(engine)
+    with engine.connect() as connection:
+        roles = {
+            row.id: (row.role, row.removed_at)
+            for row in connection.execute(select(users.c.id, users.c.role, users.c.removed_at))
+        }
+        assert connection.execute(select(pending_users)).all() == []
+    assert roles == {real_person: ("admin", None), **{t.id: (t.role, None) for t in TEAMMATES}}
+    engine.dispose()

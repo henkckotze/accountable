@@ -84,7 +84,8 @@ export function RecordHeader({
   details?: ReactNode
   /** The "Added by" line (AddedBy). */
   addedBy?: ReactNode
-  actions: ReactNode
+  /** Edit and Delete, left out for Read only people. */
+  actions?: ReactNode
   children?: ReactNode
 }) {
   return (
@@ -100,7 +101,7 @@ export function RecordHeader({
           )}
           {addedBy && <div className="mt-2">{addedBy}</div>}
         </div>
-        <div className="flex shrink-0 items-center gap-2">{actions}</div>
+        {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
       </div>
       {children}
     </section>

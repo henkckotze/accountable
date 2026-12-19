@@ -12,6 +12,7 @@ import { buildColumns, openTotals } from '@/lib/board'
 import { todayString } from '@/lib/dates'
 import { formatCount, formatMoney } from '@/lib/format'
 import { useDeals } from '@/lib/queries'
+import { useCanEdit } from '@/lib/roles'
 import type { Deal, Stage } from '@/lib/types'
 
 function Pill({ label, figure, value }: { label: string; figure: string; value: string }) {
@@ -27,6 +28,7 @@ function Pill({ label, figure, value }: { label: string; figure: string; value: 
 
 export function PipelinePage() {
   const deals = useDeals()
+  const canEdit = useCanEdit()
   const navigate = useNavigate()
   const [adding, setAdding] = useState<Stage | null>(null)
   const [editing, setEditing] = useState<Deal | null>(null)
@@ -43,9 +45,11 @@ export function PipelinePage() {
         title="Pipeline"
         className="items-center"
         action={
-          <Button onClick={() => setAdding('new')}>
-            <Plus /> New deal
-          </Button>
+          canEdit && (
+            <Button onClick={() => setAdding('new')}>
+              <Plus /> New deal
+            </Button>
+          )
         }
       >
         {deals.data && (
@@ -61,18 +65,30 @@ export function PipelinePage() {
       ) : deals.isError ? (
         <LoadError what="the deals" onRetry={() => deals.refetch()} />
       ) : (
-        <Board deals={deals.data} columns={columns} today={today} onMove={move} onAdd={setAdding} onOpen={open} />
+        <Board
+          deals={deals.data}
+          columns={columns}
+          today={today}
+          readOnly={!canEdit}
+          onMove={move}
+          onAdd={setAdding}
+          onOpen={open}
+        />
       )}
-      <DealForm
-        open={adding !== null}
-        onOpenChange={(next) => !next && setAdding(null)}
-        defaults={{ stage: adding ?? 'new' }}
-      />
-      <DealForm
-        open={editing !== null}
-        onOpenChange={(next) => !next && setEditing(null)}
-        deal={editing ?? undefined}
-      />
+      {canEdit && (
+        <>
+          <DealForm
+            open={adding !== null}
+            onOpenChange={(next) => !next && setAdding(null)}
+            defaults={{ stage: adding ?? 'new' }}
+          />
+          <DealForm
+            open={editing !== null}
+            onOpenChange={(next) => !next && setEditing(null)}
+            deal={editing ?? undefined}
+          />
+        </>
+      )}
     </div>
   )
 }

@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { Route, Routes } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { keys } from '@/lib/queries'
-import type { DealDetail } from '@/lib/types'
+import type { DealDetail, Role } from '@/lib/types'
 import {
   addedBy,
   jsonResponse,
@@ -33,11 +33,12 @@ const RENEWAL: DealDetail = {
 }
 
 /** `deal` null: it hasn't loaded yet, so the page asks the server for it. */
-function setup({ deal = RENEWAL as DealDetail | null, address = '/deals/7' } = {}) {
+function setup({ deal = RENEWAL as DealDetail | null, address = '/deals/7', role = 'admin' as Role } = {}) {
   const user = userEvent.setup()
   const client = testClient({
     contacts: [makeContact(1, 'Sarah Chen', BRIGHTLINE)],
     organizations: [makeOrganization(1, 'Brightline Logistics')],
+    role,
   })
   if (deal) {
     client.setQueryData(keys.record('deals', deal.id), deal)
@@ -187,5 +188,20 @@ describe('DealPage (spec 5.6)', () => {
     expect(await screen.findByText("Couldn't load this deal.")).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Try again' }))
     expect(await screen.findByRole('heading', { level: 1, name: 'Brightline renewal' })).toBeInTheDocument()
+  })
+})
+
+describe('The deal page for each role (RBAC.md, What each role sees)', () => {
+  const controls = ['Edit', 'Delete', 'Log activity']
+
+  it('Read only sees the record with none of Edit, Delete, Log activity', () => {
+    setup({ role: 'read_only' })
+    expect(screen.getByRole('heading', { level: 1, name: 'Brightline renewal' })).toBeInTheDocument()
+    for (const name of controls) expect(screen.queryByRole('button', { name })).not.toBeInTheDocument()
+  })
+
+  it('Read and write sees every one of them', () => {
+    setup({ role: 'read_write' })
+    for (const name of controls) expect(screen.getByRole('button', { name })).toBeInTheDocument()
   })
 })

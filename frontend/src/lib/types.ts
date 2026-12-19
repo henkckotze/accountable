@@ -3,6 +3,7 @@
 export type Stage = 'new' | 'qualified' | 'proposal' | 'negotiation' | 'won' | 'lost'
 export type ContactStatus = 'lead' | 'qualified' | 'customer'
 export type ActivityType = 'note' | 'call' | 'email'
+export type Role = 'admin' | 'read_write' | 'read_only'
 
 export interface Ref {
   id: number
@@ -14,6 +15,27 @@ export interface Person {
   id: string
   email: string
   name: string | null
+}
+
+/** You, the person signed in (GET /me), with your role. */
+export interface Me extends Person {
+  role: Role
+}
+
+/** A row of the Users page: someone who can use Accountable, or someone added who hasn't signed in yet,
+ * whose id is "pending-" and a number. `added_at` is when an admin added them, or their first sign-in. */
+export interface User {
+  id: string
+  email: string
+  name: string | null
+  role: Role
+  signed_in: boolean
+  added_at: string
+}
+
+export interface NewUserInput {
+  email: string
+  role: Role
 }
 
 /** Who added a single record and who last changed it. Both are null on records from before sign-in. */

@@ -1,5 +1,6 @@
-import { Building2, CircleDollarSign, Kanban, LayoutDashboard, Users } from 'lucide-react'
+import { Building2, CircleDollarSign, Kanban, LayoutDashboard, UserCog, Users } from 'lucide-react'
 import { Link, NavLink } from 'react-router'
+import { useIsAdmin } from '@/lib/roles'
 import { cn } from '@/lib/utils'
 import { Logo } from './Logo'
 import { SearchBox } from './SearchBox'
@@ -13,7 +14,11 @@ const SECTIONS = [
   { to: '/pipeline', label: 'Pipeline', icon: Kanban, end: false },
 ]
 
+// Admins only (RBAC.md, The Users page): a sixth link that looks like the sections.
+const USERS = { to: '/admin/users', label: 'Users', icon: UserCog, end: false }
+
 export function TopBar() {
+  const links = useIsAdmin() ? [...SECTIONS, USERS] : SECTIONS
   return (
     <header className="flex h-16 shrink-0 items-center gap-10 bg-midnight px-8">
       <Link
@@ -24,7 +29,7 @@ export function TopBar() {
         Accountable
       </Link>
       <nav aria-label="Sections" className="flex gap-1">
-        {SECTIONS.map(({ to, label, icon: Icon, end }) => (
+        {links.map(({ to, label, icon: Icon, end }) => (
           <NavLink
             key={to}
             to={to}

@@ -1,4 +1,6 @@
-"""The fixed lists: stages, contact statuses, activity types and event kinds (spec 2 and 3)."""
+"""The fixed lists: stages, contact statuses, activity types, event kinds (spec 2 and 3) and roles (RBAC.md)."""
+
+from enum import StrEnum
 
 STAGES = ("new", "qualified", "proposal", "negotiation", "won", "lost")
 OPEN_STAGES = ("new", "qualified", "proposal", "negotiation")
@@ -18,6 +20,17 @@ FUNNEL_STAGES = ("new", "qualified", "proposal", "negotiation", "won")
 CONTACT_STATUSES = ("lead", "qualified", "customer")
 ACTIVITY_TYPES = ("note", "call", "email")
 EVENT_KINDS = ("stage_changed", "became_customer")
+
+
+class Role(StrEnum):
+    """The three roles (RBAC.md, Roles). They're kept in users as these values."""
+
+    ADMIN = "admin"
+    READ_WRITE = "read_write"
+    READ_ONLY = "read_only"
+
+
+ROLES = tuple(role.value for role in Role)
 
 MAX_NAME = 200
 MAX_TEXT = 5000

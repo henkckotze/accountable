@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { Route, Routes } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { keys } from '@/lib/queries'
-import type { OrganizationDetail } from '@/lib/types'
+import type { OrganizationDetail, Role } from '@/lib/types'
 import {
   jsonResponse,
   makeContact,
@@ -36,11 +36,16 @@ const BRIGHTLINE: OrganizationDetail = {
 }
 
 /** `organization` null: it hasn't loaded yet, so the page asks the server for it. */
-function setup({ organization = BRIGHTLINE as OrganizationDetail | null, address = '/organizations/1' } = {}) {
+function setup({
+  organization = BRIGHTLINE as OrganizationDetail | null,
+  address = '/organizations/1',
+  role = 'admin' as Role,
+} = {}) {
   const user = userEvent.setup()
   const client = testClient({
     contacts: [makeContact(1, 'Sarah Chen', REF)],
     organizations: [makeOrganization(1, 'Brightline Logistics')],
+    role,
   })
   if (organization) {
     client.setQueryData(keys.record('organizations', organization.id), organization)
@@ -211,5 +216,20 @@ describe('OrganizationPage (spec 5.4)', () => {
     expect(await screen.findByText("Couldn't load this organization.")).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Try again' }))
     expect(await screen.findByRole('heading', { level: 1, name: 'Brightline Logistics' })).toBeInTheDocument()
+  })
+})
+
+describe('The organization page for each role (RBAC.md, What each role sees)', () => {
+  const controls = ['Edit', 'Delete', 'Add contact', 'Add deal']
+
+  it('Read only sees the record with none of Edit, Delete, Add contact, Add deal', () => {
+    setup({ role: 'read_only' })
+    expect(screen.getByRole('heading', { level: 1, name: 'Brightline Logistics' })).toBeInTheDocument()
+    for (const name of controls) expect(screen.queryByRole('button', { name })).not.toBeInTheDocument()
+  })
+
+  it('Read and write sees every one of them', () => {
+    setup({ role: 'read_write' })
+    for (const name of controls) expect(screen.getByRole('button', { name })).toBeInTheDocument()
   })
 })

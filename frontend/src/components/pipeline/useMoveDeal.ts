@@ -1,12 +1,12 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useCallback, useRef } from 'react'
 import { toast } from 'sonner'
-import { api } from '@/lib/api'
+import { alreadyShown, api } from '@/lib/api'
 import { applyMove, replayMoves, type Move } from '@/lib/board'
 import { todayString } from '@/lib/dates'
 import { isClosed, isOpen } from '@/lib/deals'
 import { formatDate } from '@/lib/format'
-import { keys, notifyNow } from '@/lib/queries'
+import { keys, notifyNow, reloadRecords } from '@/lib/queries'
 import type { Deal, MoveResult } from '@/lib/types'
 
 const MOVE_KEY = ['move-deal']
@@ -45,14 +45,14 @@ export function useMoveDeal(onEditDeal: (deal: Deal) => void) {
     mutationKey: MOVE_KEY,
     mutationFn: ({ move }: { move: Move; pending: Pending }) =>
       api.post<MoveResult>(`/deals/${move.dealId}/move`, { stage: move.stage, index: move.index }),
-    onError: (_error, { pending }) => {
+    onError: (error, { pending }) => {
       pending.failed = true
       const current = batch.current
       if (current) {
         const kept = current.moves.filter((p) => !p.failed).map((p) => p.move)
         client.setQueryData(keys.list('deals'), replayMoves(current.before, kept, todayString()))
       }
-      toast.error("Couldn't move the deal. Try again.")
+      if (!alreadyShown(error)) toast.error("Couldn't move the deal. Try again.")
     },
     onSuccess: (result) => {
       const message = moveMessage(result, todayString())
@@ -70,7 +70,7 @@ export function useMoveDeal(onEditDeal: (deal: Deal) => void) {
       // The last move to finish: the reload brings the board back in line with the server.
       if (client.isMutating({ mutationKey: MOVE_KEY }) <= 1) {
         batch.current = null
-        void client.invalidateQueries()
+        void reloadRecords(client)
       }
     },
   })

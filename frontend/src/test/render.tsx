@@ -1,5 +1,6 @@
 // Renders a part of the app with the router, a query client already holding the given data, and
-// tooltips, without asking the server for anything.
+// tooltips, without asking the server for anything. You're signed in as Maya, an Admin, unless the test
+// gives another role, or none, so that it asks the server for /me itself.
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render } from '@testing-library/react'
@@ -8,21 +9,27 @@ import { MemoryRouter } from 'react-router'
 import { vi } from 'vitest'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { keys, type RecordKind } from '@/lib/queries'
+import { signInWithRole } from './session'
 import type {
   Contact,
   Dashboard,
   Deal,
   OrganizationListItem,
   Person,
+  Role,
   TimelineActivity,
   TimelineEntry,
   WhoAdded,
 } from '@/lib/types'
 
-export function testClient(data: { contacts?: Contact[]; organizations?: OrganizationListItem[] } = {}) {
+export function testClient(
+  data: { contacts?: Contact[]; organizations?: OrganizationListItem[]; role?: Role | null } = {},
+) {
   const client = new QueryClient({
     defaultOptions: { queries: { staleTime: Infinity, retry: false }, mutations: { retry: false } },
   })
+  const role = data.role === undefined ? 'admin' : data.role
+  if (role) signInWithRole(client, role)
   if (data.contacts) client.setQueryData(['contacts'], data.contacts)
   if (data.organizations) client.setQueryData(['organizations'], data.organizations)
   return client

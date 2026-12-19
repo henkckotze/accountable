@@ -1,5 +1,5 @@
 """You, the person signed in (common.md, Your menu): GET /me and PATCH /me, which sets your name. It has
-its own shapes, because no record has them."""
+its own shapes, because no record has them. Every role can set their own name (RBAC.md, Roles)."""
 
 from typing import Annotated, Any
 
@@ -9,7 +9,8 @@ from pydantic import BaseModel, BeforeValidator, Field
 from backend import db, people
 from backend.api import EngineDep
 from backend.auth import CurrentUser
-from backend.constants import MAX_NAME
+from backend.constants import MAX_NAME, Role
+from backend.roles import ANYONE
 from backend.schemas import In, limit_text, refuse, strip_text
 
 router = APIRouter()
@@ -31,15 +32,16 @@ class MeOut(BaseModel):
     id: str
     email: str
     name: str | None
+    role: Role
 
 
-@router.get("/me", response_model=MeOut)
+@router.get("/me", response_model=MeOut, dependencies=[ANYONE])
 def get_me(engine: EngineDep, user: CurrentUser):
     with db.read(engine) as conn:
         return people.get(conn, user.id)
 
 
-@router.patch("/me", response_model=MeOut)
+@router.patch("/me", response_model=MeOut, dependencies=[ANYONE])
 def set_my_name(body: MeIn, engine: EngineDep, user: CurrentUser):
     with db.write(engine) as conn:
         people.set_name(conn, user.id, body.name)

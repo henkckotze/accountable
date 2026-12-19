@@ -2,7 +2,7 @@ import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Route, Routes } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { OrganizationListItem } from '@/lib/types'
+import type { OrganizationListItem, Role } from '@/lib/types'
 import { jsonResponse, makeOrganization, renderWithApp, stubApi, testClient } from '@/test/render'
 import { OrganizationsPage } from './OrganizationsPage'
 
@@ -18,14 +18,14 @@ const JUNIPER: OrganizationListItem = { ...makeOrganization(3, 'Juniper & Co'), 
 const ORGANIZATIONS = [BRIGHTLINE, QUILLSOFT, JUNIPER]
 
 /** `organizations` null: the list hasn't loaded yet, so the page asks the server for it. */
-function setup({ organizations = ORGANIZATIONS as OrganizationListItem[] | null } = {}) {
+function setup({ organizations = ORGANIZATIONS as OrganizationListItem[] | null, role = 'admin' as Role } = {}) {
   const user = userEvent.setup()
   renderWithApp(
     <Routes>
       <Route path="/organizations" element={<OrganizationsPage />} />
       <Route path="/organizations/:id" element={<h1>Organization page</h1>} />
     </Routes>,
-    testClient({ organizations: organizations ?? undefined }),
+    testClient({ organizations: organizations ?? undefined, role }),
     '/organizations',
   )
   return user
@@ -152,5 +152,28 @@ describe('OrganizationsPage (spec 5.4)', () => {
     expect(await screen.findByText("Couldn't load the organizations.")).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Try again' }))
     expect(await screen.findByRole('link', { name: 'Quillsoft' })).toBeInTheDocument()
+  })
+})
+
+describe('Organizations for each role (RBAC.md, What each role sees)', () => {
+  it('Read only sees the organizations with no New button and no Edit or Delete icons', () => {
+    setup({ role: 'read_only' })
+    expect(names()).toEqual(['Brightline Logistics', 'Juniper & Co', 'Quillsoft'])
+    expect(screen.queryByRole('button', { name: 'New organization' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^(Edit|Delete) / })).not.toBeInTheDocument()
+    expect(screen.queryByRole('columnheader', { name: 'Actions' })).not.toBeInTheDocument()
+  })
+
+  it('Read only sees an empty list as its sentence alone', () => {
+    setup({ organizations: [], role: 'read_only' })
+    expect(screen.getByText('No organizations yet.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /New/ })).not.toBeInTheDocument()
+  })
+
+  it('Read and write sees New, and Edit and Delete on each row', () => {
+    setup({ role: 'read_write' })
+    expect(screen.getByRole('button', { name: 'New organization' })).toBeInTheDocument()
+    expect(screen.getAllByRole('button', { name: /^Edit / })).toHaveLength(3)
+    expect(screen.getAllByRole('button', { name: /^Delete / })).toHaveLength(3)
   })
 })

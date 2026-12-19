@@ -93,16 +93,16 @@ describe('the session', () => {
     const sent = stubAuth(() => answer(204))
     const states: SessionState[] = []
     const stop = onSessionChange((state) => states.push(state))
-    await vi.waitFor(() => expect(states).toEqual([{ signedIn: true, ended: false }]))
+    await vi.waitFor(() => expect(states).toEqual([{ signedIn: true, ended: null }]))
 
     await signOut()
-    await vi.waitFor(() => expect(states.at(-1)).toEqual({ signedIn: false, ended: false }))
+    await vi.waitFor(() => expect(states.at(-1)).toEqual({ signedIn: false, ended: null }))
     expect(localStorage.getItem(STORAGE_KEY)).toBeNull()
     expect(sent.map(({ url }) => url)).toEqual([`${AUTH}/logout?scope=local`])
 
     stubAuth(() => answer(200, supabaseSession('token-again')))
     await signIn('maya@accountable.example', 'stand-in')
-    await vi.waitFor(() => expect(states.at(-1)).toEqual({ signedIn: true, ended: false }))
+    await vi.waitFor(() => expect(states.at(-1)).toEqual({ signedIn: true, ended: null }))
     stop()
   })
 

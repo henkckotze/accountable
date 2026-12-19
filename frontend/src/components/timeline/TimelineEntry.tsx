@@ -14,8 +14,9 @@ type Props = {
   entry: Entry
   place: TimelinePlace
   today: string
-  onEdit: (activity: Activity) => void
-  onDelete: (activity: Activity) => void
+  /** Left out for Read only people, with onDelete: the entry has no Edit or Delete. */
+  onEdit?: (activity: Activity) => void
+  onDelete?: (activity: Activity) => void
 }
 
 /** When it happened, who logged it if it's an activity, and the record it belongs to where that isn't
@@ -76,14 +77,16 @@ export const TimelineEntry = memo(function TimelineEntry({ entry, place, today, 
         {activity.follow_up_date && <FollowUpChip activity={activity} today={today} className="mt-2" />}
       </div>
       {/* Edit and Delete appear on hover and on keyboard focus. */}
-      <div className="-mt-0.5 flex shrink-0 gap-0.5 self-start opacity-0 transition-opacity duration-150 group-focus-within:opacity-100 group-hover:opacity-100">
-        <IconAction label={`Edit this ${name}`} tip="Edit" onClick={() => onEdit(activity)}>
-          <Pencil />
-        </IconAction>
-        <IconAction label={`Delete this ${name}`} tip="Delete" onClick={() => onDelete(activity)}>
-          <Trash2 />
-        </IconAction>
-      </div>
+      {onEdit && onDelete && (
+        <div className="-mt-0.5 flex shrink-0 gap-0.5 self-start opacity-0 transition-opacity duration-150 group-focus-within:opacity-100 group-hover:opacity-100">
+          <IconAction label={`Edit this ${name}`} tip="Edit" onClick={() => onEdit(activity)}>
+            <Pencil />
+          </IconAction>
+          <IconAction label={`Delete this ${name}`} tip="Delete" onClick={() => onDelete(activity)}>
+            <Trash2 />
+          </IconAction>
+        </div>
+      )}
     </li>
   )
 })

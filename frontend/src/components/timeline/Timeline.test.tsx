@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { Toaster } from 'sonner'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { keys, type RecordKind } from '@/lib/queries'
-import type { TimelineEntry } from '@/lib/types'
+import type { Role, TimelineEntry } from '@/lib/types'
 import {
   JORDAN,
   jsonResponse,
@@ -48,9 +48,9 @@ const CUSTOMER = makeTimelineEntry('became_customer', 1, {
   deal_name: 'Brightline renewal',
 })
 
-function setup(kind: RecordKind, id: number, entries?: TimelineEntry[]) {
+function setup(kind: RecordKind, id: number, entries?: TimelineEntry[], role: Role = 'admin') {
   const user = userEvent.setup()
-  const client = testClient()
+  const client = testClient({ role })
   if (entries) seedTimeline(client, kind, id, entries)
   renderWithApp(
     <>
@@ -189,6 +189,22 @@ describe('Timeline (spec 3, Timelines and 5.9)', () => {
     await user.tab()
     expect(screen.getByRole('button', { name: 'Delete this call' })).toHaveFocus()
     expect(await screen.findByRole('tooltip', { name: 'Delete' })).toBeInTheDocument()
+  })
+
+  it('Read only sees each activity and its follow-up date, with no Edit, Delete or checkbox', () => {
+    setup('deals', 7, [CALL, NOTE], 'read_only')
+    const [call] = entries()
+    expect(call).toHaveTextContent('Call: Agreed the start date')
+    expect(within(call).getByText('Follow up 18 Dec 2026')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^(Edit|Delete) this/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument()
+  })
+
+  it('Read and write sees Edit, Delete and the checkbox', () => {
+    setup('deals', 7, [CALL], 'read_write')
+    expect(screen.getByRole('button', { name: 'Edit this call' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Delete this call' })).toBeInTheDocument()
+    expect(screen.getByRole('checkbox', { name: 'Follow-up on 18 Dec 2026 done' })).toBeInTheDocument()
   })
 
   it('Edit opens the activity in the edit form, and Cancel closes it', async () => {

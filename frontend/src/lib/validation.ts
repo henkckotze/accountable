@@ -213,3 +213,17 @@ export const yourNameSchema = z.object({
 })
 
 export type YourNameValues = z.infer<typeof yourNameSchema>
+
+// ---------- Adding a user ----------
+
+/** The "New user" dialog (RBAC.md, Adding a user). Whether they're already a user is the server's to say. */
+export const newUserSchema = z.object({
+  email: z
+    .string()
+    .trim()
+    .min(1, 'Enter an email address')
+    .refine((v) => v.length <= 320 && EMAIL.test(v), 'Enter a valid email address'),
+  role: z.enum(['admin', 'read_write', 'read_only'], 'Choose a role'),
+})
+
+export type NewUserValues = z.infer<typeof newUserSchema>

@@ -2,7 +2,7 @@ import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Route, Routes } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { Contact } from '@/lib/types'
+import type { Contact, Role } from '@/lib/types'
 import { jsonResponse, makeContact, makeOrganization, renderWithApp, stubApi, testClient } from '@/test/render'
 import { ContactsPage } from './ContactsPage'
 
@@ -20,11 +20,12 @@ const PRIYA: Contact = { ...makeContact(3, 'Priya Natarajan', BRIGHTLINE), job_t
 const CONTACTS = [SARAH, SAM, PRIYA]
 
 /** `contacts` null: the list hasn't loaded yet, so the page asks the server for it. */
-function setup({ contacts = CONTACTS as Contact[] | null, address = '/contacts' } = {}) {
+function setup({ contacts = CONTACTS as Contact[] | null, address = '/contacts', role = 'admin' as Role } = {}) {
   const user = userEvent.setup()
   const client = testClient({
     contacts: contacts ?? undefined,
     organizations: [makeOrganization(1, 'Brightline Logistics')],
+    role,
   })
   renderWithApp(
     <Routes>
@@ -193,5 +194,28 @@ describe('ContactsPage (spec 5.5)', () => {
     expect(await screen.findByText("Couldn't load the contacts.")).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Try again' }))
     expect(await screen.findByRole('link', { name: 'Sarah Chen' })).toBeInTheDocument()
+  })
+})
+
+describe('Contacts for each role (RBAC.md, What each role sees)', () => {
+  it('Read only sees the contacts with no New button and no Edit or Delete icons', () => {
+    setup({ role: 'read_only' })
+    expect(names()).toEqual(['Priya Natarajan', 'Sam Whitaker', 'Sarah Chen'])
+    expect(screen.queryByRole('button', { name: 'New contact' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^(Edit|Delete) / })).not.toBeInTheDocument()
+    expect(screen.queryByRole('columnheader', { name: 'Actions' })).not.toBeInTheDocument()
+  })
+
+  it('Read only sees an empty list as its sentence alone', () => {
+    setup({ contacts: [], role: 'read_only' })
+    expect(screen.getByText('No contacts yet.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /New/ })).not.toBeInTheDocument()
+  })
+
+  it('Read and write sees New, and Edit and Delete on each row', () => {
+    setup({ role: 'read_write' })
+    expect(screen.getByRole('button', { name: 'New contact' })).toBeInTheDocument()
+    expect(screen.getAllByRole('button', { name: /^Edit / })).toHaveLength(3)
+    expect(screen.getAllByRole('button', { name: /^Delete / })).toHaveLength(3)
   })
 })

@@ -5,8 +5,10 @@ import { toast } from 'sonner'
 import { ActivityIcon } from '@/components/common/ActivityIcon'
 import { Checkbox } from '@/components/ui/checkbox'
 import { ACTIVITY_NAMES } from '@/lib/activities'
+import { alreadyShown } from '@/lib/api'
 import { formatCount, formatDate } from '@/lib/format'
 import { keys, useUpdateActivity } from '@/lib/queries'
+import { useCanEdit } from '@/lib/roles'
 import type { Dashboard, FollowUp } from '@/lib/types'
 import { cn } from '@/lib/utils'
 import { DashPanel } from './parts'
@@ -30,18 +32,24 @@ function Related({ item }: { item: FollowUp }) {
   )
 }
 
-function Item({ item, overdue, onDone }: { item: FollowUp; overdue: boolean; onDone: (item: FollowUp) => void }) {
+/** One follow-up. Without onDone, for Read only people, it has no checkbox. */
+function Item({ item, overdue, onDone }: { item: FollowUp; overdue: boolean; onDone?: (item: FollowUp) => void }) {
   return (
     <li
-      className="grid grid-cols-[18px_minmax(0,1fr)] gap-3 border-grid py-2.5 [&+&]:border-t"
+      className={cn(
+        'grid gap-3 border-grid py-2.5 [&+&]:border-t',
+        onDone ? 'grid-cols-[18px_minmax(0,1fr)]' : 'grid-cols-1',
+      )}
       data-follow-up={item.id}
     >
-      <Checkbox
-        className="mt-0.5"
-        aria-label={`Mark done: ${item.description}`}
-        checked={false}
-        onCheckedChange={() => onDone(item)}
-      />
+      {onDone && (
+        <Checkbox
+          className="mt-0.5"
+          aria-label={`Mark done: ${item.description}`}
+          checked={false}
+          onCheckedChange={() => onDone(item)}
+        />
+      )}
       <div className="min-w-0">
         <p className="flex min-w-0 items-center gap-2">
           <ActivityIcon type={item.type} className="size-3.5 shrink-0 text-muted-ink" />
@@ -73,7 +81,7 @@ function Group({
   items: FollowUp[]
   overdue: boolean
   empty: string
-  onDone: (item: FollowUp) => void
+  onDone?: (item: FollowUp) => void
 }) {
   return (
     <section aria-label={title} className="min-w-0">
@@ -104,11 +112,12 @@ function Group({
 
 /**
  * Overdue follow-ups, oldest first, beside those due in the next 7 days, soonest first (spec 5.3).
- * Ticking one removes it at once and offers Undo.
+ * Ticking one removes it at once and offers Undo. Read only people see the items without checkboxes.
  */
 export function FollowUpsPanel({ followUps }: { followUps: Groups }) {
   const client = useQueryClient()
   const update = useUpdateActivity()
+  const onDone = useCanEdit() ? markDone : undefined
 
   function setDone(item: FollowUp, done: boolean) {
     update.mutate(
@@ -117,8 +126,9 @@ export function FollowUpsPanel({ followUps }: { followUps: Groups }) {
         onSuccess: () => {
           if (done) toast('Follow-up marked done', { action: { label: 'Undo', onClick: () => setDone(item, false) } })
         },
-        onError: () => {
+        onError: (error) => {
           void client.invalidateQueries({ queryKey: keys.dashboard })
+          if (alreadyShown(error)) return
           toast.error(done ? "Couldn't mark the follow-up done. Try again." : "Couldn't undo. Try again.")
         },
       },
@@ -148,13 +158,13 @@ export function FollowUpsPanel({ followUps }: { followUps: Groups }) {
         <p className="text-sm text-muted-ink">No follow-ups due in the next 7 days</p>
       ) : (
         <div className="grid grid-cols-2 gap-8">
-          <Group title="Overdue" items={followUps.overdue} overdue empty="Nothing overdue." onDone={markDone} />
+          <Group title="Overdue" items={followUps.overdue} overdue empty="Nothing overdue." onDone={onDone} />
           <Group
             title="Next 7 days"
             items={followUps.due_soon}
             overdue={false}
             empty="Nothing due in the next 7 days."
-            onDone={markDone}
+            onDone={onDone}
           />
         </div>
       )}

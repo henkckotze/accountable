@@ -10,9 +10,10 @@ How the change in `intent.md` is built, against `docs/spec.md` and `docs/specs/R
 - `backend/migrations/versions/0004_roles.py` (new):
   - adds the two columns and the table, and turns on row-level security for `pending_users` on Postgres;
   - makes every row already in `users` an admin, except the four teammates, who get their fixed roles. It matches them by their fixed user ids, copied into the migration so it stays the same.
+- `backend/constants.py`: the `Role` values, with the other fixed lists. Not in `roles.py`, because `people.py` needs them and `roles.py` imports `auth.py`, which imports `people.py`.
 - `backend/roles.py` (new):
-  - the `Role` values, and the three route dependencies `ANYONE`, `EDITORS` and `ADMINS`;
-  - `check_routes(app)`, which refuses to start the app if any `/api` route other than health declares none of them.
+  - the three route dependencies `ANYONE`, `EDITORS` and `ADMINS`;
+  - `check_routes(app)`, which refuses to start the app if any `/api` route other than health declares none of them. FastAPI 0.168 keeps included routers nested, so it walks `fastapi.routing.iter_route_contexts`, as FastAPI's own OpenAPI schema does, not `app.routes`.
 - `backend/auth.py`: `current_user` returns the person with their role. A deleted person gets 403 `{"reason": "removed"}` on every route.
 - `backend/people.py`:
   - a first sign-in takes its role from `pending_users`, matched by `email_key`, and removes that entry. With no entry, the role is `read_only`;
@@ -20,7 +21,7 @@ How the change in `intent.md` is built, against `docs/spec.md` and `docs/specs/R
   - list, add, change role and delete, with the two safeguards checked inside the write transaction;
   - `put_back_teammates` sets the fixed roles.
 - `backend/teammates.py`: a `role` on each teammate (Maya admin, Sam read_write, Priya and Jordan read_only).
-- `backend/errors.py`: `Forbidden(reason)` as 403 `{"reason": ...}`, and `Conflict(message)` as 409 `{"error": ...}`, with their handlers.
+- `backend/errors.py`: `Forbidden(reason)` as 403 `{"reason": ...}`, and `Conflict(message)` as 409 `{"detail": ...}`, like the 404 and the blocked contact delete, with their handlers.
 - `backend/api/users.py` (new): `GET`, `POST /users`, and `PATCH` and `DELETE /users/{id}`, with their in and out shapes. An `id` of `pending-<n>` names a `pending_users` entry.
 - `backend/api/routes.py`: adds the users router.
 - `backend/api/me.py`: `role` in `MeOut`. Both routes declare `ANYONE`.
@@ -29,43 +30,53 @@ How the change in `intent.md` is built, against `docs/spec.md` and `docs/specs/R
   - `search.py` and `dashboard.py`: `ANYONE`;
   - `testing.py`: `ADMINS`.
 - `backend/main.py`: calls `check_routes` after the routers are added.
-- `backend/seed.py` and `backend/sample_data.py`: a reset keeps everyone's role, `removed_at` and pending entries, and puts the teammates back with their fixed roles.
+- A reset keeps everyone's role, `removed_at` and pending entries, and puts the teammates back with their fixed roles and access. `backend/seed.py` and `backend/sample_data.py` need no change for it: both reset through `people.put_back_teammates`.
+- `GET /users` sends `added_at`, a time in UTC, rather than `added_on`, so the page shows the date on the device (`architecture.md` says so).
 
 ### Frontend
 
-- `frontend/src/lib/types.ts`: `Role`, `role` on `Person`, and a `User` type for the Users page.
+- `frontend/src/lib/types.ts`: `Role`, `role` on `Me` (not on `Person`, which is also who added a record, where the server sends no role), and a `User` type for the Users page.
 - `frontend/src/lib/roles.ts` (new): the role names on screen, their badge colours, and `useCanEdit()` and `useIsAdmin()`, both built on `useMe()`.
 - `frontend/src/lib/api.ts`:
   - `ForbiddenError` with its reason. A 403 for a role shows "Your role doesn't allow this. Ask an admin if you need it." and reloads `/me`. A 403 for a deleted person ends the session with its own message;
   - a 409 without `deals` becomes `ConflictError` with the server's message, so the blocked contact delete keeps working.
-- `frontend/src/lib/auth.ts` and `frontend/src/components/auth/SignInScreen.tsx`: the session can end for one of two reasons. The sign-in screen shows "You no longer have access to Accountable. Ask the person who looks after Accountable for your team." for the second.
+- `frontend/src/lib/auth.ts` and `frontend/src/components/auth/SessionGate.tsx`: the session can end for one of two reasons, each with its message (`END_MESSAGES`), which `SessionGate` hands to the sign-in screen as it already did, so `SignInScreen.tsx` needs no change. The second is "You no longer have access to Accountable. Ask the person who looks after Accountable for your team." `SessionGate` also reloads `/me` when a role is refused.
+- `frontend/src/lib/queries.ts`: a record change reloads everything but `/me` (`reloadRecords`, which the board's move uses too), because a record changes neither your name nor your role.
+- `frontend/src/components/forms/useFormSave.ts`, `components/common/DeleteDialog.tsx`, `components/pipeline/useMoveDeal.ts`, `FollowUpChip.tsx`, `Timeline.tsx` and `FollowUpsPanel.tsx`: after a 403, only the role message shows, not "Couldn't save" as well (`alreadyShown` in `api.ts`).
 - `frontend/src/lib/users.ts` (new): the `/users` queries and mutations. Each one reloads the list and `/me`.
-- `frontend/src/App.tsx`: the `admin/users` route, wrapped in an `AdminOnly` guard that sends anyone else to `/`.
+- `frontend/src/App.tsx`: the `admin/users` route, wrapped in `components/auth/AdminOnly.tsx` (new), a guard that sends anyone else to `/`.
 - `frontend/src/components/layout/TopBar.tsx`: the Users link, for admins only.
 - `frontend/src/components/layout/UserMenu.tsx`: the role line under the email address.
 - `frontend/src/components/common/badges.tsx`: `RoleBadge`.
-- `frontend/src/pages/UsersPage.tsx` (new), and `frontend/src/components/users/NewUserDialog.tsx`, `RoleMenu.tsx` and `DeleteUserDialog.tsx` (new). The dialogs build on `FormDialog`, `Segmented`, `DeleteDialog` and the dropdown menu that are already there.
+- `frontend/src/components/common/IconAction.tsx`: can be disabled with `aria-disabled`, so the greyed-out Delete on your own row still shows its tooltip.
+- `frontend/src/components/layout/SearchBox.tsx`: the box narrows to 200px when the top bar runs short of room, so an admin's top bar, with Users, still fits at 1280 pixels wide (`common.md`).
+- `frontend/src/lib/validation.ts` (the "New user" form's rules) and `frontend/src/lib/format.ts` (`formatDayOf`, the date of a UTC time on the device).
+- `frontend/src/pages/UsersPage.tsx` (new), and `frontend/src/components/users/NewUserDialog.tsx`, `RoleMenu.tsx` and `DeleteUserDialog.tsx` (new). The dialogs build on `FormDialog`, `Segmented`, `DeleteDialog` and the dropdown menu that are already there. The table is a plain table in the page, not `DataTable`, which brings search, sorting, pages and row links this page doesn't have. `DeleteDialog.tsx` gets the two user texts and "Delete user".
 - Controls hidden for Read only:
   - `components/table/DataTable.tsx`: the Edit and Delete icons appear only when their handlers are passed;
-  - `components/layout/EmptyState.tsx`: the button is optional;
-  - `pages/OrganizationsPage.tsx`, `ContactsPage.tsx`, `DealsPage.tsx`, `OrganizationPage.tsx`, `ContactPage.tsx`, `DealPage.tsx` and `PipelinePage.tsx`;
-  - `components/pipeline/Board.tsx`, `BoardColumn.tsx` and `DealCard.tsx`: no "+", and dragging is turned off with `useSortable({ disabled })`, while a click and Enter still open the deal;
-  - `components/timeline/RecordTimeline.tsx`, `TimelineEntry.tsx` and `FollowUpChip.tsx`, and `components/dashboard/FollowUpsPanel.tsx`.
+  - `components/layout/EmptyState.tsx`: the button is already optional, so it needs no change;
+  - `components/record/parts.tsx`: the record header's buttons are optional;
+  - `pages/OrganizationsPage.tsx`, `ContactsPage.tsx`, `DealsPage.tsx`, `OrganizationPage.tsx`, `ContactPage.tsx`, `DealPage.tsx` and `PipelinePage.tsx`. `ContactPage` gets a `ContactDetails` panel of its own, because the role checks took the page past the complexity limit;
+  - `components/pipeline/Board.tsx`, `BoardColumn.tsx` and `DealCard.tsx`: no "+", and a card on a read-only board never becomes sortable (`movable`), while a click and Enter still open the deal. A card becomes sortable only once its column is in play, so that's the one place to stop it, rather than `useSortable({ disabled })`;
+  - `components/timeline/RecordTimeline.tsx`, `Timeline.tsx`, `TimelineEntry.tsx` and `FollowUpChip.tsx`, and `components/dashboard/FollowUpsPanel.tsx`.
 
 ### Tests
 
 - New backend tests in `backend/tests/test_roles.py` and `test_users.py`. They sign in as each role through the `api_as` fixture and the teammates, which already exist.
 - Changed backend tests:
   - `test_me.py`, `test_people.py`, `test_sample_data.py` and `test_seed_command.py`;
+  - `test_who_added.py`: Jordan is Read only, so the tests that had Jordan add a record use a record built with Jordan as its author;
+  - `test_auth.py`: its walk over the API routes moves to `conftest.py` (`api_routes`), so `test_roles.py` walks the same routes;
   - `test_schema.py` (the 0004 migration, beside the upgrade test that's already there) and `test_migrations_postgres.py`;
   - `conftest.py`: a helper for a token for someone who isn't a teammate, to test first sign-ins.
-- Frontend unit tests beside each new or changed file, and `frontend/src/test/session.ts`, which lets a test sign in with a role.
-- `e2e/roles.spec.ts` (new). Changed: `e2e/constants.ts` (each teammate's role) and `e2e/menu.spec.ts` (Risk 1).
+- Frontend unit tests beside each new or changed file, and `frontend/src/test/session.ts` and `render.tsx`, which let a test sign in with a role (Admin unless it says otherwise).
+- `e2e/roles.spec.ts` (new). Changed: `e2e/constants.ts` (each teammate's role), `e2e/menu.spec.ts` (Risk 1) and `e2e/smoke.spec.ts`, which expected five links in the top bar: Maya, an admin, now sees Users as well.
 
 ### Docs and harness
 
 - `docs/spec.md` and the area files are already updated for this change. Small wording follows the build: the "New user" dialog's Role field is a switch with three choices, like the deal form's Stage, so `RBAC.md` will say that instead of "a select".
-- `.claude/agents/ui-check.md`: `/admin/users` joins its list of pages. It opens the "New user" dialog and the role menu without saving anything.
+- `.claude/agents/ui-check.md`: `/admin/users` joins its list of pages, and `RBAC.md` its reading. It opens the "New user" dialog and the role menu without saving anything.
+- `docs/specs/architecture.md` (`added_at`, and the 409's shape) and `docs/specs/common.md` (the search box narrows), following the build.
 - `docs/changes/RBAC/screenshots/` (new), for success criterion 3.
 - `docs/STATUS.md`, after each phase.
 

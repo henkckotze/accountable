@@ -14,7 +14,13 @@ export const SIGN_IN_MESSAGES: Record<SignInProblem, string> = {
   'too-many': 'Too many attempts. Wait a minute and try again.',
 }
 
-export const SESSION_ENDED = 'Your session has ended. Sign in again.'
+/** Why the server ended the session: the token was refused (401), or an admin deleted the person (403). */
+export type EndReason = 'ended' | 'removed'
+
+export const END_MESSAGES: Record<EndReason, string> = {
+  ended: 'Your session has ended. Sign in again.',
+  removed: 'You no longer have access to Accountable. Ask the person who looks after Accountable for your team.',
+}
 
 /** Supabase Auth's address. One that starts with / is on this page's own host, which is how the
  * stand-in for Supabase Auth is reached without leaving the computer. */
@@ -57,22 +63,23 @@ export async function accessToken(): Promise<string | null> {
   return data.session?.access_token ?? null
 }
 
-let endedByServer = false
+let endedByServer: EndReason | null = null
 
-/** The API refused the session (401), for example because the person was removed, so it ends in this
- * browser too, and the sign-in screen says why. */
-export async function endSession(): Promise<void> {
-  endedByServer = true
+/** The API refused the session, so it ends in this browser too, and the sign-in screen says why: a token
+ * it no longer takes (401), or a person an admin has deleted on the Users page (403). */
+export async function endSession(reason: EndReason = 'ended'): Promise<void> {
+  endedByServer = reason
   await signOut()
 }
 
-export type SessionState = { signedIn: boolean; ended: boolean }
+/** `ended` says why the server ended the session, or is null when the person signed out or never signed in. */
+export type SessionState = { signedIn: boolean; ended: EndReason | null }
 
 /** Calls back with the session as it is now, then after each change, in this tab or another. */
 export function onSessionChange(listener: (state: SessionState) => void): () => void {
   const { data } = auth().onAuthStateChange((_event, session) => {
-    const ended = !session && endedByServer
-    if (session) endedByServer = false
+    const ended = session ? null : endedByServer
+    if (session) endedByServer = null
     listener({ signedIn: Boolean(session), ended })
   })
   return () => data.subscription.unsubscribe()

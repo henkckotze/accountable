@@ -37,3 +37,12 @@ def test_the_who_added_columns_point_to_users(postgres_sql):
         for column in ("created_by", "updated_by"):
             assert f"FOREIGN KEY({column}) REFERENCES users (id) ON DELETE RESTRICT" in postgres_sql
             assert f"CREATE INDEX ix_{table}_{column} ON {table} ({column})" in postgres_sql
+
+
+def test_roles_are_given_and_checked(postgres_sql):
+    assert "UPDATE users SET role='admin';" in postgres_sql
+    assert "UPDATE users SET role='read_write' WHERE users.id = '00000000-0000-4000-a000-000000000002';" in postgres_sql
+    assert "ALTER TABLE users ALTER COLUMN role SET NOT NULL" in postgres_sql
+    for table in ("users", "pending_users"):
+        assert f"CONSTRAINT ck_{table}_role CHECK (role IN ('admin', 'read_write', 'read_only'))" in postgres_sql
+    assert "CONSTRAINT uq_pending_users_email_key UNIQUE (email_key)" in postgres_sql

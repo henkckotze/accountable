@@ -5,14 +5,18 @@ import { ActivityForm } from '@/components/forms/ActivityForm'
 import { Bone } from '@/components/layout/Skeletons'
 import { Button } from '@/components/ui/button'
 import { ACTIVITY_NAMES } from '@/lib/activities'
+import { alreadyShown } from '@/lib/api'
 import { todayString } from '@/lib/dates'
 import { useDeleteActivity, useTimeline, type RecordKind } from '@/lib/queries'
+import { useCanEdit } from '@/lib/roles'
 import type { Activity } from '@/lib/types'
 import { TimelineEntry } from './TimelineEntry'
 
-/** A record's timeline: newest first, 50 at a time, with "Show more" for the rest (spec 3, Timelines). */
+/** A record's timeline: newest first, 50 at a time, with "Show more" for the rest (spec 3, Timelines).
+ * Read only people see the entries without Edit and Delete. */
 export function Timeline({ kind, id }: { kind: RecordKind; id: number }) {
   const timeline = useTimeline(kind, id)
+  const canEdit = useCanEdit()
   const entries = useMemo(() => timeline.data?.pages.flatMap((page) => page.entries) ?? [], [timeline.data])
   const place = useMemo(() => ({ kind, id }), [kind, id])
   const today = todayString()
@@ -30,7 +34,9 @@ export function Timeline({ kind, id }: { kind: RecordKind; id: number }) {
         toast(`${name} deleted`)
         setDeleting(null)
       },
-      onError: () => toast.error(`Couldn't delete the ${name.toLowerCase()}. Try again.`),
+      onError: (error) => {
+        if (!alreadyShown(error)) toast.error(`Couldn't delete the ${name.toLowerCase()}. Try again.`)
+      },
     })
   }
 
@@ -72,8 +78,8 @@ export function Timeline({ kind, id }: { kind: RecordKind; id: number }) {
               entry={entry}
               place={place}
               today={today}
-              onEdit={edit}
-              onDelete={askDelete}
+              onEdit={canEdit ? edit : undefined}
+              onDelete={canEdit ? askDelete : undefined}
             />
           ))}
         </ol>
@@ -88,12 +94,14 @@ export function Timeline({ kind, id }: { kind: RecordKind; id: number }) {
           {timeline.isFetchingNextPage ? 'Loading' : 'Show more'}
         </Button>
       )}
-      <ActivityForm
-        open={editing !== null}
-        onOpenChange={(open) => !open && setEditing(null)}
-        activity={editing ?? undefined}
-      />
-      {deleting && (
+      {canEdit && (
+        <ActivityForm
+          open={editing !== null}
+          onOpenChange={(open) => !open && setEditing(null)}
+          activity={editing ?? undefined}
+        />
+      )}
+      {canEdit && deleting && (
         <DeleteDialogView
           open
           onOpenChange={(open) => !open && setDeleting(null)}

@@ -2,7 +2,6 @@
 route can't be left open."""
 
 import logging
-import re
 import time
 
 import jwt
@@ -15,19 +14,7 @@ from backend.auth import StaticKeys, TokenChecker, supabase_checker
 from backend.errors import NotSignedIn, SignInServiceDown
 from backend.main import create_app
 from backend.teammates import MAYA
-from backend.tests.conftest import local_client, settings_for
-
-OPEN_ROUTES = {"/api/health"}
-
-
-def _api_routes(app) -> list[tuple[str, str]]:
-    """Every method and path under /api, except the health check, with 1 for each id in the path. The
-    OpenAPI schema lists every route the app has, however its routers are nested."""
-    found = []
-    for path, operations in app.openapi()["paths"].items():
-        if path.startswith("/api") and path not in OPEN_ROUTES:
-            found += [(method.upper(), re.sub(r"\{[^}]+\}", "1", path)) for method in operations]
-    return found
+from backend.tests.conftest import api_routes, local_client, settings_for
 
 
 def _signed_by_another_key() -> str:
@@ -50,7 +37,7 @@ BAD_TOKENS = {
 @pytest.mark.parametrize("problem", BAD_TOKENS)
 def test_every_api_route_refuses_a_request_without_a_valid_token(app, problem):
     token = BAD_TOKENS[problem]()
-    routes = _api_routes(app)
+    routes = api_routes(app)
     assert len(routes) >= 20, routes  # the walk found the app's routes
     assert ("POST", "/api/test/reset") in routes
     assert {("GET", "/api/me"), ("PATCH", "/api/me"), ("GET", "/api/search")} <= set(routes)

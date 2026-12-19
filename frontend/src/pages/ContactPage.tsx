@@ -16,6 +16,8 @@ import { Button } from '@/components/ui/button'
 import { NotFoundError } from '@/lib/api'
 import { parseId, telHref } from '@/lib/display'
 import { useContact } from '@/lib/queries'
+import { useCanEdit } from '@/lib/roles'
+import type { ContactDetail } from '@/lib/types'
 
 /** The phone number as a tel: link (spec 2), or as plain text when it has nothing to dial. */
 function PhoneLink({ phone }: { phone: string }) {
@@ -35,9 +37,34 @@ function PhoneLink({ phone }: { phone: string }) {
   )
 }
 
+/** The line under the name: job title at organization, email address and phone number, where there are any. */
+function ContactDetails({ person }: { person: ContactDetail }) {
+  return (
+    <>
+      {(person.job_title || person.organization) && (
+        <span>
+          {person.job_title}
+          {person.job_title && person.organization && ' at '}
+          {person.organization && (
+            <Link to={`/organizations/${person.organization.id}`}>{person.organization.name}</Link>
+          )}
+        </span>
+      )}
+      {person.email && (
+        <a href={`mailto:${person.email}`} className="inline-flex items-center gap-1.5">
+          <Mail className="size-3.5" aria-hidden />
+          {person.email}
+        </a>
+      )}
+      {person.phone && <PhoneLink phone={person.phone} />}
+    </>
+  )
+}
+
 export function ContactPage() {
   const id = parseId(useParams().id)
   const contact = useContact(id)
+  const canEdit = useCanEdit()
   const navigate = useNavigate()
   const [editing, setEditing] = useState(false)
   const [deleting, setDeleting] = useState(false)
@@ -58,35 +85,18 @@ export function ContactPage() {
               title={person.name}
               addedBy={<AddedBy {...person} />}
               badges={<StatusBadge status={person.status} />}
-              details={
-                <>
-                  {(person.job_title || person.organization) && (
-                    <span>
-                      {person.job_title}
-                      {person.job_title && person.organization && ' at '}
-                      {person.organization && (
-                        <Link to={`/organizations/${person.organization.id}`}>{person.organization.name}</Link>
-                      )}
-                    </span>
-                  )}
-                  {person.email && (
-                    <a href={`mailto:${person.email}`} className="inline-flex items-center gap-1.5">
-                      <Mail className="size-3.5" aria-hidden />
-                      {person.email}
-                    </a>
-                  )}
-                  {person.phone && <PhoneLink phone={person.phone} />}
-                </>
-              }
+              details={<ContactDetails person={person} />}
               actions={
-                <>
-                  <Button variant="quiet" onClick={() => setEditing(true)}>
-                    <Pencil /> Edit
-                  </Button>
-                  <Button variant="quiet" onClick={() => setDeleting(true)}>
-                    <Trash2 /> Delete
-                  </Button>
-                </>
+                canEdit && (
+                  <>
+                    <Button variant="quiet" onClick={() => setEditing(true)}>
+                      <Pencil /> Edit
+                    </Button>
+                    <Button variant="quiet" onClick={() => setDeleting(true)}>
+                      <Trash2 /> Delete
+                    </Button>
+                  </>
+                )
               }
             />
             <Panel
@@ -94,9 +104,11 @@ export function ContactPage() {
               count={person.deals.length}
               labelledBy="contact-deals"
               action={
-                <Button variant="quiet" size="sm" onClick={() => setAddingDeal(true)}>
-                  <Plus /> Add deal
-                </Button>
+                canEdit && (
+                  <Button variant="quiet" size="sm" onClick={() => setAddingDeal(true)}>
+                    <Plus /> Add deal
+                  </Button>
+                )
               }
             >
               {person.deals.length === 0 ? (
@@ -109,20 +121,24 @@ export function ContactPage() {
         }
         aside={<RecordTimeline kind="contacts" id={person.id} canLog />}
       />
-      <ContactForm open={editing} onOpenChange={setEditing} contact={person} />
-      <DealForm
-        open={addingDeal}
-        onOpenChange={setAddingDeal}
-        defaults={{ mainContactId: person.id, organizationId: person.organization_id }}
-      />
-      <DeleteRecordDialog
-        kind="contact"
-        id={person.id}
-        name={person.name}
-        open={deleting}
-        onOpenChange={setDeleting}
-        onDeleted={() => navigate('/contacts')}
-      />
+      {canEdit && (
+        <>
+          <ContactForm open={editing} onOpenChange={setEditing} contact={person} />
+          <DealForm
+            open={addingDeal}
+            onOpenChange={setAddingDeal}
+            defaults={{ mainContactId: person.id, organizationId: person.organization_id }}
+          />
+          <DeleteRecordDialog
+            kind="contact"
+            id={person.id}
+            name={person.name}
+            open={deleting}
+            onOpenChange={setDeleting}
+            onDeleted={() => navigate('/contacts')}
+          />
+        </>
+      )}
     </>
   )
 }

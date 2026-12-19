@@ -117,7 +117,9 @@ export function SearchBox() {
       value={highlighted}
       onValueChange={(value) => results && setChosen({ q: results.q, value })}
       label="Search"
-      className="relative w-[280px] shrink-0"
+      // 280px, narrower down to 200px when the window is: an admin's top bar has a sixth link, Users,
+      // and still fits at 1280 pixels wide (common.md).
+      className="relative w-[280px] min-w-[200px]"
       onKeyDown={(event) => {
         if (event.key === 'Escape') setListOpen(false)
       }}

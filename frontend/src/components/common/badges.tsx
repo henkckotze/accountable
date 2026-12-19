@@ -2,7 +2,8 @@
 // The Late and Overdue labels are solid, in the alert colour with white text, so they stand out from the badges.
 
 import { STAGE_COLORS, STAGE_NAMES, STATUS_COLORS, STATUS_NAMES } from '@/lib/deals'
-import type { ContactStatus, Stage } from '@/lib/types'
+import { ROLE_COLORS, ROLE_NAMES } from '@/lib/roles'
+import type { ContactStatus, Role, Stage } from '@/lib/types'
 import { cn } from '@/lib/utils'
 
 function Badge({ label, solid, pale, className }: { label: string; solid: string; pale: string; className?: string }) {
@@ -28,6 +29,11 @@ export function StageBadge({ stage, className }: { stage: Stage; className?: str
 export function StatusBadge({ status, className }: { status: ContactStatus; className?: string }) {
   const color = STATUS_COLORS[status]
   return <Badge label={STATUS_NAMES[status]} solid={color.solid} pale={color.tint} className={className} />
+}
+
+export function RoleBadge({ role, className }: { role: Role; className?: string }) {
+  const color = ROLE_COLORS[role]
+  return <Badge label={ROLE_NAMES[role]} solid={color.solid} pale={color.tint} className={className} />
 }
 
 export function StageDot({ stage, className }: { stage: Stage; className?: string }) {

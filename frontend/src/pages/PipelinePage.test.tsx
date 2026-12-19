@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { addDays, todayString } from '@/lib/dates'
 import { formatDate } from '@/lib/format'
 import { keys } from '@/lib/queries'
-import type { Deal, MoveResult } from '@/lib/types'
+import type { Deal, MoveResult, Role } from '@/lib/types'
 import { card, layOutBoard, press } from '@/test/board'
 import { jsonResponse, makeDeal, renderWithApp, stubApi, testClient, type ApiRequest } from '@/test/render'
 import { PipelinePage } from './PipelinePage'
@@ -31,13 +31,13 @@ function DealPage() {
 type Answer = (request: ApiRequest) => Response | Promise<Response>
 
 /** The board with the deals already loaded, a server that answers moves with `answerMove`, and its requests. */
-function setup({ answerMove }: { answerMove?: Answer } = {}) {
+function setup({ answerMove, role = 'admin' }: { answerMove?: Answer; role?: Role } = {}) {
   const requests = stubApi((request) => {
     if (request.path.endsWith('/move') && answerMove) return answerMove(request)
     if (request.path === '/deals') return jsonResponse(DEALS)
     return jsonResponse([])
   })
-  const client = testClient({ contacts: [], organizations: [] })
+  const client = testClient({ contacts: [], organizations: [], role })
   client.setQueryData(keys.list('deals'), DEALS)
   renderWithApp(
     <>
@@ -198,5 +198,18 @@ describe('PipelinePage', () => {
     await move('Dock scanners', 'ArrowRight')
     await waitFor(() => expect(requests.filter((r) => r.path === '/deals')).toHaveLength(1))
     expect(within(screen.getByRole('region', { name: /^Notifications/ })).queryAllByRole('listitem')).toHaveLength(0)
+  })
+
+  it('Read only sees the board and its figures, with no New deal and no + in the columns', () => {
+    setup({ role: 'read_only' })
+    expect(figure('Open deals')).toBe('3')
+    expect(within(column('New')).getByRole('button', { name: /^Dock scanners/ })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /New deal/ })).not.toBeInTheDocument()
+  })
+
+  it('Read and write sees New deal and the + in each column', () => {
+    setup({ role: 'read_write' })
+    expect(screen.getByRole('button', { name: 'New deal' })).toBeInTheDocument()
+    expect(screen.getAllByRole('button', { name: /^New deal in/ })).toHaveLength(6)
   })
 })
