@@ -205,6 +205,8 @@ beforeEach(() => {
     "GET /cash-flow": NO_CASH_FLOW,
     "GET /invoices/money": NO_INVOICE_MONEY,
     "GET /bills/dashboard": NO_MONEY,
+    "GET /copilot": { ready: true, model: "openrouter/free", problem: null },
+    "POST /copilot/turn": () => ({ body: { text: "You have 4 open deals.", tool_calls: [] } }),
   });
 });
 
@@ -301,6 +303,44 @@ describe("the app, signed in", () => {
     const bar = within(screen.getByRole("banner"));
     expect(bar.getByLabelText(SEARCH_BOX)).toBeTruthy();
     expect(await bar.findByRole("button", { name: "Menu for Alex Rivera" })).toBeTruthy();
+  });
+
+  it("puts the Copilot button in the top bar, after the search box, and opens its panel from it", async () => {
+    visit("/");
+    render(<App />);
+    await heading();
+    const bar = within(screen.getByRole("banner"));
+    const button = bar.getByRole("button", { name: "Copilot" });
+    expect(bar.getAllByRole("button")[0]).toBe(button);
+    expect(button.getAttribute("aria-expanded")).toBe("false");
+
+    await user().click(button);
+
+    const panel = screen.getByRole("region", { name: "Copilot" });
+    expect(screen.getByRole("banner").contains(panel)).toBe(false);
+    expect(within(panel).getByRole("textbox", { name: "Ask the Copilot" })).toBeTruthy();
+  });
+
+  it("keeps the Copilot's conversation from page to page, and drops it on sign-out (Z2)", async () => {
+    visit("/");
+    render(<App />);
+    await heading();
+    await user().click(screen.getByRole("button", { name: "Copilot" }));
+    await user().type(screen.getByRole("textbox", { name: "Ask the Copilot" }), "How many open deals?{Enter}");
+    expect(await screen.findByText("You have 4 open deals.")).toBeTruthy();
+
+    await user().click(topBar().getByRole("link", { name: "Products" }));
+    expect((await heading()).textContent).toBe("Products");
+    expect(screen.getByText("You have 4 open deals.")).toBeTruthy();
+
+    await user().click(await screen.findByRole("button", { name: "Menu for Alex Rivera" }));
+    await user().click(screen.getByRole("menuitem", { name: "Sign out" }));
+    await user().click(await signInScreen());
+    await heading();
+    await user().click(screen.getByRole("button", { name: "Copilot" }));
+    expect(await screen.findByText(/Ask about your records/)).toBeTruthy();
+    expect(screen.queryByText("You have 4 open deals.")).toBeNull();
+    expect(screen.queryByText("How many open deals?")).toBeNull();
   });
 
   it("links the top bar to the nine sections, in order, Quotes, Invoices and Bills last", async () => {

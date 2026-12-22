@@ -88,3 +88,40 @@ def test_an_address_that_isnt_postgres_stops_without_repeating_it(environment, a
         settings.load()
     assert "DATABASE_URL" in str(stopped.value)
     assert "secret-password" not in str(stopped.value)
+
+
+# The Copilot's key and model (Z15)
+
+
+@pytest.fixture
+def copilot_environment(environment, monkeypatch):
+    for name in (settings.COPILOT_KEY, settings.COPILOT_MODEL):
+        monkeypatch.delenv(name, raising=False)
+    return environment
+
+
+def test_the_copilot_has_no_key_and_the_free_router_without_its_settings(copilot_environment):
+    assert settings.copilot() == settings.Copilot(key=None, model="openrouter/free")
+
+
+def test_the_copilot_reads_its_key_and_model(copilot_environment):
+    copilot_environment(OPENROUTER_API_KEY="stand-in-key", OPENROUTER_MODEL="stand-in/model")
+    assert settings.copilot() == settings.Copilot(key="stand-in-key", model="stand-in/model")
+
+
+def test_blank_copilot_settings_count_as_unset(copilot_environment):
+    copilot_environment(OPENROUTER_API_KEY="  ", OPENROUTER_MODEL="")
+    assert settings.copilot() == settings.Copilot(key=None, model="openrouter/free")
+
+
+def test_the_copilot_key_isnt_shown_when_its_settings_are_printed(copilot_environment):
+    copilot_environment(OPENROUTER_API_KEY="stand-in-key")
+    assert "stand-in-key" not in repr(settings.copilot())
+
+
+@pytest.mark.parametrize("shared", [False, True], ids=["local copy", "shared app"])
+def test_the_copilot_settings_dont_decide_which_copy_runs(copilot_environment, shared):
+    copilot_environment(OPENROUTER_API_KEY="stand-in-key", OPENROUTER_MODEL="stand-in/model")
+    if shared:
+        copilot_environment(**ALL_THREE)
+    assert (settings.load() is not None) == shared

@@ -1,12 +1,24 @@
 // npm start: the shared app on this computer, built and run the way Render runs it, against Supabase.
 // Its migrations change the team's real database, so no test runs this file: they test its parts.
 
-import { existsSync, readFileSync, realpathSync } from "node:fs";
+import { realpathSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { parseEnv } from "node:util";
 
-import { ROOT, SHARED_SETTINGS, localEnv, runSync, setup, start, stop, stopIfTaken, waitUntilReady } from "./setup.mjs";
+import {
+  ROOT,
+  SHARED_SETTINGS,
+  copilotSettings,
+  localEnv,
+  readEnvFile,
+  runSync,
+  settingsFrom,
+  setup,
+  start,
+  stop,
+  stopIfTaken,
+  waitUntilReady,
+} from "./setup.mjs";
 
 export const PORT = 8000;
 
@@ -15,12 +27,7 @@ export const PORT = 8000;
  * otherwise, and the names of any found in neither. A blank one counts as missing.
  */
 export function readSettings(shell, envFileText = "") {
-  const fromFile = parseEnv(envFileText);
-  const settings = {};
-  for (const name of SHARED_SETTINGS) {
-    const value = [shell[name], fromFile[name]].find((candidate) => candidate?.trim());
-    if (value) settings[name] = value;
-  }
+  const settings = settingsFrom(SHARED_SETTINGS, shell, envFileText);
   return { settings, missing: SHARED_SETTINGS.filter((name) => !settings[name]) };
 }
 
@@ -30,9 +37,9 @@ export function missingMessage(missing) {
 }
 
 /**
- * The frontend build's environment: the shell's, with no setting of the shared app's and no VITE_
- * setting but the two the page needs. Vite builds VITE_ settings into the page, where anyone can
- * read them, so DATABASE_URL and its password must never be one.
+ * The frontend build's environment: the shell's, with no setting of the shared app's or the
+ * Copilot's, and no VITE_ setting but the two the page needs. Vite builds VITE_ settings into the
+ * page, where anyone can read them, so DATABASE_URL and its password must never be one.
  */
 export function buildEnv(settings, shell = process.env) {
   const withoutVite = Object.entries(localEnv(shell)).filter(([name]) => !name.toUpperCase().startsWith("VITE_"));
@@ -41,6 +48,14 @@ export function buildEnv(settings, shell = process.env) {
     VITE_SUPABASE_URL: settings.SUPABASE_URL,
     VITE_SUPABASE_PUBLISHABLE_KEY: settings.SUPABASE_PUBLISHABLE_KEY,
   };
+}
+
+/**
+ * The backend's environment: the shell's, with the shared app's settings, and the Copilot's from
+ * the shell or the file's text where either has them. It starts without them (C10).
+ */
+export function backendEnv(settings, fileText, shell = process.env) {
+  return { ...shell, ...settings, ...copilotSettings(shell, fileText) };
 }
 
 /** The backend's command, which is render.yaml's startCommand apart from the address. */
@@ -59,9 +74,8 @@ export function backendCommand(host, port) {
   ];
 }
 
-function settingsOrStop() {
-  const envFile = path.join(ROOT, ".env");
-  const { settings, missing } = readSettings(process.env, existsSync(envFile) ? readFileSync(envFile, "utf8") : "");
+function settingsOrStop(fileText) {
+  const { settings, missing } = readSettings(process.env, fileText);
   if (missing.length > 0) stop(missingMessage(missing));
   return settings;
 }
@@ -76,13 +90,14 @@ function build(settings) {
 }
 
 async function main() {
-  const settings = settingsOrStop();
+  const fileText = readEnvFile();
+  const settings = settingsOrStop(fileText);
   setup();
   await stopIfTaken(PORT);
   build(settings);
 
   console.log("Starting the shared app. The first start against an empty database also adds the sample data.");
-  const server = start("uv", backendCommand("127.0.0.1", PORT), { env: { ...process.env, ...settings } });
+  const server = start("uv", backendCommand("127.0.0.1", PORT), { env: backendEnv(settings, fileText) });
   let running = true;
   server.on("exit", (code) => {
     running = false;

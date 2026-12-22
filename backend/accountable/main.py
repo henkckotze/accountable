@@ -37,6 +37,8 @@ from accountable.cashflow import schemas as cashflow_schemas
 from accountable.company import router as company_settings
 from accountable.company import schemas as company_schemas
 from accountable.company.documents import Numbered
+from accountable.copilot import router as copilot_router
+from accountable.copilot import schemas as copilot_schemas
 from accountable.crm import cash as crm_cash
 from accountable.crm import schemas as crm_schemas
 from accountable.crm import search as crm_search
@@ -127,6 +129,9 @@ AREAS = [
     Area(routers=[books_router.router], messages=books_schemas.FIELD_MESSAGES),
     # Aged balances keep no records and read the invoices and bills. They hold nothing, and give no search kinds or cash.
     Area(routers=[aging_router.router], messages=aging_schemas.FIELD_MESSAGES),
+    # The Copilot keeps no records and reads none: it relays the conversation to OpenRouter, and its
+    # tools reach the other areas from the browser, through their own routes (Z6).
+    Area(routers=[copilot_router.router], messages=copilot_schemas.FIELD_MESSAGES),
 ]
 
 
@@ -140,11 +145,18 @@ _MESSAGES = {start: area.messages for area in AREAS for start in area.route_star
 
 
 def make_app(
-    shared: settings.Shared | None, *, keys: jwt.PyJWKClient | None = None, frontend: Path = FRONTEND
+    shared: settings.Shared | None,
+    *,
+    copilot: settings.Copilot | None = None,
+    keys: jwt.PyJWKClient | None = None,
+    frontend: Path = FRONTEND,
 ) -> FastAPI:
-    """The local copy with no settings, or the shared app, serving the built frontend as well as the API."""
+    """The local copy with no settings, or the shared app, serving the built frontend as well as the API.
+    Without the Copilot's settings, the Copilot has no key and says it isn't set up (Z18)."""
     app = FastAPI(title="Accountable", docs_url=None, redoc_url=None, openapi_url=None, lifespan=_lifespan(shared))
     app.state.sign_in = auth.LocalSignIn() if shared is None else auth.SupabaseSignIn(shared, keys)
+    app.state.shared_app = shared is not None
+    app.state.copilot = copilot or settings.Copilot(key=None, model=settings.DEFAULT_MODEL)
     app.state.holds = [hold for area in AREAS for hold in area.holds]
     app.state.cash = [area.cash for area in AREAS if area.cash is not None]
     app.state.numbered = [numbered for area in AREAS for numbered in area.numbered]
@@ -304,4 +316,4 @@ async def _unexpected_error(request: Request, error: Exception):
     return JSONResponse({"detail": "Something went wrong."}, status_code=500)
 
 
-app = make_app(settings.load())
+app = make_app(settings.load(), copilot=settings.copilot())

@@ -17,6 +17,12 @@ const SECTIONS: Section[] = PATHS.map((to, place) => ({
 
 const MENU_LINKS = [{ label: "Reports", links: [{ label: "A report", to: "/reports/a" }] }];
 
+// What App.tsx hands the shell for the Copilot: its button for the bar, and its panel for after the page.
+const COPILOT = {
+  button: <button type="button">The Copilot button</button>,
+  panel: <section aria-label="The Copilot panel" />,
+};
+
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"], now: new Date(2026, 9, 31, 12, 0) });
   mockApi({ "GET /me": { id: "alex", name: "Alex Rivera", email: "alex@accountable.example", initials: "AR" } });
@@ -34,7 +40,12 @@ function openAt(path: string) {
         <Routes>
           <Route
             element={
-              <Shell sections={SECTIONS} search={<input aria-label="The search box" />} menuLinks={MENU_LINKS} />
+              <Shell
+                sections={SECTIONS}
+                search={<input aria-label="The search box" />}
+                copilot={COPILOT}
+                menuLinks={MENU_LINKS}
+              />
             }
           >
             <Route path="/" element={<p>The dashboard page</p>} />
@@ -107,7 +118,7 @@ describe("the top bar", () => {
   });
 
   it.each(["/", "/organizations", "/contacts", "/deals", "/pipeline", "/products", "/deals/7", "/settings"])(
-    "has the search box after the sections, then the date and the menu button, at %s",
+    "has the search box after the sections, then the Copilot button, the date and the menu button, at %s",
     async (path) => {
       openAt(path);
       const bar = within(screen.getByRole("banner"));
@@ -115,12 +126,13 @@ describe("the top bar", () => {
       const parts = {
         sections: bar.getByRole("navigation", { name: "Sections" }),
         search: bar.getByRole("textbox", { name: "The search box" }),
+        copilot: bar.getByRole("button", { name: "The Copilot button" }),
         date: bar.getByText("Oct 31, 2026"),
         menu: menuButton,
       };
-      expect(inPageOrder(parts)).toEqual(["sections", "search", "date", "menu"]);
+      expect(inPageOrder(parts)).toEqual(["sections", "search", "copilot", "date", "menu"]);
       expect(menuButton.nextElementSibling).toBeNull();
-      expect(bar.getAllByRole("button")).toEqual([menuButton]);
+      expect(bar.getAllByRole("button")).toEqual([parts.copilot, menuButton]);
     },
   );
 
@@ -136,6 +148,13 @@ describe("the top bar", () => {
     const menu = within(screen.getByRole("menu"));
     expect(menu.getByText("Reports")).toBeTruthy();
     expect(menu.getByRole("menuitem", { name: "A report" })).toBeTruthy();
+  });
+
+  it("puts the Copilot's panel after the page, outside the top bar", () => {
+    openAt("/");
+    const panel = screen.getByRole("region", { name: "The Copilot panel" });
+    expect(screen.getByRole("banner").contains(panel)).toBe(false);
+    expect(inPageOrder({ main: screen.getByRole("main"), panel })).toEqual(["main", "panel"]);
   });
 
   it("opens a section from the top bar, and keeps the bar there", async () => {

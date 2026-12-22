@@ -57,8 +57,9 @@ shared/                           expected-revenue-cases.json, website-cases.jso
                                   sides draw quotes and invoices from: the designs' sizes, places, fonts and colors,
                                   each kind's own words, and the fonts' character widths, and copilot-tools.json,
                                   the Copilot's tools: each one's name, label, what it's for, its arguments as JSON
-                                  Schema, whether it reads or changes, and the route it calls, which the backend
-                                  gives the model and the browser runs (Z6)
+                                  Schema, whether it reads or changes, the route it calls, which of a read's arguments
+                                  go in the query, and what a change always sends, such as archiving's active: false,
+                                  which the backend gives the model and the browser runs (Z6)
 scripts/
   setup.mjs                       shared setup, used by the scripts below that start things, Node built-ins only. It also
                                   gives the local commands an environment without the Supabase settings (C9), and
@@ -222,6 +223,8 @@ backend/accountable/
 backend/tests/
   characterization/               what each quote's and invoice's PDF says, page by page, as the characterization
                                   tests in test_quote_invoice_pdfs.py read it back
+  openrouter_stand_in.py          the Copilot's tests' stand-in for OpenRouter: a server on a port the system picks,
+                                  which keeps what it's sent and answers, refuses, trickles or stays silent as told
 frontend/index.html               the page, with a short script that applies the saved theme before anything draws
 frontend/src/
   main.tsx, App.tsx, styles.css   styles.css holds every color, as light and dark tokens. App.tsx puts
@@ -345,11 +348,15 @@ frontend/src/
     test-cash-flow.ts             the cash flow's tests' replies, for a today of Nov 5, 2026, and the chart's size
   copilot/                        the Copilot (Z1 to Z20), a later area that imports no other area
     queries.ts                    its types, GET /copilot and POST /copilot/turn
-    conversation.ts               the loop that runs a question: steps, tools in order, the cards it waits on, Stop,
-                                  the tenth call, and the session it began in
+    conversation.ts               the loop that runs a question, with no React in it: steps, tools in order, the
+                                  cards it waits on, Stop, the tenth call, and the session it began in
     tools.ts                      each tool's run function, by its name in shared/copilot-tools.json: the route it
-                                  calls through lib/api.ts, how a read narrows and trims its reply, and what a change's
-                                  card reads and says
+                                  calls through lib/api.ts, only with the arguments the file lists, and how a read
+                                  narrows and trims its reply
+    cards.ts                      each change's card: the records it reads, its sentence, what will be saved, and
+                                  the can't-be-undone and books lines (Z8, Z10, Z11)
+    Copilot.tsx                   useCopilot: the conversation, open or closed, and the button and panel it gives
+                                  App.tsx for the shell
     CopilotButton.tsx             the top bar's button, which App.tsx hands the shell
     CopilotPanel.tsx              the panel: heading, conversation, input, Send and Stop
     ChangeCard.tsx                a change's card, with its own button and Cancel

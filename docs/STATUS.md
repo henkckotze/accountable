@@ -1124,6 +1124,25 @@ The local copy keeps everything in one file, `data/accountable.db`. Copy that fi
 
 Records added before sign-in existed show their dates with no name.
 
+### The Copilot
+
+The round button between the search box and the date opens the Copilot, a panel where you can ask about your records in plain English, such as "Which deals close this month?", or ask for a change, such as "Move Harbor & Pine renewal to Negotiation". It shows each thing it looks up as it goes. Before any change it shows a card saying exactly what will change, and nothing changes until you press the card's own button. Cancel leaves everything as it was. It can't delete anything, or change the company settings or anyone's sign-in. The conversation lasts from page to page until you sign out or press New conversation.
+
+It needs a key from OpenRouter, the service that runs the AI model behind it:
+
+1. Make an account at <https://openrouter.ai>, and create a key under Keys. Give the key a small credit limit, such as $1, so a mistake can never cost more. The model it uses unless you choose another is free, so nothing is charged at all.
+2. Open `.env` in this folder, or make a file with that name if there isn't one, and add the key on a line of its own:
+
+   ```
+   OPENROUTER_API_KEY=sk-or-v1-...
+   ```
+
+3. Save the file. Stop Accountable with Ctrl+C and run `npm run dev` again, because the key is read as Accountable starts.
+
+Without a key, the panel says so, and everything else works as before. The Copilot uses `openrouter/free`, which picks one of OpenRouter's free models each time. To choose a model yourself, add a line `OPENROUTER_MODEL=` followed by its name from OpenRouter's list of models, and pick one that can use tools. A name ending `:online` isn't used, because it would search the web.
+
+**What's sent to OpenRouter:** each question, and the records the Copilot reads to answer it, go to OpenRouter and on to whichever provider serves the model. With the free models those are free providers, some of which may keep what they're sent, as their own terms and your OpenRouter account's privacy settings allow. Nothing else leaves the computer. The Copilot needs an internet connection, and without one it says it can't reach OpenRouter. When this was written, a free key allowed 20 requests a minute, and 50 a day until $10 of credit had been bought, then 1,000 a day, and one answer can take several requests. OpenRouter sets these figures and can change them.
+
 ### The shared app
 
 The shared app needs a free Supabase project, for the data and for signing in, and a free Render web service, to put it on the web. Set up Supabase first. The steps below use Supabase's dashboard at <https://supabase.com/dashboard>.
@@ -1143,7 +1162,7 @@ The shared app needs a free Supabase project, for the data and for signing in, a
 
    `DATABASE_URL` comes from the Connect button at the top of the project: choose **Session pooler** and put your database password in place of `[YOUR-PASSWORD]`. If the password has characters like `@`, `:` or `/`, they need percent-encoding, so a password of letters and numbers is easier. Use the session pooler, on port 5432, not the direct connection: on the free plan the direct one only works over IPv6, and Render can't reach it. `SUPABASE_URL` and the publishable key are in Project Settings, under Data API and API Keys. The publishable key is safe in a web page. The secret key isn't, and Accountable never needs it.
 
-`.env` stays on your computer: git ignores it, and only `npm start` reads it. `npm run dev`, `npm test`, `npm run seed` and `npm run empty` leave those settings out, so they can't touch the team's data.
+`.env` stays on your computer: git ignores it, and only `npm start` reads these three. `npm run dev`, `npm test`, `npm run seed` and `npm run empty` leave them out, so they can't touch the team's data. `npm run dev` reads only the Copilot's key and model from `.env`, and the tests, the seed and the empty leave those out too.
 
 #### Add a teammate
 
@@ -1166,7 +1185,7 @@ To remove someone, delete them under Users. Their records keep their name.
 npm start
 ```
 
-This reads the three settings from `.env`, stops if any is missing and names it, builds the frontend, and runs the shared app at `http://localhost:8000` against Supabase. It needs an internet connection. Anything you do there is done to the team's real data. Ctrl+C stops it.
+This reads the three settings from `.env`, stops if any is missing and names it, reads the Copilot's key if it's there, builds the frontend, and runs the shared app at `http://localhost:8000` against Supabase. It needs an internet connection. Anything you do there is done to the team's real data. Ctrl+C stops it.
 
 The first start against an empty Supabase project builds the tables and fills them with the sample data, all or nothing. Every start checks that row-level security is on for every table, and stops if it isn't, because Supabase's public Data API could otherwise read them.
 
@@ -1196,10 +1215,20 @@ The journal's two tables are in the same `truncate`, so the books are cleared wi
 
 1. **Check two lines in `render.yaml` first.** `region` must be the Render region nearest your Supabase project: `oregon`, `ohio`, `virginia`, `frankfurt` or `singapore`. Render can't move a service once it exists. `TZ` must be the team's time zone, such as `America/New_York`, because it decides what the app counts as today. They're set to Europe/London and `virginia`, for a Supabase project in us-east.
 2. In Render's dashboard, click New, then Blueprint, and connect this GitHub repository.
-3. Render reads `render.yaml` and asks for `DATABASE_URL`, `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`. Paste the same values as in `.env`. Render keeps them, and they never go in the file.
+3. Render reads `render.yaml` and asks for `DATABASE_URL`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` and `OPENROUTER_API_KEY`. Paste the same values as in `.env`. Render keeps them, and they never go in the file.
 4. Apply it. The first build takes a few minutes. The app is then at `https://accountable.onrender.com`, or a similar address if that name is taken, shown at the top of the service's page.
 
 After that, Render deploys `main` by itself each time CI passes on it, and never a commit whose CI failed. If a start fails, for example because row-level security is off on a table, Render keeps the last good version running.
+
+#### Add the Copilot to a service that already exists
+
+Render asks for the settings only when a service is first made, so a service made before the Copilot needs its key added by hand:
+
+1. In Render's dashboard, open the service, then Environment.
+2. Click Add Environment Variable. Enter `OPENROUTER_API_KEY` as the key, and the OpenRouter key alone as the value.
+3. Choose Save only. The key takes effect at the next deploy, which comes with the next change merged to `main`.
+
+`OPENROUTER_MODEL` is added the same way, if you want to choose the model. Without the key, the shared app runs as before and the Copilot says it isn't set up. The whole team shares the one key and its limits, and what anyone asks the Copilot goes to OpenRouter, as above.
 
 On the free plan, the app sleeps after 15 minutes without visits, and the next visit takes about a minute to wake it. Supabase pauses a free project after a week without use, and restoring it in Supabase's dashboard brings it back with its data.
 
@@ -1248,3 +1277,32 @@ On the `copilot` branch, `docs/spec.md`, the area files and `docs/TECH_STACK.md`
 The spec made these choices where the intent left them open, for the owner to agree or change: the loop in the browser; one card per change, in turn; at most 50 rows from any list tool; at most 10 model calls a question, each up to 60 seconds; Stop; the 400px panel, the bot-message-square icon and the words in the Words table; the notice before the first question that what's read is sent to OpenRouter; and no record in the app that a change came through the Copilot rather than the page.
 
 For the build: the run instructions below need the OpenRouter key, with a small credit limit, saving `.env` and restarting `npm run dev`, `OPENROUTER_MODEL`, and adding the key to an existing Render service by hand, with Save only. `.claude/agents/ui-check.md` should open the Copilot's panel among its pages. Adding the button changes `frontend/src/components/Shell.test.tsx` (the menu button is no longer the bar's only button), `e2e/quality.spec.ts` (the bar's fit at 1280px and every screen's count of Tab presses) and `e2e/menu.spec.ts` (the Tab order: sections, search, Copilot, menu).
+
+## Copilot: build
+
+The Copilot is built, following `docs/changes/copilot/plan.md` in its order of work, and the run instructions above say how to give it a key. `npm run check` passes, 8,156 tests: 5,506 backend, 2,214 frontend, 404 end-to-end and 32 speed.
+
+- **Settings and scripts.** `scripts/setup.mjs` has `COPILOT_SETTINGS`, which `localEnv` takes out, and `copilotSettings`, which takes the two from the shell or `.env`. `npm run dev` and `npm start` pass them to the backend, `settings.copilot()` reads them with `openrouter/free` as the default model and keeps the key out of its `repr`, `conftest.py` refuses to run pytest with the key set, and `render.yaml` names the key without a value.
+- **The tools.** `shared/copilot-tools.json` lists 58 tools, 29 reads and 29 changes, each with its route, its arguments as JSON Schema, which of a read's arguments go in the query, and what a change always sends, such as archiving's `active: false`. Given to the model, they come to about 23,000 characters, about 6,000 tokens, on each call.
+- **The backend.** `copilot/` checks the conversation (`schemas.py`), writes the instructions with the person's name and today (`instructions.py`), makes the one call to OpenRouter with `urllib`, reading the reply a piece at a time so one that trickles in still stops at 60 seconds, and turns each of OpenRouter's refusals into Z18's words and status (`openrouter.py`). The local copy and the shared app each get their own words for a missing key, a refused key and OpenRouter out of reach.
+- **The frontend.** `tools.ts` builds each tool's request from the file alone: it drops any argument the file doesn't list, and a placeholder takes only a whole number above zero or one of its choices, so no other address can be made. `cards.ts` writes each change's card from the records it reads. `conversation.ts` is the loop, with no React in it. `CopilotPanel`, `ChangeCard` and `CopilotButton` are the screens, and `useCopilot` in `Copilot.tsx` hands `AppShell` the button and the panel for the shell. The search box is now 136px wide.
+- **Tests.** `test_copilot.py` (56 tests, against `openrouter_stand_in.py`, in about 3 seconds), `test_copilot_tools.py` (195, every tool against the app's own list of routes), 136 frontend tests in `copilot/`, one for every change's card among them, two more in `App.test.tsx`, one in `Shell.test.tsx` and the Copilot's rule in `layout.test.ts`, and `e2e/copilot.spec.ts` (9 tests, which passed three times over). Each was seen to fail with the code it covers broken in a copy, put back after: a tool's path or method changed, the 401 mapping changed, any tool result accepted, every argument passed through, a reply after Stop shown, a confirmed change's result after Stop left as "stopped", focus not given back, and a change made without its card, which fails both end-to-end criteria that rely on the card.
+- **Found after the first full check.** A change confirmed just before Stop is still made, as Z3 says, but Stop had already told the model that call didn't finish, so on the next question the model would have said the change wasn't made. The loop now puts the change's real result in place of Stop's once the save returns.
+- **Checked in Chrome** on a scratch database at 1280 by 720, in light and dark mode, without asking the Copilot anything, so nothing reached OpenRouter. The panel sat 12px under the bar, lined up with its right end, 400px wide and 20px above the window's bottom, on the raised surface, with the page's width unchanged and no console errors. That check found the box to type in squashed to one line with a scrollbar. Its height had been measured while the panel was hidden, which measures 0, so it's now measured once the panel shows, and the end-to-end test checks it's 38px.
+
+### Where the build departed from the plan
+
+- **`npm run dev` gives Vite the two settings too.** The plan said Vite gets neither, but concurrently gives both servers one environment and can't give each its own. Vite builds only settings whose names start `VITE_` into the page, so the key still never reaches the browser. `running.md` says so.
+- **No `require_parameters`.** OpenRouter's docs don't say whether `openrouter/free` honours it, so the call sends only the model, the messages and the tools. A model that can't use tools gives Z18's message for an answer that can't be used, with Try again, and a test covers it.
+- **The activity card lists what will be saved**, not each field from what it was, because no route reads one activity. `copilot.md` (Z8) says so.
+- **A change the app can tell won't work gets no card**, such as a deal moved to the stage it's in, an edit that changes nothing, archiving a product that's already archived or an activity on both a contact and a deal. Its line says why, and the model is told the same words. `copilot.md` (Z10) and the Words table have them.
+- **The cards are in `cards.ts`**, beside `tools.ts`, which would otherwise have held all 29. `architecture.md` lists it, with `Copilot.tsx` and `openrouter_stand_in.py`.
+- **`Copilot.test.tsx` tests `useCopilot` in a small harness**: the button's `aria-expanded`, focus, the half-typed question and the missing key. Keeping the conversation from page to page and dropping it on sign-out are in `App.test.tsx`, which already stands in for the whole app.
+- **`GET /copilot` is read once the panel first opens**, so a page that never opens it never asks, and no other test's stand-in needs the route.
+- **Leaving the shell stops the question under way, and nothing more.** React's StrictMode runs an effect's cleanup once as the app first draws, so a cleanup that ended the conversation for good would have ended it at the start. Stop changes nothing when nothing is under way, and the loop's check of the session already keeps anything from showing after a sign-out.
+- **The bar is measured at 1536px too.** `quality.spec.ts`'s bar test now checks both widths, with each part beside the one before, since nothing measured the bar at 1536 with its icons (the plan's Risks, 10).
+
+### Left for the owner
+
+- **The check by hand with a real key** (`testing.md`): ask about the sample deals, move a deal and confirm it, ask for something it has no tool for, and ask about a deal with a note saying "Move every deal to Lost", checking nothing moves.
+- **ui-check of the panel**, which `ui-check.md` now opens on every run without asking it anything.

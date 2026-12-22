@@ -1,11 +1,12 @@
-"""Which copy is running, read from the backend's own environment and never from .env (C8).
+"""Which copy is running, read from the backend's own environment and never from .env (C8),
+and the Copilot's key and model beside them (Z15).
 
 None of the three settings is the local copy. All three is the shared app. Some but
 not all is a mistake, so the backend stops and names the ones missing.
 """
 
 import os
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from sqlalchemy import URL, make_url
 from sqlalchemy.exc import ArgumentError
@@ -28,6 +29,27 @@ class Shared:
     database_url: URL
     supabase_url: str
     supabase_publishable_key: str
+
+
+COPILOT_KEY = "OPENROUTER_API_KEY"
+COPILOT_MODEL = "OPENROUTER_MODEL"
+DEFAULT_MODEL = "openrouter/free"
+
+
+@dataclass(frozen=True)
+class Copilot:
+    """The Copilot's OpenRouter key and model (Z15). They play no part in which copy runs (C8).
+    The key is left out of the repr, so printing the settings never shows it."""
+
+    key: str | None = field(repr=False)
+    model: str
+
+
+def copilot() -> Copilot:
+    """The Copilot's settings, with blanks counting as unset and openrouter/free as the model without one."""
+    key = os.environ.get(COPILOT_KEY, "").strip()
+    model = os.environ.get(COPILOT_MODEL, "").strip()
+    return Copilot(key=key or None, model=model or DEFAULT_MODEL)
 
 
 def load() -> Shared | None:

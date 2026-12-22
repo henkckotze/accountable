@@ -259,6 +259,8 @@ Plain business English, short labels, no exclamation marks.
 | Copilot not set up, local copy | The Copilot needs an OpenRouter key. Add OPENROUTER_API_KEY to .env, then restart Accountable. |
 | Copilot not set up, shared app | The Copilot isn't set up yet. It needs OPENROUTER_API_KEY in the app's settings on Render. |
 | Copilot, a model that searches the web | OPENROUTER_MODEL names a model that searches the web, which the Copilot doesn't use. Choose one without ":online". |
+| Copilot's refusals, with no card | Harbor & Pine renewal is already in Proposal. There's nothing to change. Choose a contact or a deal, not both. Pro license is already archived. Pro license is already on the price list. Bill NW-118 from Northwind Software isn't marked paid. There's no such tool. |
+| Copilot problems, shared app, where they differ | OpenRouter refused the key. Check OPENROUTER_API_KEY in the app's settings on Render. Can't reach OpenRouter. Try again in a few minutes. |
 | Copilot problems | OpenRouter refused the key. Check OPENROUTER_API_KEY. OpenRouter's limit for this key has been reached. Wait a minute and try again. If it happens again, today's limit is used up. The key has no credit left for this model. The model took too long to answer. The model didn't answer. The model's answer couldn't be used. Try again, or set OPENROUTER_MODEL to a model that can use tools. Can't reach OpenRouter. Check your internet connection. The Copilot stopped after 10 steps. Ask again, a little more narrowly. |
 | Delete dialog | Delete Harbor & Pine? Its 4 contacts and 3 deals will stay, with no organization. This can't be undone. |
 | Deleting a bill | Delete bill INV-0042 from Northwind Software? It will leave the dashboard's Money section. This can't be undone. |

@@ -22,6 +22,7 @@ import type { RecordPanel } from "./components/RecordLayout";
 import { Search } from "./components/Search";
 import { Shell, type Section } from "./components/Shell";
 import { SignedIn } from "./components/SignIn";
+import { useCopilot } from "./copilot/Copilot";
 import { Contact } from "./crm/pages/Contact";
 import { Dashboard, type DashboardSection } from "./crm/pages/Dashboard";
 import { Contacts } from "./crm/pages/Contacts";
@@ -109,7 +110,10 @@ const MENU_LINKS = [ACCOUNTING_LINKS];
 
 function AppShell() {
   useMeta(); // Fetched early, because it never changes and forms need it straight away.
-  return <Shell sections={SECTIONS} search={<Search groups={SEARCH_GROUPS} />} menuLinks={MENU_LINKS} />;
+  const copilot = useCopilot();
+  return (
+    <Shell sections={SECTIONS} search={<Search groups={SEARCH_GROUPS} />} copilot={copilot} menuLinks={MENU_LINKS} />
+  );
 }
 
 const router = createBrowserRouter([

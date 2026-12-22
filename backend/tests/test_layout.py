@@ -43,7 +43,18 @@ def names(path: Path, area: str) -> bool:
 
 
 def test_the_areas_are_found():
-    assert AREAS == ["aging", "bills", "books", "cashflow", "company", "crm", "invoices", "products", "quotes"]
+    assert AREAS == [
+        "aging",
+        "bills",
+        "books",
+        "cashflow",
+        "company",
+        "copilot",
+        "crm",
+        "invoices",
+        "products",
+        "quotes",
+    ]
 
 
 def imported_areas(source: str) -> set[tuple[str, str]]:
@@ -217,6 +228,25 @@ def test_the_cash_flow_imports_no_area_but_company():
         if area_of(path) == "cashflow":
             found |= {area for area, _ in imported_areas(path.read_text())} - {"cashflow"}
     assert found == {"company"}
+
+
+def test_the_copilot_imports_no_area_at_all():
+    """It reaches every area through the API, from the browser, and reads none of their records (Z6)."""
+    found = {
+        area
+        for path in sources()
+        if area_of(path) == "copilot"
+        for area, _ in imported_areas(path.read_text())
+        if area != "copilot"
+    }
+    assert found == set()
+    # The check is looking in the right place.
+    assert ("copilot", "openrouter") in imported_areas((PACKAGE / "copilot" / "router.py").read_text())
+
+
+def test_the_copilots_routes_start_with_copilot_alone():
+    [copilot] = [area for area in APP_AREAS if any(router.prefix == "/copilot" for router in area.routers)]
+    assert copilot.route_starts == {"copilot"}
 
 
 def test_quotes_routes_start_with_quotes_alone():

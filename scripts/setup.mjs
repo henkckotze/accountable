@@ -2,10 +2,11 @@
 // Node built-ins only: on the first run, no npm package is installed yet.
 
 import { spawn, spawnSync } from "node:child_process";
-import { existsSync, statSync } from "node:fs";
+import { existsSync, readFileSync, statSync } from "node:fs";
 import net from "node:net";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { parseEnv } from "node:util";
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 export const MIN_NODE_MAJOR = 24;
@@ -18,9 +19,14 @@ export const LOCKFILE_MARGIN_MS = 2000;
 /** The shared app's settings. With all three, the backend runs as the shared app, against Supabase. */
 export const SHARED_SETTINGS = ["DATABASE_URL", "SUPABASE_URL", "SUPABASE_PUBLISHABLE_KEY"];
 
-// The names the shared app's build reads, and uv's own way to load a settings file such as .env.
+/** The Copilot's key and model (Z15), which npm run dev and npm start pass to the backend alone. */
+export const COPILOT_SETTINGS = ["OPENROUTER_API_KEY", "OPENROUTER_MODEL"];
+
+// The names the shared app's build reads, the Copilot's, which only dev and start add back,
+// and uv's own way to load a settings file such as .env.
 const LEFT_OUT_LOCALLY = new Set([
   ...SHARED_SETTINGS,
+  ...COPILOT_SETTINGS,
   "VITE_SUPABASE_URL",
   "VITE_SUPABASE_PUBLISHABLE_KEY",
   "UV_ENV_FILE",
@@ -56,11 +62,37 @@ export function afterFailedInstall(hasNodeModules) {
 
 /**
  * The environment for every command but npm start: the shell's, without the shared app's
- * settings, so nothing the local commands start can reach Supabase, whatever the shell has.
+ * settings or the Copilot's, so nothing the local commands start can reach Supabase or
+ * spend the OpenRouter key, whatever the shell has. npm run dev adds the Copilot's back.
  */
 export function localEnv(env = process.env) {
   // Windows ignores case in these names, so database_url there is the same setting.
   return Object.fromEntries(Object.entries(env).filter(([name]) => !LEFT_OUT_LOCALLY.has(name.toUpperCase())));
+}
+
+/**
+ * Each of these settings from the shell where it's set there and from .env's text otherwise,
+ * leaving out any found in neither. A blank one counts as missing.
+ */
+export function settingsFrom(names, shell, envFileText = "") {
+  const fromFile = parseEnv(envFileText);
+  const settings = {};
+  for (const name of names) {
+    const value = [shell[name], fromFile[name]].find((candidate) => candidate?.trim());
+    if (value) settings[name] = value;
+  }
+  return settings;
+}
+
+/** The Copilot's two settings, from the shell or .env's text, which npm run dev and npm start pass to the backend. */
+export function copilotSettings(shell, envFileText = "") {
+  return settingsFrom(COPILOT_SETTINGS, shell, envFileText);
+}
+
+/** .env's text, or nothing when there's no .env. */
+export function readEnvFile() {
+  const envFile = path.join(ROOT, ".env");
+  return existsSync(envFile) ? readFileSync(envFile, "utf8") : "";
 }
 
 // The API refuses anyone not signed in, /api/meta included, and its JSON refusal

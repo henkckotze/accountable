@@ -1,5 +1,6 @@
 # The shared app on Render's free plan: one web service, where FastAPI serves the built frontend and the API.
-# Render asks for the three Supabase settings at the bottom when the Blueprint is first made, and keeps them.
+# Render asks for the three Supabase settings and the Copilot's key at the bottom when the Blueprint is first
+# made, and keeps them.
 # Their values never go in this file.
 services:
   - type: web
@@ -39,4 +40,8 @@ services:
       - key: SUPABASE_URL
         sync: false
       - key: SUPABASE_PUBLISHABLE_KEY
+        sync: false
+      # The Copilot's OpenRouter key. The backend sends it only to OpenRouter, and the shared app
+      # starts without it, with the Copilot saying it isn't set up. An existing service adds it by hand.
+      - key: OPENROUTER_API_KEY
         sync: false

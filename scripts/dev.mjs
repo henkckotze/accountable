@@ -2,7 +2,7 @@
 
 import path from "node:path";
 
-import { ROOT, localEnv, setup, start, stopIfTaken, waitUntilReady } from "./setup.mjs";
+import { ROOT, copilotSettings, localEnv, readEnvFile, setup, start, stopIfTaken, waitUntilReady } from "./setup.mjs";
 
 const webPort = Number(process.env.ACCOUNTABLE_WEB_PORT ?? 5173);
 const apiPort = Number(process.env.ACCOUNTABLE_API_PORT ?? 8765);
@@ -22,6 +22,9 @@ const frontend = JSON.stringify(path.join(ROOT, "frontend"));
 // exec makes the shell become the server. Windows's cmd.exe has no exec.
 const exec = process.platform === "win32" ? "" : "exec ";
 
+// The Copilot's key and model are the one thing taken from .env (C9). concurrently gives both
+// servers one environment, and Vite builds only VITE_ settings into the page, so the key never
+// reaches the browser.
 const servers = start(
   process.execPath,
   [
@@ -31,7 +34,14 @@ const servers = start(
     `${exec}uv run --no-sync uvicorn accountable.main:app --host 127.0.0.1 --port ${apiPort} --log-level warning`,
     `${exec}${node} ${vite} ${frontend} --logLevel warn`,
   ],
-  { env: { ...localEnv(), ACCOUNTABLE_WEB_PORT: String(webPort), ACCOUNTABLE_API_PORT: String(apiPort) } },
+  {
+    env: {
+      ...localEnv(),
+      ...copilotSettings(process.env, readEnvFile()),
+      ACCOUNTABLE_WEB_PORT: String(webPort),
+      ACCOUNTABLE_API_PORT: String(apiPort),
+    },
+  },
 );
 
 let running = true;

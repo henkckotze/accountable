@@ -1,0 +1,1029 @@
+{
+  "tools": [
+    {
+      "name": "search",
+      "label": "Search",
+      "kind": "read",
+      "method": "GET",
+      "path": "/search",
+      "query": ["q"],
+      "description": "Find organizations, contacts, deals and active products whose name contains some text, as the top bar's search does.",
+      "parameters": {
+        "type": "object",
+        "properties": { "q": { "type": "string", "description": "The text to look for" } },
+        "required": ["q"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "find_organizations",
+      "label": "Find organizations",
+      "kind": "read",
+      "method": "GET",
+      "path": "/organizations",
+      "description": "List organizations with their contact count, open deals, open value in whole dollars and last activity.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "name": { "type": "string", "description": "Only those whose name contains this" },
+          "industry": { "type": "string", "description": "Only those whose industry contains this" }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "read_organization",
+      "label": "Read organization",
+      "kind": "read",
+      "method": "GET",
+      "path": "/organizations/{organization_id}",
+      "description": "Read one organization with its contacts and deals.",
+      "parameters": {
+        "type": "object",
+        "properties": { "organization_id": { "type": "integer" } },
+        "required": ["organization_id"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "find_contacts",
+      "label": "Find contacts",
+      "kind": "read",
+      "method": "GET",
+      "path": "/contacts",
+      "description": "List contacts with their organization, status and last activity.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "name": { "type": "string", "description": "Only those whose name contains this" },
+          "organization_id": { "type": "integer" },
+          "status": { "type": "string", "enum": ["lead", "qualified", "customer"] }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "read_contact",
+      "label": "Read contact",
+      "kind": "read",
+      "method": "GET",
+      "path": "/contacts/{contact_id}",
+      "description": "Read one contact with their deals.",
+      "parameters": {
+        "type": "object",
+        "properties": { "contact_id": { "type": "integer" } },
+        "required": ["contact_id"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "find_deals",
+      "label": "Find deals",
+      "kind": "read",
+      "method": "GET",
+      "path": "/deals",
+      "description": "List deals with their organization, main contact, stage, value in whole dollars, probability and close date.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "name": { "type": "string", "description": "Only those whose name contains this" },
+          "stage": { "type": "string", "enum": ["new", "qualified", "proposal", "negotiation", "won", "lost"] },
+          "open": { "type": "boolean", "description": "true for open deals only, false for won and lost only" },
+          "organization_id": { "type": "integer" },
+          "main_contact_id": { "type": "integer" },
+          "close_from": { "type": "string", "format": "date", "description": "Close date on or after, YYYY-MM-DD" },
+          "close_to": { "type": "string", "format": "date", "description": "Close date on or before, YYYY-MM-DD" }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "read_deal",
+      "label": "Read deal",
+      "kind": "read",
+      "method": "GET",
+      "path": "/deals/{deal_id}",
+      "description": "Read one deal.",
+      "parameters": {
+        "type": "object",
+        "properties": { "deal_id": { "type": "integer" } },
+        "required": ["deal_id"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "read_timeline",
+      "label": "Read timeline",
+      "kind": "read",
+      "method": "GET",
+      "path": "/{record}/{record_id}/timeline",
+      "description": "Read the newest notes, calls, emails and stage changes on an organization, a contact or a deal.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "record": { "type": "string", "enum": ["organizations", "contacts", "deals"] },
+          "record_id": { "type": "integer" }
+        },
+        "required": ["record", "record_id"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "read_dashboard",
+      "label": "Read the dashboard",
+      "kind": "read",
+      "method": "GET",
+      "path": "/dashboard",
+      "description": "Read the dashboard: revenue and deals won this month and last, the open pipeline, expected revenue, late deals and follow-ups.",
+      "parameters": { "type": "object", "properties": {}, "additionalProperties": false }
+    },
+    {
+      "name": "find_products",
+      "label": "Find products",
+      "kind": "read",
+      "method": "GET",
+      "path": "/products",
+      "description": "List the price list's products with their unit price in cents.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "name": { "type": "string", "description": "Only those whose name contains this" },
+          "include_archived": { "type": "boolean", "description": "Also list archived products" }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "read_product",
+      "label": "Read product",
+      "kind": "read",
+      "method": "GET",
+      "path": "/products/{product_id}",
+      "description": "Read one product.",
+      "parameters": {
+        "type": "object",
+        "properties": { "product_id": { "type": "integer" } },
+        "required": ["product_id"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "find_quotes",
+      "label": "Find quotes",
+      "kind": "read",
+      "method": "GET",
+      "path": "/quotes",
+      "query": ["deal_id", "organization_id"],
+      "description": "List quotes with their number, status, deal, dates and amounts in cents.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "deal_id": { "type": "integer" },
+          "organization_id": { "type": "integer" },
+          "status": { "type": "string", "enum": ["draft", "sent", "accepted", "declined"] },
+          "number": { "type": "string", "description": "Only those whose number contains this" }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "read_quote",
+      "label": "Read quote",
+      "kind": "read",
+      "method": "GET",
+      "path": "/quotes/{quote_id}",
+      "description": "Read one quote with its lines and amounts in cents.",
+      "parameters": {
+        "type": "object",
+        "properties": { "quote_id": { "type": "integer" } },
+        "required": ["quote_id"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "find_invoices",
+      "label": "Find invoices",
+      "kind": "read",
+      "method": "GET",
+      "path": "/invoices",
+      "query": ["deal_id", "organization_id", "quote_id"],
+      "description": "List invoices with their number, what they show as, dates, total and amount owed in cents.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "deal_id": { "type": "integer" },
+          "organization_id": { "type": "integer" },
+          "quote_id": { "type": "integer" },
+          "shows_as": { "type": "string", "enum": ["draft", "issued", "part_paid", "overdue", "paid", "void"] },
+          "number": { "type": "string", "description": "Only those whose number contains this" }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "read_invoice",
+      "label": "Read invoice",
+      "kind": "read",
+      "method": "GET",
+      "path": "/invoices/{invoice_id}",
+      "description": "Read one invoice with its lines, payments and amounts in cents.",
+      "parameters": {
+        "type": "object",
+        "properties": { "invoice_id": { "type": "integer" } },
+        "required": ["invoice_id"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "find_bills",
+      "label": "Find bills",
+      "kind": "read",
+      "method": "GET",
+      "path": "/bills",
+      "query": ["organization_id"],
+      "description": "List supplier bills with their supplier, dates, category, amounts in cents and paid date.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "organization_id": { "type": "integer", "description": "The supplier" },
+          "status": { "type": "string", "enum": ["unpaid", "overdue", "paid"] },
+          "category": {
+            "type": "string",
+            "enum": ["software", "contractors", "travel", "office", "marketing", "other"]
+          },
+          "bill_number": { "type": "string", "description": "Only those whose bill number contains this" }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "read_bill",
+      "label": "Read bill",
+      "kind": "read",
+      "method": "GET",
+      "path": "/bills/{bill_id}",
+      "description": "Read one bill.",
+      "parameters": {
+        "type": "object",
+        "properties": { "bill_id": { "type": "integer" } },
+        "required": ["bill_id"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "read_invoices_money",
+      "label": "Read what customers owe",
+      "kind": "read",
+      "method": "GET",
+      "path": "/invoices/money",
+      "description": "Read what customers owe, how late it is, and the payments received each month, in cents.",
+      "parameters": { "type": "object", "properties": {}, "additionalProperties": false }
+    },
+    {
+      "name": "read_bills_money",
+      "label": "Read what we owe",
+      "kind": "read",
+      "method": "GET",
+      "path": "/bills/dashboard",
+      "description": "Read what the business owes suppliers, what's overdue, the bills due soon and spending by category, in cents.",
+      "parameters": { "type": "object", "properties": {}, "additionalProperties": false }
+    },
+    {
+      "name": "read_cash_flow",
+      "label": "Read the cash flow",
+      "kind": "read",
+      "method": "GET",
+      "path": "/cash-flow",
+      "description": "Read money in and out for the last 12 months, cash today, and the forecast for the next 3 months, in cents.",
+      "parameters": { "type": "object", "properties": {}, "additionalProperties": false }
+    },
+    {
+      "name": "read_cash_flow_month",
+      "label": "Read a month's cash",
+      "kind": "read",
+      "method": "GET",
+      "path": "/cash-flow/expected",
+      "query": ["month"],
+      "description": "Read the payments and bills behind one month of the cash flow.",
+      "parameters": {
+        "type": "object",
+        "properties": { "month": { "type": "string", "description": "YYYY-MM" } },
+        "required": ["month"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "read_balances",
+      "label": "Read the balances",
+      "kind": "read",
+      "method": "GET",
+      "path": "/books/balances",
+      "query": ["on"],
+      "description": "Read every account's balance in the books on a day, in cents.",
+      "parameters": {
+        "type": "object",
+        "properties": { "on": { "type": "string", "format": "date", "description": "YYYY-MM-DD, today if left out" } },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "read_monthly_totals",
+      "label": "Read monthly totals",
+      "kind": "read",
+      "method": "GET",
+      "path": "/books/months",
+      "query": ["from", "to"],
+      "description": "Read each account's debits, credits and month-end balance for a range of months, in cents.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "from": { "type": "string", "description": "First month, YYYY-MM" },
+          "to": { "type": "string", "description": "Last month, YYYY-MM" }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "find_entries",
+      "label": "Find journal entries",
+      "kind": "read",
+      "method": "GET",
+      "path": "/books/entries",
+      "query": ["account", "from", "to", "q"],
+      "description": "List journal entries, newest first, with their lines in cents.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "account": {
+            "type": "string",
+            "enum": [
+              "cash",
+              "receivable",
+              "payable",
+              "tax_payable",
+              "owners_equity",
+              "revenue",
+              "expense_software",
+              "expense_contractors",
+              "expense_travel",
+              "expense_office",
+              "expense_marketing",
+              "expense_other"
+            ]
+          },
+          "from": { "type": "string", "format": "date", "description": "YYYY-MM-DD" },
+          "to": { "type": "string", "format": "date", "description": "YYYY-MM-DD" },
+          "q": { "type": "string", "description": "Text in the description or document number" }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "read_ledger",
+      "label": "Read ledger",
+      "kind": "read",
+      "method": "GET",
+      "path": "/books/accounts/{account}/ledger",
+      "description": "Read one account's balance and its newest lines with a running balance, in cents.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "account": {
+            "type": "string",
+            "enum": [
+              "cash",
+              "receivable",
+              "payable",
+              "tax_payable",
+              "owners_equity",
+              "revenue",
+              "expense_software",
+              "expense_contractors",
+              "expense_travel",
+              "expense_office",
+              "expense_marketing",
+              "expense_other"
+            ]
+          }
+        },
+        "required": ["account"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "read_profit_and_loss",
+      "label": "Read Profit and loss",
+      "kind": "read",
+      "method": "GET",
+      "path": "/books/profit-and-loss",
+      "query": ["period", "on"],
+      "description": "Read revenue, expenses by category and profit for a month, quarter or year, with the period before, in cents.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "period": { "type": "string", "enum": ["month", "quarter", "year"] },
+          "on": { "type": "string", "format": "date", "description": "A day in the period, YYYY-MM-DD" }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "read_aged_balances",
+      "label": "Read aged balances",
+      "kind": "read",
+      "method": "GET",
+      "path": "/aged-balances/{side}",
+      "query": ["on"],
+      "description": "Read what each customer owes the business, or what it owes each supplier, by days past due, in cents.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "side": { "type": "string", "enum": ["customers", "suppliers"] },
+          "on": { "type": "string", "format": "date", "description": "YYYY-MM-DD, today if left out" }
+        },
+        "required": ["side"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "read_company_settings",
+      "label": "Read company settings",
+      "kind": "read",
+      "method": "GET",
+      "path": "/settings",
+      "description": "Read the company's details, tax rate, payment terms, number prefixes and opening balance.",
+      "parameters": { "type": "object", "properties": {}, "additionalProperties": false }
+    },
+    {
+      "name": "read_meta",
+      "label": "Read the app's lists",
+      "kind": "read",
+      "method": "GET",
+      "path": "/meta",
+      "description": "Read the deal stages with their usual probabilities, the contact statuses and the activity types.",
+      "parameters": { "type": "object", "properties": {}, "additionalProperties": false }
+    },
+    {
+      "name": "add_organization",
+      "label": "Add organization",
+      "kind": "change",
+      "method": "POST",
+      "path": "/organizations",
+      "description": "Add an organization.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "name": { "type": "string" },
+          "website": { "type": "string" },
+          "industry": { "type": "string" },
+          "notes": { "type": "string" }
+        },
+        "required": ["name"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "edit_organization",
+      "label": "Edit organization",
+      "kind": "change",
+      "method": "PATCH",
+      "path": "/organizations/{organization_id}",
+      "description": "Change an organization's details. Send only the fields that change.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "organization_id": { "type": "integer" },
+          "name": { "type": "string" },
+          "website": { "type": "string" },
+          "industry": { "type": "string" },
+          "notes": { "type": "string" }
+        },
+        "required": ["organization_id"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "add_contact",
+      "label": "Add contact",
+      "kind": "change",
+      "method": "POST",
+      "path": "/contacts",
+      "description": "Add a contact at an organization.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "name": { "type": "string" },
+          "organization_id": { "type": "integer" },
+          "email": { "type": "string" },
+          "phone": { "type": "string" },
+          "job_title": { "type": "string" },
+          "status": { "type": "string", "enum": ["lead", "qualified", "customer"] }
+        },
+        "required": ["name", "organization_id"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "edit_contact",
+      "label": "Edit contact",
+      "kind": "change",
+      "method": "PATCH",
+      "path": "/contacts/{contact_id}",
+      "description": "Change a contact's details. Send only the fields that change.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "contact_id": { "type": "integer" },
+          "name": { "type": "string" },
+          "organization_id": { "type": "integer" },
+          "email": { "type": "string" },
+          "phone": { "type": "string" },
+          "job_title": { "type": "string" },
+          "status": { "type": "string", "enum": ["lead", "qualified", "customer"] }
+        },
+        "required": ["contact_id"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "add_deal",
+      "label": "Add deal",
+      "kind": "change",
+      "method": "POST",
+      "path": "/deals",
+      "description": "Add a deal for an organization, with its main contact. Its value is in whole dollars.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "name": { "type": "string" },
+          "organization_id": { "type": "integer" },
+          "main_contact_id": { "type": "integer" },
+          "value": { "type": "integer", "minimum": 0, "description": "Whole dollars, not cents" },
+          "stage": { "type": "string", "enum": ["new", "qualified", "proposal", "negotiation", "won", "lost"] },
+          "probability": { "type": "integer", "minimum": 0, "maximum": 100 },
+          "close_date": { "type": "string", "format": "date", "description": "YYYY-MM-DD" }
+        },
+        "required": ["name", "organization_id", "main_contact_id", "value", "close_date"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "edit_deal",
+      "label": "Edit deal",
+      "kind": "change",
+      "method": "PATCH",
+      "path": "/deals/{deal_id}",
+      "description": "Change a deal's details, but not its stage, which move_deal changes. Send only the fields that change.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "deal_id": { "type": "integer" },
+          "name": { "type": "string" },
+          "organization_id": { "type": "integer" },
+          "main_contact_id": { "type": "integer" },
+          "value": { "type": "integer", "minimum": 0, "description": "Whole dollars, not cents" },
+          "probability": { "type": "integer", "minimum": 0, "maximum": 100 },
+          "close_date": { "type": "string", "format": "date", "description": "YYYY-MM-DD" }
+        },
+        "required": ["deal_id"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "move_deal",
+      "label": "Move deal",
+      "kind": "change",
+      "method": "PATCH",
+      "path": "/deals/{deal_id}",
+      "description": "Move a deal to another stage. The app sets its probability, and on Won or Lost its close date.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "deal_id": { "type": "integer" },
+          "stage": { "type": "string", "enum": ["new", "qualified", "proposal", "negotiation", "won", "lost"] }
+        },
+        "required": ["deal_id", "stage"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "log_activity",
+      "label": "Log activity",
+      "kind": "change",
+      "method": "POST",
+      "path": "/activities",
+      "description": "Log a note, call or email on a contact or a deal, with an optional follow-up date.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "type": { "type": "string", "enum": ["note", "call", "email"] },
+          "description": { "type": "string" },
+          "contact_id": { "type": "integer" },
+          "deal_id": { "type": "integer" },
+          "follow_up_date": { "type": "string", "format": "date", "description": "YYYY-MM-DD" }
+        },
+        "required": ["type", "description"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "edit_activity",
+      "label": "Edit activity",
+      "kind": "change",
+      "method": "PATCH",
+      "path": "/activities/{activity_id}",
+      "description": "Change an activity, or tick its follow-up done or not done. Send only the fields that change.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "activity_id": { "type": "integer" },
+          "type": { "type": "string", "enum": ["note", "call", "email"] },
+          "description": { "type": "string" },
+          "follow_up_date": { "type": "string", "format": "date", "description": "YYYY-MM-DD" },
+          "follow_up_done": { "type": "boolean" }
+        },
+        "required": ["activity_id"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "add_product",
+      "label": "Add product",
+      "kind": "change",
+      "method": "POST",
+      "path": "/products",
+      "description": "Add a product to the price list.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "name": { "type": "string" },
+          "description": { "type": "string" },
+          "unit_price_cents": { "type": "integer", "minimum": 0, "description": "Whole cents: $49.50 is 4950" }
+        },
+        "required": ["name", "unit_price_cents"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "edit_product",
+      "label": "Edit product",
+      "kind": "change",
+      "method": "PATCH",
+      "path": "/products/{product_id}",
+      "description": "Change a product's name, description or unit price. Send only the fields that change.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "product_id": { "type": "integer" },
+          "name": { "type": "string" },
+          "description": { "type": "string" },
+          "unit_price_cents": { "type": "integer", "minimum": 0, "description": "Whole cents: $49.50 is 4950" }
+        },
+        "required": ["product_id"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "archive_product",
+      "label": "Archive product",
+      "kind": "change",
+      "method": "PATCH",
+      "path": "/products/{product_id}",
+      "fixed": { "active": false },
+      "description": "Take a product off the price list. Restoring it puts it back.",
+      "parameters": {
+        "type": "object",
+        "properties": { "product_id": { "type": "integer" } },
+        "required": ["product_id"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "restore_product",
+      "label": "Restore product",
+      "kind": "change",
+      "method": "PATCH",
+      "path": "/products/{product_id}",
+      "fixed": { "active": true },
+      "description": "Put an archived product back on the price list.",
+      "parameters": {
+        "type": "object",
+        "properties": { "product_id": { "type": "integer" } },
+        "required": ["product_id"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "add_quote",
+      "label": "New quote",
+      "kind": "change",
+      "method": "POST",
+      "path": "/quotes",
+      "description": "Add a draft quote on an open deal, with lines from the price list.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "deal_id": { "type": "integer" },
+          "valid_until": { "type": "string", "format": "date", "description": "YYYY-MM-DD" },
+          "lines": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "product_id": { "type": "integer" },
+                "quantity": { "type": "integer", "minimum": 1 },
+                "unit_price_cents": { "type": "integer", "minimum": 0, "description": "Whole cents" },
+                "description": { "type": "string" }
+              },
+              "required": ["product_id", "quantity", "unit_price_cents"],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": ["deal_id"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "edit_quote",
+      "label": "Edit quote",
+      "kind": "change",
+      "method": "PATCH",
+      "path": "/quotes/{quote_id}",
+      "description": "Change a draft quote's lines or valid-until date. Lines sent replace the whole list: keep a line by its id.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "quote_id": { "type": "integer" },
+          "valid_until": { "type": "string", "format": "date", "description": "YYYY-MM-DD" },
+          "lines": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": { "type": "integer", "description": "A line already on the quote" },
+                "product_id": { "type": "integer", "description": "The product, for a new line" },
+                "quantity": { "type": "integer", "minimum": 1 },
+                "unit_price_cents": { "type": "integer", "minimum": 0, "description": "Whole cents" },
+                "description": { "type": "string" }
+              },
+              "required": ["quantity", "unit_price_cents"],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": ["quote_id"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "send_quote",
+      "label": "Send quote",
+      "kind": "change",
+      "method": "POST",
+      "path": "/quotes/{quote_id}/send",
+      "description": "Mark a draft quote as sent to the customer.",
+      "parameters": {
+        "type": "object",
+        "properties": { "quote_id": { "type": "integer" } },
+        "required": ["quote_id"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "accept_quote",
+      "label": "Accept quote",
+      "kind": "change",
+      "method": "POST",
+      "path": "/quotes/{quote_id}/accept",
+      "description": "Record the customer's yes to a sent quote, which wins its deal.",
+      "parameters": {
+        "type": "object",
+        "properties": { "quote_id": { "type": "integer" } },
+        "required": ["quote_id"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "decline_quote",
+      "label": "Decline quote",
+      "kind": "change",
+      "method": "POST",
+      "path": "/quotes/{quote_id}/decline",
+      "description": "Record the customer's no to a sent quote.",
+      "parameters": {
+        "type": "object",
+        "properties": { "quote_id": { "type": "integer" } },
+        "required": ["quote_id"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "copy_quote",
+      "label": "Copy quote",
+      "kind": "change",
+      "method": "POST",
+      "path": "/quotes/{quote_id}/copy",
+      "description": "Copy a quote's lines to a new draft on the same deal.",
+      "parameters": {
+        "type": "object",
+        "properties": { "quote_id": { "type": "integer" } },
+        "required": ["quote_id"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "start_invoice",
+      "label": "Start invoice",
+      "kind": "change",
+      "method": "POST",
+      "path": "/invoices",
+      "description": "Start a draft invoice on a won deal.",
+      "parameters": {
+        "type": "object",
+        "properties": { "deal_id": { "type": "integer" } },
+        "required": ["deal_id"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "invoice_from_quote",
+      "label": "Invoice from quote",
+      "kind": "change",
+      "method": "POST",
+      "path": "/invoices/from-quote/{quote_id}",
+      "description": "Make a draft invoice from an accepted quote, with its lines.",
+      "parameters": {
+        "type": "object",
+        "properties": { "quote_id": { "type": "integer" } },
+        "required": ["quote_id"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "edit_invoice_draft",
+      "label": "Edit draft invoice",
+      "kind": "change",
+      "method": "PATCH",
+      "path": "/invoices/{invoice_id}",
+      "description": "Change a draft invoice's Bill to or lines. Lines sent replace the whole list: keep a line by its id.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "invoice_id": { "type": "integer" },
+          "bill_to": { "type": "string" },
+          "lines": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": { "type": "integer", "description": "A line already on the invoice" },
+                "product_id": { "type": "integer", "description": "The product, for a new line" },
+                "quantity": { "type": "integer", "minimum": 1 },
+                "unit_price_cents": { "type": "integer", "minimum": 0, "description": "Whole cents" },
+                "description": { "type": "string" }
+              },
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": ["invoice_id"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "issue_invoice",
+      "label": "Issue invoice",
+      "kind": "change",
+      "method": "POST",
+      "path": "/invoices/{invoice_id}/issue",
+      "description": "Issue a draft invoice as it's saved, giving it its number and due date.",
+      "parameters": {
+        "type": "object",
+        "properties": { "invoice_id": { "type": "integer" } },
+        "required": ["invoice_id"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "void_invoice",
+      "label": "Void invoice",
+      "kind": "change",
+      "method": "POST",
+      "path": "/invoices/{invoice_id}/void",
+      "description": "Void an issued invoice with no payments, to put right a mistake.",
+      "parameters": {
+        "type": "object",
+        "properties": { "invoice_id": { "type": "integer" } },
+        "required": ["invoice_id"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "record_payment",
+      "label": "Record payment",
+      "kind": "change",
+      "method": "POST",
+      "path": "/invoices/{invoice_id}/payments",
+      "description": "Record money received against an issued invoice.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "invoice_id": { "type": "integer" },
+          "amount_cents": { "type": "integer", "minimum": 1, "description": "Whole cents: $500.00 is 50000" },
+          "paid_on": { "type": "string", "format": "date", "description": "YYYY-MM-DD" },
+          "method": { "type": "string", "enum": ["bank_transfer", "card", "check", "cash", "other"] },
+          "reference": { "type": "string" }
+        },
+        "required": ["invoice_id", "amount_cents", "paid_on", "method"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "add_bill",
+      "label": "Add bill",
+      "kind": "change",
+      "method": "POST",
+      "path": "/bills",
+      "description": "Add a bill received from a supplier. Its due date is 30 days after its bill date unless given.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "organization_id": { "type": "integer", "description": "The supplier" },
+          "bill_number": { "type": "string", "description": "The supplier's own number" },
+          "bill_date": { "type": "string", "format": "date", "description": "YYYY-MM-DD" },
+          "due_date": { "type": "string", "format": "date", "description": "YYYY-MM-DD" },
+          "amount_cents": { "type": "integer", "minimum": 0, "description": "Before tax, whole cents" },
+          "tax_cents": { "type": "integer", "minimum": 0, "description": "Whole cents" },
+          "category": {
+            "type": "string",
+            "enum": ["software", "contractors", "travel", "office", "marketing", "other"]
+          },
+          "notes": { "type": "string" },
+          "paid_on": { "type": "string", "format": "date", "description": "YYYY-MM-DD, if it's already paid" }
+        },
+        "required": ["organization_id", "bill_number", "bill_date", "amount_cents", "category"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "edit_bill",
+      "label": "Edit bill",
+      "kind": "change",
+      "method": "PATCH",
+      "path": "/bills/{bill_id}",
+      "description": "Change a bill's details, but not whether it's paid. Send only the fields that change.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "bill_id": { "type": "integer" },
+          "organization_id": { "type": "integer", "description": "The supplier" },
+          "bill_number": { "type": "string" },
+          "bill_date": { "type": "string", "format": "date", "description": "YYYY-MM-DD" },
+          "due_date": { "type": "string", "format": "date", "description": "YYYY-MM-DD" },
+          "amount_cents": { "type": "integer", "minimum": 0, "description": "Before tax, whole cents" },
+          "tax_cents": { "type": "integer", "minimum": 0, "description": "Whole cents" },
+          "category": {
+            "type": "string",
+            "enum": ["software", "contractors", "travel", "office", "marketing", "other"]
+          },
+          "notes": { "type": "string" }
+        },
+        "required": ["bill_id"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "mark_bill_paid",
+      "label": "Mark paid",
+      "kind": "change",
+      "method": "PATCH",
+      "path": "/bills/{bill_id}",
+      "description": "Mark a bill paid on a day.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "bill_id": { "type": "integer" },
+          "paid_on": { "type": "string", "format": "date", "description": "YYYY-MM-DD" }
+        },
+        "required": ["bill_id", "paid_on"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "mark_bill_unpaid",
+      "label": "Mark unpaid",
+      "kind": "change",
+      "method": "PATCH",
+      "path": "/bills/{bill_id}",
+      "fixed": { "paid_on": null },
+      "description": "Mark a paid bill unpaid again.",
+      "parameters": {
+        "type": "object",
+        "properties": { "bill_id": { "type": "integer" } },
+        "required": ["bill_id"],
+        "additionalProperties": false
+      }
+    }
+  ]
+}

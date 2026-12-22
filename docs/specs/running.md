@@ -82,7 +82,7 @@ Part of the [spec](../spec.md), which has the summary, the terms, the quality ru
 1. Check that Node is version 24 or later and that uv is installed. If not, say which is missing and how to get it, then stop.
 2. Run `npm install` if `node_modules` is missing, or if `package-lock.json` is more than 2 seconds newer than `node_modules/.package-lock.json`. Compare that file and not the folder, because the folder's date doesn't reliably change and a needless install would break offline starts. npm writes the two files less than a millisecond apart, hence the margin. If an install fails with `node_modules` already there, warn and carry on.
 3. Run `uv sync --frozen` on every start, with no date check. With nothing to do it takes about a millisecond and reaches no network. uv fetches Python 3.12 if needed.
-4. Read `OPENROUTER_API_KEY` and `OPENROUTER_MODEL` from `.env`, if it has them, and nothing else from it. Start the backend and frontend with concurrently, using `uv run --no-sync`, so nothing reaches for the network after the first run, with those two and without the three Supabase settings (C9).
+4. Read `OPENROUTER_API_KEY` and `OPENROUTER_MODEL` from `.env`, if it has them, and nothing else from it. Start the backend and frontend with concurrently, using `uv run --no-sync`, so nothing reaches for the network after the first run, with those two and without the three Supabase settings (C9). concurrently gives both servers one environment, so Vite has the two as well, but Vite builds only settings whose names start `VITE_` into the page, so the key never reaches the browser (Z15).
 5. When both answer, print `Accountable is running at http://localhost:5173` and to keep the window open while using it.
 6. Ctrl+C stops both servers on every platform.
 

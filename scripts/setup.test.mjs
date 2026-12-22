@@ -1,10 +1,12 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
+  COPILOT_SETTINGS,
   LOCKFILE_MARGIN_MS,
   SHARED_SETTINGS,
   afterFailedInstall,
   commandFor,
+  copilotSettings,
   isReady,
   localEnv,
   needsInstall,
@@ -140,9 +142,49 @@ describe("localEnv", () => {
     expect(localEnv({ database_url: "postgresql://x", Supabase_Url: "https://x", UV_ENV_FILE: "x" })).toEqual({});
   });
 
+  it("leaves out the Copilot's key and model, in any case, so no test, seed or empty can reach OpenRouter", () => {
+    const copilot = { OPENROUTER_API_KEY: "stand-in-key", OPENROUTER_MODEL: "openrouter/free" };
+    expect(localEnv({ ...copilot, PATH: "/usr/bin" })).toEqual({ PATH: "/usr/bin" });
+    expect(localEnv({ openrouter_api_key: "stand-in-key", OpenRouter_Model: "x" })).toEqual({});
+    for (const name of COPILOT_SETTINGS) expect(localEnv(copilot)).not.toHaveProperty(name);
+  });
+
   it("doesn't change the environment it's given", () => {
     const given = { ...shared };
     localEnv(given);
     expect(given).toEqual(shared);
+  });
+});
+
+describe("copilotSettings", () => {
+  const KEY = "stand-in-key";
+  const MODEL = "stand-in/model";
+
+  it("reads both from the file's text", () => {
+    expect(copilotSettings({}, `OPENROUTER_API_KEY=${KEY}\nOPENROUTER_MODEL=${MODEL}\n`)).toEqual({
+      OPENROUTER_API_KEY: KEY,
+      OPENROUTER_MODEL: MODEL,
+    });
+  });
+
+  it("takes the shell's value first, and the file's for the rest", () => {
+    const shell = { OPENROUTER_API_KEY: "from-the-shell", PATH: "/usr/bin" };
+    expect(copilotSettings(shell, `OPENROUTER_API_KEY=${KEY}\nOPENROUTER_MODEL=${MODEL}`)).toEqual({
+      OPENROUTER_API_KEY: "from-the-shell",
+      OPENROUTER_MODEL: MODEL,
+    });
+  });
+
+  it("counts a blank one as missing, and leaves out any found in neither", () => {
+    expect(copilotSettings({ OPENROUTER_API_KEY: " " }, `OPENROUTER_API_KEY=${KEY}`)).toEqual({
+      OPENROUTER_API_KEY: KEY,
+    });
+    expect(copilotSettings({ OPENROUTER_MODEL: "" }, "OPENROUTER_API_KEY=\n")).toEqual({});
+    expect(copilotSettings({})).toEqual({});
+  });
+
+  it("takes nothing else from the file", () => {
+    const text = `DATABASE_URL=postgresql://x\nSUPABASE_URL=https://x\nOPENROUTER_API_KEY=${KEY}`;
+    expect(copilotSettings({}, text)).toEqual({ OPENROUTER_API_KEY: KEY });
   });
 });

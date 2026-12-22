@@ -3,8 +3,8 @@ import path from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { ROOT, SHARED_SETTINGS } from "./setup.mjs";
-import { PORT, backendCommand, buildEnv, missingMessage, readSettings } from "./start.mjs";
+import { COPILOT_SETTINGS, ROOT, SHARED_SETTINGS } from "./setup.mjs";
+import { PORT, backendCommand, backendEnv, buildEnv, missingMessage, readSettings } from "./start.mjs";
 
 const DATABASE_URL = "postgresql://postgres.project:database-password@pooler.supabase.example:5432/postgres";
 const SUPABASE_URL = "https://project.supabase.example";
@@ -84,6 +84,35 @@ describe("buildEnv", () => {
   });
 });
 
+describe("the Copilot's settings", () => {
+  const KEY = "stand-in-key";
+  const MODEL = "stand-in/model";
+  const fileText = `${envFile(ALL)}\nOPENROUTER_API_KEY=${KEY}\nOPENROUTER_MODEL=${MODEL}\n`;
+
+  it("reach the backend from the file, beside the shared app's", () => {
+    const env = backendEnv(ALL, fileText, { PATH: "/usr/bin" });
+    expect(env).toMatchObject({ ...ALL, OPENROUTER_API_KEY: KEY, OPENROUTER_MODEL: MODEL, PATH: "/usr/bin" });
+  });
+
+  it("reach the backend from the shell, which wins over the file", () => {
+    const env = backendEnv(ALL, fileText, { OPENROUTER_API_KEY: "from-the-shell" });
+    expect(env.OPENROUTER_API_KEY).toBe("from-the-shell");
+    expect(env.OPENROUTER_MODEL).toBe(MODEL);
+  });
+
+  it("never reach the frontend build, from the shell or anywhere", () => {
+    const env = buildEnv(ALL, { PATH: "/usr/bin", OPENROUTER_API_KEY: KEY, OPENROUTER_MODEL: MODEL });
+    for (const name of COPILOT_SETTINGS) expect(env).not.toHaveProperty(name);
+    expect(Object.values(env)).not.toContain(KEY);
+  });
+
+  it("aren't needed to start: without them, nothing is missing and the backend starts with none", () => {
+    expect(readSettings({}, envFile(ALL)).missing).toEqual([]);
+    const env = backendEnv(ALL, envFile(ALL), { PATH: "/usr/bin" });
+    for (const name of COPILOT_SETTINGS) expect(env).not.toHaveProperty(name);
+  });
+});
+
 describe("render.yaml", () => {
   const blueprint = readFileSync(path.join(ROOT, "render.yaml"), "utf8");
 
@@ -93,8 +122,8 @@ describe("render.yaml", () => {
     expect(backendCommand("127.0.0.1", PORT)).toContain("127.0.0.1");
   });
 
-  it("names the three settings without their values", () => {
-    for (const name of SHARED_SETTINGS) {
+  it("names the three settings and the Copilot's key without their values", () => {
+    for (const name of [...SHARED_SETTINGS, "OPENROUTER_API_KEY"]) {
       expect(blueprint).toMatch(new RegExp(`- key: ${name}\\n\\s*sync: false\\n`));
     }
   });
