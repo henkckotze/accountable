@@ -3,6 +3,7 @@ calls a real model. The stand-in keys are plain words that look nothing like a r
 
 import logging
 import socket
+import time
 from collections.abc import Callable, Iterator
 from typing import Any
 
@@ -75,13 +76,14 @@ def turn(client: TestClient, messages: list[dict[str, Any]] = QUESTION):
 # What each call carries
 
 
-def test_a_call_carries_the_key_the_model_the_instructions_the_conversation_and_the_tools(copilot, stand_in):
+def test_a_call_carries_the_key_the_model_the_instructions_the_conversation_the_tools_and_the_cap(copilot, stand_in):
     reply = turn(copilot(model="stand-in/model"))
     assert reply.status_code == 200, reply.text
     [sent] = stand_in.received
     assert sent.headers["Authorization"] == f"Bearer {KEY}"
-    assert set(sent.body) == {"model", "messages", "tools"}
+    assert set(sent.body) == {"model", "messages", "tools", "max_tokens"}
     assert sent.body["model"] == "stand-in/model"
+    assert sent.body["max_tokens"] == 8192
     assert sent.body["tools"] == tools.for_the_model()
     system, question = sent.body["messages"]
     assert system["role"] == "system"
@@ -222,6 +224,75 @@ def test_an_error_inside_a_successful_reply_has_its_words(copilot, stand_in):
     failed["choices"][0]["error"] = {"code": 502, "message": "Provider disconnected"}
     stand_in.reply(failed)
     assert problem(turn(copilot())) == (502, openrouter.NO_ANSWER)
+
+
+# What the backend logs about a failed call
+
+
+FAILED = "The Copilot's call to OpenRouter failed with"
+
+
+def copilot_log(caplog: pytest.LogCaptureFixture) -> list[str]:
+    return [record.getMessage() for record in caplog.records if record.name == "accountable.copilot"]
+
+
+def test_openrouters_reason_for_a_refusal_goes_to_the_log(copilot, stand_in, caplog):
+    metadata = {
+        "limit_source": "openrouter_key_limit",
+        "reason": "key_limit_exhausted",
+        "remedy_hint": "Raise the key's credit limit.",
+        "raw": "the provider's reply, which can quote what it was sent",
+    }
+    stand_in.refuse_with(402, {"error": {"code": 402, "message": "Key limit reached", "metadata": metadata}})
+    assert problem(turn(copilot())) == (502, openrouter.NO_CREDIT)
+    details = (
+        "limit_source: openrouter_key_limit, reason: key_limit_exhausted, remedy_hint: Raise the key's credit limit."
+    )
+    assert copilot_log(caplog) == [f"{FAILED} 402: Key limit reached ({details})"]
+
+
+def test_an_error_inside_a_successful_reply_goes_to_the_log(copilot, stand_in, caplog):
+    stand_in.reply({"error": {"code": 429, "message": "Rate limit exceeded"}})
+    failed = completion({"role": "assistant", "content": "Half an ans"})
+    failed["choices"][0]["error"] = {"code": "unknown", "metadata": {"provider_name": "Stand-in Provider"}}
+    stand_in.reply(failed)
+    turn(copilot())
+    turn(copilot())
+    assert copilot_log(caplog) == [
+        f"{FAILED} 429: Rate limit exceeded",
+        f"{FAILED} 502: no message (provider_name: Stand-in Provider)",
+    ]
+
+
+def test_a_refusal_that_isnt_json_logs_its_start(copilot, stand_in, caplog):
+    stand_in.refuse_with(503, b"<html>" + b"x" * 1000 + b"</html>")
+    stand_in.refuse_with(500, b"")
+    stand_in.refuse_with(500, b"[1, 2]")
+    for _ in range(3):
+        assert problem(turn(copilot())) == (502, openrouter.NO_ANSWER)
+    page, empty, listed = copilot_log(caplog)
+    assert page.startswith(f"{FAILED} 503: <html>xxx")
+    assert len(page) == openrouter.LOGGED_CHARACTERS
+    assert empty == f"{FAILED} 500: no message"
+    assert listed == f"{FAILED} 500: [1, 2]"
+
+
+def test_a_refusal_whose_reason_trickles_in_still_stops_at_the_time_limit(copilot, stand_in, caplog):
+    stand_in.refuse_with(402, {"error": {"code": 402, "message": "Insufficient credits"}}, trickle_seconds=3)
+    started = time.monotonic()
+    assert problem(turn(copilot())) == (502, openrouter.NO_CREDIT)
+    assert time.monotonic() - started < 2
+    assert copilot_log(caplog) == [f"{FAILED} 402: no message"]
+
+
+def test_a_key_cut_in_half_by_the_logs_length_leaves_none_of_itself(copilot, stand_in, caplog):
+    before_the_reason = f"{FAILED} 401: "
+    padding = "x" * (openrouter.LOGGED_CHARACTERS - len(before_the_reason) - len(KEY) // 2)
+    stand_in.refuse(401, padding + KEY)
+    turn(copilot())
+    [line] = copilot_log(caplog)
+    assert KEY[: len(KEY) // 2] not in line
+    assert line.endswith("x[the key]")
 
 
 @pytest.mark.parametrize("body", [b"<html>Bad gateway</html>", b"", b"[1, 2]", b'{"choices": []}'])

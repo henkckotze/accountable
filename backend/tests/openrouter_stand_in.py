@@ -76,8 +76,12 @@ class StandInOpenRouter:
         self.answers.append(Answer(body=json.dumps(body).encode()))
 
     def refuse(self, status: int, message: str = "Refused") -> None:
-        body = {"error": {"code": status, "message": message}}
-        self.answers.append(Answer(status=status, body=json.dumps(body).encode()))
+        self.refuse_with(status, {"error": {"code": status, "message": message}})
+
+    def refuse_with(self, status: int, body: dict[str, Any] | bytes, *, trickle_seconds: float = 0.0) -> None:
+        """A refusal with this status and body, such as OpenRouter's error with its metadata, or a page that isn't JSON."""
+        raw = body if isinstance(body, bytes) else json.dumps(body).encode()
+        self.answers.append(Answer(status=status, body=raw, trickle_seconds=trickle_seconds))
 
     def send_raw(self, body: bytes, *, trickle_seconds: float = 0.0) -> None:
         self.answers.append(Answer(body=body, trickle_seconds=trickle_seconds))

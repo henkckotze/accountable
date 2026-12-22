@@ -4,9 +4,14 @@ Python's own urllib makes the call, as the token check's key fetch does, so no p
 The address is fixed here, never taken from a setting or a request, so the key can't be pointed
 anywhere else (security.md). The key goes only in the call's Authorization header: no reply,
 message or log line here carries it.
+
+The panel says what went wrong in the app's own words. OpenRouter's own reason for a failed call,
+such as which limit it hit, goes to the backend's log, so whoever runs the app can see it in the
+terminal or on Render.
 """
 
 import json
+import logging
 import time
 import urllib.error
 import urllib.request
@@ -19,6 +24,17 @@ from accountable.settings import Copilot
 ADDRESS = "https://openrouter.ai/api/v1/chat/completions"
 TIME_LIMIT_SECONDS = 60.0
 CHUNK_BYTES = 64 * 1024
+# The most an answer can run to, thinking included. Without a cap OpenRouter holds back enough of a
+# key's credit limit for the model's longest answer, often 65,536 tokens, before it starts, and refuses
+# with a 402 when the limit can't cover that, so a key with a small limit couldn't be used (Z16).
+MOST_ANSWER_TOKENS = 8192
+# Long enough for any reason OpenRouter gives, short enough that a page of HTML can't flood the log.
+LOGGED_CHARACTERS = 500
+# What OpenRouter's metadata says about a refusal. Its `raw` field, the provider's own reply, is left
+# out, because a provider can quote back what it was sent.
+LOGGED_METADATA = ("limit_source", "reason", "remedy_hint", "provider_name")
+
+log = logging.getLogger("accountable.copilot")
 
 SEARCHES_THE_WEB = 'OPENROUTER_MODEL names a model that searches the web, which the Copilot doesn\'t use. Choose one without ":online".'
 LIMIT_REACHED = (
@@ -87,27 +103,30 @@ def call(
     tool_names: Collection[str],
 ) -> Reply:
     """Asks the model for its next step. Raises CopilotProblem with Z18's words for anything that goes wrong."""
+    key = copilot.key
     problem = problem_with_settings(copilot, words)
-    if problem is not None:
-        raise CopilotProblem(503, problem)
-    # Only the model, the conversation and the tools: nothing that turns on a plugin or web search (Z16).
-    body = json.dumps({"model": copilot.model, "messages": messages, "tools": tools}).encode()
+    if problem is not None or key is None:
+        raise CopilotProblem(503, problem or words.not_set_up)
+    # The model, the conversation, the tools and the cap: nothing that turns on a plugin or web search (Z16).
+    body = json.dumps(
+        {"model": copilot.model, "messages": messages, "tools": tools, "max_tokens": MOST_ANSWER_TOKENS}
+    ).encode()
     request = urllib.request.Request(
         ADDRESS,
         data=body,
         method="POST",
-        headers={"Authorization": f"Bearer {copilot.key}", "Content-Type": "application/json"},
+        headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"},
     )
-    return _reply_from(_parsed(_send(request, words)), tool_names, words)
+    return _reply_from(_parsed(_send(request, words, key)), tool_names, words, key)
 
 
-def _send(request: urllib.request.Request, words: Words) -> bytes:
+def _send(request: urllib.request.Request, words: Words, key: str) -> bytes:
     deadline = time.monotonic() + TIME_LIMIT_SECONDS
     try:
         with urllib.request.urlopen(request, timeout=TIME_LIMIT_SECONDS) as response:
             return _read_until(response, deadline)
     except urllib.error.HTTPError as error:
-        error.close()
+        _log_failure(error.code, _error_body(error, deadline), key)
         raise CopilotProblem(*_for_status(error.code, words)) from None
     except TimeoutError:
         raise CopilotProblem(504, TOO_LONG) from None
@@ -128,6 +147,36 @@ def _read_until(response: Any, deadline: float) -> bytes:
         if time.monotonic() > deadline:
             raise TimeoutError
     return b"".join(chunks)
+
+
+def _error_body(error: urllib.error.HTTPError, deadline: float) -> bytes:
+    """What OpenRouter said with its refusal, within the same time limit, or nothing if it can't be read."""
+    try:
+        return _read_until(error, deadline)
+    except (TimeoutError, OSError):
+        return b""
+    finally:
+        error.close()
+
+
+def _log_failure(status: int, said: bytes | dict[str, Any], key: str) -> None:
+    """Logs OpenRouter's own reason for a failed call, from its `error` object, or the start of whatever it sent."""
+    body: Any = said
+    if isinstance(said, bytes):
+        try:
+            body = json.loads(said)
+        except ValueError:
+            body = said.decode("utf-8", "replace")
+    error = body.get("error") if isinstance(body, dict) else None
+    if isinstance(error, dict):
+        metadata = error.get("metadata") if isinstance(error.get("metadata"), dict) else {}
+        details = [f"{name}: {metadata[name]}" for name in LOGGED_METADATA if metadata.get(name)]
+        reason = str(error.get("message") or "no message") + (f" ({', '.join(details)})" if details else "")
+    else:
+        reason = str(body).strip() or "no message"
+    line = f"The Copilot's call to OpenRouter failed with {status}: {reason}"
+    # The key comes out before the line is cut, so a key cut in half can't leave its start in the log.
+    log.warning(line.replace(key, "[the key]")[:LOGGED_CHARACTERS])
 
 
 def _for_status(status: int, words: Words) -> tuple[int, str]:
@@ -156,13 +205,15 @@ def _parsed(raw: bytes) -> dict[str, Any]:
     return body
 
 
-def _reply_from(body: dict[str, Any], tool_names: Collection[str], words: Words) -> Reply:
+def _reply_from(body: dict[str, Any], tool_names: Collection[str], words: Words, key: str) -> Reply:
     """The model's text and tools. OpenRouter can send an error with a 200, at the top or on the choice."""
     choice = _first_choice(body)
     error = body.get("error") or (choice or {}).get("error")
     if isinstance(error, dict):
         code = error.get("code")
-        raise CopilotProblem(*_for_status(code if isinstance(code, int) else 502, words))
+        status = code if isinstance(code, int) else 502
+        _log_failure(status, {"error": error}, key)
+        raise CopilotProblem(*_for_status(status, words))
     message = (choice or {}).get("message")
     if not isinstance(message, dict):
         raise CopilotProblem(502, NO_ANSWER)
