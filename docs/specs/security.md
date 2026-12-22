@@ -20,6 +20,7 @@ Part of the [spec](../spec.md), which has the summary, the terms, the quality ru
 
 - The browser holds only the Supabase URL and the publishable key. The database password, inside `DATABASE_URL`, stays on the server.
 - The three settings live in `.env` on this computer and in Render's own settings for the shared app. `.env` stays out of git, `render.yaml` names the settings without their values, and gitleaks allows a key in `.env` and nowhere else. CI uses no secrets.
+- The OpenRouter key, `OPENROUTER_API_KEY`, lives in the same places and stays on the server. The backend sends it only to OpenRouter, in the `Authorization` header of its own calls, and never in a reply, a log line or an error, so the browser never holds it. `GET /copilot` says only whether a key is set and which model is named (Z15). The tests' stand-in keys are plain words that look nothing like a real key, so gitleaks has nothing to allow.
 - The company settings ([B1](settings.md#company-settings)) are the team's data, not keys or configuration. They hold no secrets, live in the database with the records, and are never read from `.env`.
 - The app never uses Supabase's secret key. The backend reaches the database through `DATABASE_URL`, and checks tokens with the public keys.
 
@@ -35,6 +36,7 @@ Part of the [spec](../spec.md), which has the summary, the terms, the quality ru
 - In the local copy, the backend and Vite listen on the local machine only. Vite's CORS support is off, since by default it trusts pages on other local ports, and it serves only `frontend/` and the packages, since by default it serves the whole repo, database included.
 - `npm start` listens on the local machine only, like the local copy. Render serves the shared app over HTTPS.
 - The built app serves only the files in `frontend/dist`, so no address can reach the code, `.env` or anything else in the repo.
+- The backend reaches out to two services and no others: Supabase's signing keys in the shared app, and OpenRouter's chat address for the Copilot, which is fixed in the code and never taken from a setting or a request, so no one can point the key at another address. The model's name is the only part of that call a setting chooses, and a name ending in `:online`, which would turn on OpenRouter's web search, isn't used (Z16).
 
 ### Requests
 
@@ -43,6 +45,13 @@ Part of the [spec](../spec.md), which has the summary, the terms, the quality ru
 - Website links must be `http` or `https`, so a saved value can't run a script when clicked.
 - A quote's PDF draws everything typed as plain text, never as markup or formatting (Q32), so a description or a name can't change what the PDF shows or does. The PDF is made by the backend from the saved quote, at the request of a signed-in person, and its route needs a token like every other.
 - The backend works out every amount on a quote from its lines and the tax rate, and never takes a subtotal, tax or total from the request (Q15).
+
+### The Copilot
+
+- The Copilot's tools run in the browser, through `lib/api.ts`, with the signed-in person's token, so each reaches a route as that person, with every check above, and nothing it does is put down to anyone else (Z6). It has no way round the API and no tool that deletes, changes the company settings or reaches the local sign-in routes (Z9).
+- Text stored in Accountable is untrusted, since anyone who can sign in can type it (Z14). It reaches the model only as a tool's result. No change happens without its card and the person's press of its button, and the card's words are the app's, naming records as the app reads them (Z10). Answers are drawn as plain text, never as HTML or markdown, so a reply can't add a link, an image or a script, and nothing in the panel loads from another site (Z4).
+- `POST /copilot/turn` takes the conversation from the browser, checks its shape, gives the model only the tools in `shared/copilot-tools.json` and the instructions the backend writes, and turns any refusal from OpenRouter into a message of the Copilot's own, never a 401, which the app keeps for its own sign-in (U6). Its body is held to the 2 MB limit above, like every request's.
+- What the Copilot reads is sent to OpenRouter, and from there to the provider serving the model, which the spec says plainly (Z19), and the panel says before the first question (Z5).
 
 ### Invoices and the logo
 

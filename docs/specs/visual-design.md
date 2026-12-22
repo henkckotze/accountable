@@ -14,9 +14,9 @@ Dark mode keeps the brand skill's page and Sea Mist ink, but not its black panel
 
 | Token | Light | Dark | Use |
 |---|---|---|---|
-| Page | `#F0F4F5` | `#04232E` | Page background, row hover, inputs including the search box, secondary buttons, percentage pills, the highlighted menu item and search result |
+| Page | `#F0F4F5` | `#04232E` | Page background, row hover, inputs including the search box and the Copilot's box, secondary buttons, percentage pills, the highlighted menu item and search result, the Copilot button while its panel is closed, and the Copilot's questions, change cards and problems |
 | Panel | `#FFFFFF` | `#0B3240` | Panels, cards, the top bar, the sign-in panel, the revenue figure's backing |
-| Raised | `#FFFFFF` | `#12404F` | Dialogs, the menu, search results, picker lists, chart tooltips and messages, which float over the rest |
+| Raised | `#FFFFFF` | `#12404F` | Dialogs, the menu, search results, picker lists, chart tooltips, messages and the Copilot's panel, which float over the rest |
 | Ink | `#073B4C` Midnight | `#CDD8DB` Sea Mist | Body text and headings, the revenue line, the deals-won bars, the Won fill, the cash flow's balance line |
 | Ink on Won | `#CDD8DB` Sea Mist | `#073B4C` Midnight | Text on the Won fill |
 | Midnight | `#073B4C` | `#073B4C` | Text on Sea Green, Marigold and Coral, including on the revenue chart's fill |
@@ -28,7 +28,7 @@ Dark mode keeps the brand skill's page and Sea Mist ink, but not its black panel
 | Soft Coral | `#FBC6B5` | `#815F56` | Money expected out on the cash flow, halfway between Coral and the panel |
 | Soft Marigold | `#FFE0A2` | `#857A43` | The cash flow's likely deals band, halfway between Marigold and the panel |
 | Focus ring | `#118AB2` Cerulean | `#4CB3D6` | Focus rings, a lighter Cerulean in dark mode so it shows on every layer |
-| Primary | `#06D6A0` Sea Green, Midnight text | Same | Main buttons, including Sign in, current section, the chosen period on Profit and loss, the paid part of an invoice's bar, the chosen design's ring, money in on the cash flow |
+| Primary | `#06D6A0` Sea Green, Midnight text | Same | Main buttons, including Sign in, Send and a change card's own button, current section, the Copilot button while its panel is open, the chosen period on Profit and loss, the paid part of an invoice's bar, the chosen design's ring, money in on the cash flow |
 | Secondary | `#FFC145` Marigold, Midnight text | Same | The initials circle, on the menu button and the local copy's sign-in screen |
 | Sea Green text | `#047A5B` | `#51E2BC` | If Sea Green is ever needed as text, and a switch's track while it's on |
 | Marigold text | `#866522` | `#FFD47D` | If Marigold is ever needed as text |
@@ -43,7 +43,7 @@ Dark mode keeps the brand skill's page and Sea Mist ink, but not its black panel
 | Paper | `#FFFFFF` | `#FFFFFF` | Behind a quote's preview, under its white pages |
 | Paper muted ink | `#4A6B76` | `#4A6B76` | The scrollbar of a quote's preview, on paper |
 | Veil | Midnight at 40% | Black at 50% | Behind dialogs |
-| Shadow | Midnight, 18% to 24% | Black, 40% to 50% | Dialogs, the menu, search results, picker lists, chart tooltips, messages, the dragged card |
+| Shadow | Midnight, 18% to 24% | Black, 40% to 50% | Dialogs, the menu, search results, picker lists, chart tooltips, messages, the Copilot's panel, the dragged card |
 
 Small text meets 4.5:1 in both modes, and anything that isn't text, such as the focus ring, meets 3:1:
 
@@ -190,7 +190,7 @@ Numbers are always in JetBrains Mono, so columns of figures line up. Quotes and 
 
 ### Motion
 
-The revenue line and its fill draw in once on load. Cards slide apart while one is dragged, and settle into place when dropped. Dialogs fade in quickly. Nothing else moves, and all of it stops under reduced motion. Switching between light and dark mode is instant, with no fade.
+The revenue line and its fill draw in once on load. Cards slide apart while one is dragged, and settle into place when dropped. Dialogs fade in quickly. Nothing else moves, and all of it stops under reduced motion. So the Copilot's panel opens and closes at once, with no slide, and it shows it's working with the word "Working…", never a spinner or moving dots. Switching between light and dark mode is instant, with no fade.
 
 ### Words
 
@@ -198,7 +198,7 @@ Plain business English, short labels, no exclamation marks.
 
 | Where | Text |
 |---|---|
-| Buttons | Add deal, Save deal, Delete deal, Log activity, Add product, Save product, Archive, Restore, New quote, Save quote, Mark as sent, Accept, Decline, Copy to new draft, New invoice, Add line, Save draft, Issue invoice, Delete draft, Record payment, Void, Download PDF, Choose logo, Remove logo, Add bill, Save bill, Delete bill, Mark paid, Mark unpaid, Undo, Show all bills |
+| Buttons | Move deal, Add organization, Save organization, Add contact, Save contact, Save activity, Create invoice, Add deal, Save deal, Delete deal, Log activity, Add product, Save product, Archive, Restore, New quote, Save quote, Mark as sent, Accept, Decline, Copy to new draft, New invoice, Add line, Save draft, Issue invoice, Delete draft, Record payment, Void, Download PDF, Choose logo, Remove logo, Add bill, Save bill, Delete bill, Mark paid, Mark unpaid, Undo, Show all bills |
 | Menu button, for screen readers | Menu for Alex Rivera |
 | Menu | Theme. Light. Dark. System. Accounting. Profit and loss. Balance sheet. Journal. Aged balances. Company settings. Sign out. |
 | Balance sheet | Balance sheet. Date. What the business owns. What it owes and what's the owner's. Cash. Receivable. Payable. Tax payable. Owner's equity. Profit to date. Total. The two sides are equal. Out of balance. What the business owns is $120.00 more than what it owes and what belongs to the owner. What it owes and what belongs to the owner is $120.00 more than what the business owns. Nothing in the books by this date. |
@@ -252,6 +252,14 @@ Plain business English, short labels, no exclamation marks.
 | Connection lost, shared app | Can't reach Accountable. Check your internet connection. |
 | Failed read | Couldn't load this. |
 | Failed read, with something already showing | Couldn't refresh this, so it may be out of date. |
+| Copilot | Copilot. New conversation. Close Copilot. Ask the Copilot. Send. Stop. Working… Try again. Cancel. Done. Cancelled. 12 found. |
+| Copilot, before the first question | Ask about your records, or ask for a change. Nothing changes until you confirm it. What you ask, and the records the Copilot reads to answer, are sent to OpenRouter. |
+| Copilot's tool lines | Find deals. Read deal. Read timeline. Read the dashboard. Read the cash flow. Read Profit and loss. Move deal. Log activity. Issue invoice. Record payment. Mark paid. |
+| Copilot's change cards | Move Harbor & Pine renewal from Proposal to Negotiation? Move Harbor & Pine renewal from Negotiation to Won? Its close date will be set to today, and Sam Carter will become a customer. This can't be undone. Log a note on Harbor & Pine renewal? Change Harbor & Pine? Record a payment of $500.00 on INV-0042? A payment can't be changed. One recorded by mistake is deleted on the invoice's page. This posts to the books. |
+| Copilot not set up, local copy | The Copilot needs an OpenRouter key. Add OPENROUTER_API_KEY to .env, then restart Accountable. |
+| Copilot not set up, shared app | The Copilot isn't set up yet. It needs OPENROUTER_API_KEY in the app's settings on Render. |
+| Copilot, a model that searches the web | OPENROUTER_MODEL names a model that searches the web, which the Copilot doesn't use. Choose one without ":online". |
+| Copilot problems | OpenRouter refused the key. Check OPENROUTER_API_KEY. OpenRouter's limit for this key has been reached. Wait a minute and try again. If it happens again, today's limit is used up. The key has no credit left for this model. The model took too long to answer. The model didn't answer. The model's answer couldn't be used. Try again, or set OPENROUTER_MODEL to a model that can use tools. Can't reach OpenRouter. Check your internet connection. The Copilot stopped after 10 steps. Ask again, a little more narrowly. |
 | Delete dialog | Delete Harbor & Pine? Its 4 contacts and 3 deals will stay, with no organization. This can't be undone. |
 | Deleting a bill | Delete bill INV-0042 from Northwind Software? It will leave the dashboard's Money section. This can't be undone. |
 | An organization with bills | Harbor & Pine can't be deleted. This organization has 12 bills, so it can't be deleted. |
@@ -266,7 +274,7 @@ Money always carries its currency, as in `$48,000`. A product's price also carri
 - **Mockup 3, Deal wall:** the style of the pipeline board.
 - **A top-down sales funnel** in place of Mockup 2's funnel bars, in the style common in sales CRMs.
 
-Organizations, Contacts, Deals, Products, Quotes, Invoices, Bills, the record pages, the dashboard's Money section, Profit and loss and the Balance sheet aren't in the mockup, and follow the screens in [profit-and-loss.md](profit-and-loss.md#screens), [balance-sheet.md](balance-sheet.md#screens), [records.md](records.md#screens), [products.md](products.md#screens), [quotes.md](quotes.md#screens), [invoices.md](invoices.md#screens), [bills.md](bills.md#screens) and [cash-flow.md](cash-flow.md#screens), with the Money section laid out as one in [dashboard.md](dashboard.md#dashboard-1), with the same shell, colors and type. Nor is the quote document, the preview and the PDF, which [quotes.md](quotes.md#quote-document) sets out, or the invoice's three designs, which [invoices.md](invoices.md#designs) sets out. Nor are the sign-in screen, the search results, the menu and the Company settings page, which follow their own screens in [sign-in.md](sign-in.md#sign-in-screen), [search.md](search.md#search-box-and-results), [shell.md](shell.md#shell) and [settings.md](settings.md#company-settings-page). The mockup's top bar has no Products, Quotes, Invoices or Bills section, search box or menu, and ends with the date. Mockups 1 to 3 stay in `docs/mockups/` as a record of the options, and aren't a reference. The figures in the mockups come from `docs/mockups/shared.js` and are examples. The app's sample data follows M1 to M6.
+Organizations, Contacts, Deals, Products, Quotes, Invoices, Bills, the record pages, the dashboard's Money section, Profit and loss and the Balance sheet aren't in the mockup, and follow the screens in [profit-and-loss.md](profit-and-loss.md#screens), [balance-sheet.md](balance-sheet.md#screens), [records.md](records.md#screens), [products.md](products.md#screens), [quotes.md](quotes.md#screens), [invoices.md](invoices.md#screens), [bills.md](bills.md#screens) and [cash-flow.md](cash-flow.md#screens), with the Money section laid out as one in [dashboard.md](dashboard.md#dashboard-1), with the same shell, colors and type. Nor is the quote document, the preview and the PDF, which [quotes.md](quotes.md#quote-document) sets out, or the invoice's three designs, which [invoices.md](invoices.md#designs) sets out. Nor are the sign-in screen, the search results, the menu, the Company settings page and the Copilot's button and panel, which follow their own screens in [sign-in.md](sign-in.md#sign-in-screen), [search.md](search.md#search-box-and-results), [shell.md](shell.md#shell), [settings.md](settings.md#company-settings-page) and [copilot.md](copilot.md#screens). The mockup's top bar has no Products, Quotes, Invoices or Bills section, search box or menu, and ends with the date. Mockups 1 to 3 stay in `docs/mockups/` as a record of the options, and aren't a reference. The figures in the mockups come from `docs/mockups/shared.js` and are examples. The app's sample data follows M1 to M6.
 
 The mockups show light mode only. Dark mode follows the dark values in [Color tokens](#color-tokens), and `docs/changes/dark-mode/` holds screenshots of the dashboard and the pipeline in both modes, at 1440 by 900 with the sample data.
 
